@@ -37,11 +37,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-<<<<<<< HEAD
-    'users.apps.UsersConfig'
-=======
+    'users.apps.UsersConfig',
     'landing page',
->>>>>>> f89fbc1a673441ab58414370443eae0c0376bdad
 ]
 
 MIDDLEWARE = [
