@@ -1,3 +1,52 @@
-from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
-# Create your views here.
+from users.models import Profile
+
+from .forms import EventForm
+from .models import Event
+
+
+def profile_is_complete(user):
+    profile, _ = Profile.objects.get_or_create(user=user)
+    return profile.is_complete
+
+
+@login_required
+def event_list(request):
+    if not profile_is_complete(request.user):
+        return redirect("profile_edit")
+
+    events = Event.objects.filter(start_time__gte=timezone.now())
+
+    return render(request, "events/event_list.html", {"events": events})
+
+
+@login_required
+def event_detail(request, pk):
+    if not profile_is_complete(request.user):
+        return redirect("profile_edit")
+
+    event = get_object_or_404(Event, pk=pk)
+
+    return render(request, "events/event_detail.html", {"event": event})
+
+
+@login_required
+def event_create(request):
+    if not profile_is_complete(request.user):
+        return redirect("profile_edit")
+
+    if request.method == "POST":
+        form = EventForm(request.POST)
+        if form.is_valid():
+            event = form.save(commit=False)
+            event.host = request.user
+            event.save()
+            form.save_m2m()
+            return redirect("event_detail", pk=event.pk)
+    else:
+        form = EventForm()
+
+    return render(request, "events/event_form.html", {"form": form})

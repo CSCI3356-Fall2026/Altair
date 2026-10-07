@@ -29,6 +29,7 @@ urlpatterns = [
     path("", landing_views.home, name="landing"),
     path("home/", feed_views.home, name="home"),
     path("profile/", user_views.profile_edit, name="profile_edit"),
+    path("events/", include("events.urls")),
     path("admin/", admin.site.urls),
     path("accounts/", include("allauth.urls")),
 ]

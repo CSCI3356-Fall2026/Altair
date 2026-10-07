@@ -1,0 +1,32 @@
+{% extends "events/base.html" %}
+
+{% block content %}
+<header class="page-header">
+    <div>
+        <span class="eyebrow">Altair / Events</span>
+        <h1>What's the move?</h1>
+        <p class="muted">Upcoming events around campus.</p>
+    </div>
+    <a href="{% url 'event_create' %}" class="btn-primary">+ Post an Event</a>
+</header>
+
+<div class="event-list">
+    {% for event in events %}
+        <a href="{% url 'event_detail' event.pk %}" class="event-card">
+            <div class="tag-row">
+                <span class="tag">{{ event.get_category_display }}</span>
+                {% for tag in event.tags.all %}
+                    <span class="tag tag-light">{{ tag.name }}</span>
+                {% endfor %}
+            </div>
+            <h3>{{ event.title }}</h3>
+            <p class="meta">{{ event.start_time|date:"D, M j · g:i A" }} · {{ event.location }}</p>
+            <p class="desc">{{ event.description|truncatechars:160 }}</p>
+        </a>
+    {% empty %}
+        <div class="empty">
+            <p>No upcoming events yet. Be the first to post one!</p>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
