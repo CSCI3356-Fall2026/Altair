@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Altair | Home</title>
+</head>
+<body>
+    <h1>Altair</h1>
+    <p>Welcome, {{ request.user.first_name }}.</p>
+    <p>Your profile is complete. The campus feed is coming soon.</p>
+
+    <a href="{% url 'profile_edit' %}">Edit your profile</a>
+</body>
+</html>

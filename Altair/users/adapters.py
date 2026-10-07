@@ -23,4 +23,4 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
         verified = data.get('email_verified') or data.get('verified_email')
         if not (verified and email.endswith('@' + ALLOWED_DOMAIN)):
             messages.error(request, 'Please sign in with your @bc.edu Google account.')
-            raise ImmediateHttpResponse(redirect('home'))
+            raise ImmediateHttpResponse(redirect('landing'))

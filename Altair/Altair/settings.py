@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'allauth.account',
     'allauth.socialaccount',
     'allauth.socialaccount.providers.google',
+    'feed.apps.FeedConfig',
 ]
 
 MIDDLEWARE = [
@@ -166,5 +167,9 @@ SOCIALACCOUNT_PROVIDERS = {
 ACCOUNT_ADAPTER = 'users.adapters.AccountAdapter'
 SOCIALACCOUNT_ADAPTER = 'users.adapters.SocialAccountAdapter'
 
-LOGIN_REDIRECT_URL = '/'
-LOGOUT_REDIRECT_URL = '/'
+LOGIN_REDIRECT_URL = 'home'
+LOGOUT_REDIRECT_URL = 'landing'
+
+# Allow uploaded photos to display
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'

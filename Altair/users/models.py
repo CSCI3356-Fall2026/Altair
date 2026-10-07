@@ -55,6 +55,12 @@ class Profile(models.Model):
         upload_to="profile_pictures/",
         blank=True,
     )
+
+    profile_banner = models.ImageField(
+        upload_to="profile_banners/",
+        blank=True,
+    )
+    
     bio = models.TextField(max_length=1000, blank=True)
 
     interests = models.ManyToManyField(
