@@ -10,6 +10,31 @@
     <a href="{% url 'event_create' %}" class="btn-primary">+ Post an Event</a>
 </header>
 
+<form method="get" class="filters">
+    <input type="text" name="q" value="{{ search }}" placeholder="Search events, locations...">
+
+    <select name="category">
+        <option value="">All types</option>
+        {% for value, label in categories %}
+            <option value="{{ value }}" {% if value == selected_category %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+
+    <select name="tag">
+        <option value="">All tags</option>
+        {% for tag in tags %}
+            <option value="{{ tag.name }}" {% if tag.name == selected_tag %}selected{% endif %}>{{ tag.name }}</option>
+        {% endfor %}
+    </select>
+
+    <input type="date" name="date" value="{{ selected_date }}">
+
+    <button type="submit" class="btn-primary">Filter</button>
+    {% if search or selected_category or selected_tag or selected_date %}
+        <a href="{% url 'event_list' %}" class="clear-link">Clear</a>
+    {% endif %}
+</form>
+
 <div class="event-list">
     {% for event in events %}
         <a href="{% url 'event_detail' event.pk %}" class="event-card">
@@ -29,7 +54,11 @@
         </a>
     {% empty %}
         <div class="empty">
-            <p>No upcoming events yet. Be the first to post one!</p>
+            {% if search or selected_category or selected_tag or selected_date %}
+                <p>No events match those filters.</p>
+            {% else %}
+                <p>No upcoming events yet. Be the first to post one!</p>
+            {% endif %}
         </div>
     {% endfor %}
 </div>

@@ -1,9 +1,10 @@
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from users.models import Profile
+from users.models import InterestTag, Profile
 
 from .forms import EventForm
 from .models import Event
@@ -21,7 +22,33 @@ def event_list(request):
 
     events = Event.objects.filter(start_time__gte=timezone.now())
 
-    return render(request, "events/event_list.html", {"events": events})
+    search = request.GET.get("q", "").strip()
+    category = request.GET.get("category", "")
+    tag = request.GET.get("tag", "")
+    day = request.GET.get("date", "")
+
+    if search:
+        events = events.filter(
+            Q(title__icontains=search)
+            | Q(description__icontains=search)
+            | Q(location__icontains=search)
+        )
+    if category:
+        events = events.filter(category=category)
+    if tag:
+        events = events.filter(tags__name=tag)
+    if day:
+        events = events.filter(start_time__date=day)
+
+    return render(request, "events/event_list.html", {
+        "events": events,
+        "categories": Event.CATEGORY_CHOICES,
+        "tags": InterestTag.objects.all(),
+        "search": search,
+        "selected_category": category,
+        "selected_tag": tag,
+        "selected_date": day,
+    })
 
 
 @login_required
