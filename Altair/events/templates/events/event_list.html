@@ -22,6 +22,10 @@
             <h3>{{ event.title }}</h3>
             <p class="meta">{{ event.start_time|date:"D, M j · g:i A" }} · {{ event.location }}</p>
             <p class="desc">{{ event.description|truncatechars:160 }}</p>
+            <p class="going-line">
+                {% if event.capacity %}{{ event.going_count }}/{{ event.capacity }} going{% else %}{{ event.going_count }} going{% endif %}
+                {% if event.is_full %}<span class="full-label">Full</span>{% endif %}
+            </p>
         </a>
     {% empty %}
         <div class="empty">

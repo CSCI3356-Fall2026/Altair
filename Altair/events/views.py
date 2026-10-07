@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from users.models import Profile
 
@@ -29,8 +30,31 @@ def event_detail(request, pk):
         return redirect("profile_edit")
 
     event = get_object_or_404(Event, pk=pk)
+    my_rsvp = event.rsvps.filter(user=request.user).first()
 
-    return render(request, "events/event_detail.html", {"event": event})
+    return render(request, "events/event_detail.html", {
+        "event": event,
+        "my_rsvp": my_rsvp,
+    })
+
+
+@login_required
+@require_POST
+def event_rsvp(request, pk):
+    if not profile_is_complete(request.user):
+        return redirect("profile_edit")
+
+    event = get_object_or_404(Event, pk=pk)
+    event.add_rsvp(request.user)
+    return redirect("event_detail", pk=pk)
+
+
+@login_required
+@require_POST
+def event_cancel_rsvp(request, pk):
+    event = get_object_or_404(Event, pk=pk)
+    event.cancel_rsvp(request.user)
+    return redirect("event_detail", pk=pk)
 
 
 @login_required

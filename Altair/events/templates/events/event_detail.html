@@ -19,5 +19,49 @@
     <p class="meta">Hosted by {{ event.host.get_full_name|default:event.host.email }}</p>
 
     <p class="desc">{{ event.description|linebreaksbr }}</p>
+
+    <div class="rsvp-box">
+        <div>
+            {% if event.capacity %}
+                <strong>{{ event.going_count }}/{{ event.capacity }} going</strong>
+                {% if event.is_full %}
+                    <span class="full-label">Full</span>
+                    {% if event.waitlist.count %}<span class="muted"> · {{ event.waitlist.count }} on waitlist</span>{% endif %}
+                {% else %}
+                    <span class="muted"> · {{ event.spots_left }} spot{{ event.spots_left|pluralize }} left</span>
+                {% endif %}
+            {% else %}
+                <strong>{{ event.going_count }} going</strong>
+            {% endif %}
+        </div>
+
+        {% if my_rsvp %}
+            <form method="post" action="{% url 'event_cancel_rsvp' event.pk %}">
+                {% csrf_token %}
+                <span class="my-status">
+                    {% if my_rsvp.status == "going" %}You're going{% else %}You're on the waitlist{% endif %}
+                </span>
+                <button type="submit" class="btn-outline">
+                    {% if my_rsvp.status == "going" %}Cancel RSVP{% else %}Leave waitlist{% endif %}
+                </button>
+            </form>
+        {% else %}
+            <form method="post" action="{% url 'event_rsvp' event.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-primary">
+                    {% if event.is_full %}Join Waitlist{% else %}RSVP{% endif %}
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card attendee-card">
+    <h2>Who's going</h2>
+    {% for rsvp in event.going %}
+        <p class="attendee">{{ rsvp.user.get_full_name|default:rsvp.user.email }}</p>
+    {% empty %}
+        <p class="muted">No one yet.</p>
+    {% endfor %}
 </div>
 {% endblock %}

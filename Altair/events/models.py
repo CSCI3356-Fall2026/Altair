@@ -38,6 +38,46 @@ class Event(models.Model):
     def __str__(self):
         return self.title
 
+    def going(self):
+        return self.rsvps.filter(status=RSVP.GOING)
+
+    def waitlist(self):
+        return self.rsvps.filter(status=RSVP.WAITLIST)
+
+    @property
+    def going_count(self):
+        return self.going().count()
+
+    @property
+    def is_full(self):
+        return self.capacity is not None and self.going_count >= self.capacity
+
+    @property
+    def spots_left(self):
+        if self.capacity is None:
+            return None
+        return max(self.capacity - self.going_count, 0)
+
+    def add_rsvp(self, user):
+        status = RSVP.WAITLIST if self.is_full else RSVP.GOING
+        rsvp, _ = RSVP.objects.get_or_create(event=self, user=user, defaults={"status": status})
+        return rsvp
+
+    def cancel_rsvp(self, user):
+        rsvp = self.rsvps.filter(user=user).first()
+        if rsvp is None:
+            return
+
+        was_going = rsvp.status == RSVP.GOING
+        rsvp.delete()
+
+        # A spot opened up, so the first person on the waitlist gets it
+        if was_going:
+            next_in_line = self.waitlist().first()
+            if next_in_line:
+                next_in_line.status = RSVP.GOING
+                next_in_line.save()
+
 
 class RSVP(models.Model):
     GOING = "going"
