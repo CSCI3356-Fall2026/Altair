@@ -24,6 +24,15 @@
                     <button type="submit" class="sign-out">Sign out</button>
                 </form>
             </div>
+            <span class="verified">
+                <svg class="verified-icon" width="16" height="16"
+                     viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="3" stroke-linecap="round"
+                     stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5"/>
+                </svg>
+                <span>BC Account Verified</span>
+            </span>
         </header>
 
         <section class="intro">
@@ -154,7 +163,7 @@
                         {{ form.profile_picture }}
                         {{ form.profile_picture.errors }}
                     </div>
-                
+
                     <div class="field photo-field">
                         <label for="{{ form.profile_banner.id_for_label }}">
                             Profile banner
@@ -163,7 +172,7 @@
                         {{ form.profile_banner }}
                         {{ form.profile_banner.errors }}
                         <small>A wide image works best for your profile banner.</small>
-                    </div> 
+                    </div>
                 </div>
                 <button class="save-button" type="submit">
                     Save profile and explore Altair
