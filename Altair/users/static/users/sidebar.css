@@ -1,0 +1,63 @@
+/* Shared app sidebar (users/templates/users/sidebar.html).
+   Pages pair this with `.page { margin-left: 140px; }`. */
+
+.sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 140px;
+    background: white;
+    border-right: 1px solid #ebe6e8;
+    padding: 30px 16px;
+}
+
+.sidebar .bc-logo {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: #a00034;
+    color: white;
+    text-decoration: none;
+    font-weight: 700;
+    margin-bottom: 30px;
+}
+
+.side-nav a {
+    display: block;
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: #766d72;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.side-nav a.active {
+    background: #a00034;
+    color: white;
+}
+
+.side-sign-out {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 30px;
+}
+
+.side-sign-out button {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ebe6e8;
+    border-radius: 8px;
+    background: white;
+    color: #766d72;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.side-sign-out button:hover {
+    border-color: #a00034;
+    color: #a00034;
+}
