@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.dateformat import format as date_format
+from django.utils.timezone import localtime
 
 from .forms import ConnectionRequestForm, MessageForm
 from .models import Connection, Conversation, Message
@@ -22,10 +24,17 @@ def inbox(request):
     sent_requests = Connection.objects.filter(
         requester=request.user, status="PENDING"
     )
-    conversations = (
+    conversations = list(
         request.user.conversations.prefetch_related("messages", "participants")
         .order_by("-updated_at")
     )
+    # Templates can't pass request.user to get_other_participant(), so resolve it here
+    for conv in conversations:
+        conv.other_user = conv.get_other_participant(request.user)
+        conv.unread_count = sum(
+            1 for m in conv.messages.all()
+            if not m.is_read and m.sender_id != request.user.id
+        )
 
     # Student Discovery / Search Directory right from Messages inbox
     other_users = list(User.objects.exclude(id=request.user.id).select_related("profile"))
@@ -76,17 +85,16 @@ def send_connection_request(request, receiver_id):
         requester=receiver, receiver=request.user
     ).first()
 
-    if existing_connection:
-        if existing_connection.status == "ACCEPTED":
-            messages.info(request, f"You are already connected with {receiver.get_full_name() or receiver.username}.")
-        elif existing_connection.status == "PENDING":
-            messages.info(request, f"A connection request with {receiver.get_full_name() or receiver.username} is already pending.")
-        else:
-            messages.error(request, "Unable to send connection request.")
+    if existing_connection and existing_connection.status == "ACCEPTED":
+        messages.info(request, f"You are already connected with {receiver.get_full_name() or receiver.username}.")
+        return redirect("inbox")
+    if existing_connection and existing_connection.status == "PENDING":
+        messages.info(request, f"A connection request with {receiver.get_full_name() or receiver.username} is already pending.")
         return redirect("inbox")
 
     if request.method == "POST":
-        form = ConnectionRequestForm(request.POST)
+        # A declined request can be re-sent; reuse its row to respect the unique constraint
+        form = ConnectionRequestForm(request.POST, instance=existing_connection)
         if form.is_valid():
             conn = form.save(commit=False)
             conn.requester = request.user
@@ -145,12 +153,13 @@ def conversation_detail(request, conversation_id):
     conversation.messages.filter(is_read=False).exclude(sender=request.user).update(is_read=True)
 
     if request.method == "POST":
-        form = MessageForm(request.POST)
+        # Pre-fill sender/conversation so Message.clean() can validate participation
+        form = MessageForm(
+            request.POST,
+            instance=Message(conversation=conversation, sender=request.user),
+        )
         if form.is_valid():
-            msg = form.save(commit=False)
-            msg.conversation = conversation
-            msg.sender = request.user
-            msg.save()
+            form.save()
             conversation.save()
             return redirect("conversation_detail", conversation_id=conversation.id)
     else:
@@ -163,3 +172,40 @@ def conversation_detail(request, conversation_id):
         "form": form,
     }
     return render(request, "messaging/conversation_detail.html", context)
+
+
+@login_required
+def conversation_poll(request, conversation_id):
+    """JSON feed polled by the chat page for new messages and read receipts."""
+    conversation = get_object_or_404(Conversation, id=conversation_id)
+
+    if request.user not in conversation.participants.all():
+        return JsonResponse({"error": "You are not a participant in this conversation."}, status=403)
+
+    other_user = conversation.get_other_participant(request.user)
+    if not Connection.are_connected(request.user, other_user):
+        return JsonResponse({"error": "Direct messaging is disabled because you are no longer connected."}, status=403)
+
+    conversation.messages.filter(is_read=False).exclude(sender=request.user).update(is_read=True)
+
+    try:
+        after_id = int(request.GET.get("after", 0))
+    except ValueError:
+        after_id = 0
+
+    new_messages = conversation.messages.filter(id__gt=after_id)
+    read_ids = conversation.messages.filter(sender=request.user, is_read=True).values_list("id", flat=True)
+
+    return JsonResponse({
+        "messages": [
+            {
+                "id": m.id,
+                "content": m.content,
+                "sent": m.sender_id == request.user.id,
+                "is_read": m.is_read,
+                "time": date_format(localtime(m.timestamp), "g:i a"),
+            }
+            for m in new_messages
+        ],
+        "read_ids": list(read_ids),
+    })

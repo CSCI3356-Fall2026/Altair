@@ -86,7 +86,8 @@
             <a href="{% url 'conversation_detail' conv.id %}" style="text-decoration: none; color: inherit; display: block; padding: 0.85rem 0; border-bottom: 1px solid #eee;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <strong>{{ conv.get_other_participant.get_full_name|default:conv.get_other_participant.username }}</strong>
+                        <strong>{{ conv.other_user.get_full_name|default:conv.other_user.username }}</strong>
+                        {% if conv.unread_count %}<span class="unread-badge">{{ conv.unread_count }} new</span>{% endif %}
                         <div style="color: #6c757d; font-size: 0.85rem; margin-top: 0.2rem;">
                             {% with last_msg=conv.messages.last %}
                                 {% if last_msg %}
