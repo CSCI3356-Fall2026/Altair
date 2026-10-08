@@ -65,9 +65,19 @@ body {
 }
 
 .verified {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #f4dce4;
     color: var(--maroon);
     font-weight: 700;
     font-size: 14px;
+}
+
+.verified-icon {
+    flex-shrink: 0;
 }
 
 h1,
