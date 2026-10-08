@@ -168,6 +168,13 @@ SOCIALACCOUNT_PROVIDERS = {
 ACCOUNT_ADAPTER = 'users.adapters.AccountAdapter'
 SOCIALACCOUNT_ADAPTER = 'users.adapters.SocialAccountAdapter'
 
+# Google is the only way in: hide allauth's password login/reset pages and
+# send logged-out users to the landing page instead of /accounts/login/.
+# Email verification is off because Google already verifies it (see adapters.py).
+SOCIALACCOUNT_ONLY = True
+ACCOUNT_EMAIL_VERIFICATION = 'none'
+
+LOGIN_URL = 'landing'
 LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'landing'
 

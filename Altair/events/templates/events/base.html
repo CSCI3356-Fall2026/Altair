@@ -15,6 +15,10 @@
             <a href="{% url 'event_list' %}" class="active">Events</a>
             <a href="{% url 'profile_edit' %}">Profile</a>
         </nav>
+        <form method="post" action="{% url 'account_logout' %}" class="sign-out">
+            {% csrf_token %}
+            <button type="submit">Sign out</button>
+        </form>
     </aside>
 
     <main class="page">
