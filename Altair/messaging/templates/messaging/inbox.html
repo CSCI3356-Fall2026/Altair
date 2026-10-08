@@ -1,0 +1,65 @@
+{% extends "messaging/base.html" %}
+
+{% block title %}Inbox{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 0.5rem;">Messages & Connections</h1>
+<p style="color: #6c757d; margin-bottom: 2rem;">Manage your direct messaging conversations and pending connection requests.</p>
+
+{% if incoming_requests %}
+    <div class="msg-card">
+        <h3 style="color: #8a100b; margin-top: 0; display:flex; align-items:center; gap:0.5rem;">
+            Pending Connection Requests <span class="note-badge">{{ incoming_requests.count }}</span>
+        </h3>
+        {% for req in incoming_requests %}
+            <div style="padding: 1rem 0; border-bottom: 1px solid #eee;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                    <div>
+                        <strong>{{ req.requester.get_full_name|default:req.requester.username }}</strong>
+                        <div style="color: #6c757d; font-size: 0.85rem;">
+                            Class of {{ req.requester.profile.class_year|default:"N/A" }} &bull; {{ req.requester.profile.major_1|default:"BC Student" }}
+                        </div>
+                    </div>
+                    <form method="post" action="{% url 'respond_connection_request' req.id %}">
+                        {% csrf_token %}
+                        <button type="submit" name="action" value="accept" class="btn-accept">Accept</button>
+                        <button type="submit" name="action" value="decline" class="btn-decline">Decline</button>
+                    </form>
+                </div>
+                {% if req.request_note %}
+                    <div class="request-note-box">
+                        "{{ req.request_note }}"
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<div class="msg-card">
+    <h3 style="margin-top: 0;">Conversations</h3>
+    {% if conversations %}
+        {% for conv in conversations %}
+            <a href="{% url 'conversation_detail' conv.id %}" style="text-decoration: none; color: inherit; display: block; padding: 0.85rem 0; border-bottom: 1px solid #eee;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong>{{ conv.get_other_participant.get_full_name|default:conv.get_other_participant.username }}</strong>
+                        <div style="color: #6c757d; font-size: 0.85rem; margin-top: 0.2rem;">
+                            {% with last_msg=conv.messages.last %}
+                                {% if last_msg %}
+                                    {{ last_msg.content|truncatechars:60 }}
+                                {% else %}
+                                    <em>Connected — Start chatting!</em>
+                                {% endif %}
+                            {% endwith %}
+                        </div>
+                    </div>
+                    <span style="font-size: 0.8rem; color: #6c757d;">{{ conv.updated_at|date:"M d, g:i a" }}</span>
+                </div>
+            </a>
+        {% endfor %}
+    {% else %}
+        <p style="color: #6c757d; margin: 1rem 0 0 0;">No active conversations yet. Accept connection requests or connect with BC students to start chatting!</p>
+    {% endif %}
+</div>
+{% endblock %}
