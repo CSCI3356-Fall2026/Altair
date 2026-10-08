@@ -17,6 +17,13 @@
     <main class="page">
         <header class="topbar">
             <span class="eyebrow">Altair / Profile</span>
+            <div class="account">
+                <span class="verified">BC account verified</span>
+                <form method="post" action="{% url 'account_logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="sign-out">Sign out</button>
+                </form>
+            </div>
             <span class="verified">
                 <svg class="verified-icon" width="16" height="16"
                      viewBox="0 0 24 24" fill="none" stroke="currentColor"

@@ -76,6 +76,28 @@ body {
     font-size: 14px;
 }
 
+.account {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.account form {
+    margin: 0;
+}
+
+.sign-out {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: 600 14px Arial, sans-serif;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.sign-out:hover {
+    color: var(--maroon);
 .verified-icon {
     flex-shrink: 0;
 }
