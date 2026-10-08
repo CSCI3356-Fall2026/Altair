@@ -21,31 +21,8 @@ body {
     line-height: 1.5;
 }
 
-.sidebar {
-    position: fixed;
-    inset: 0 auto 0 0;
-    width: 88px;
-    background: white;
-    border-right: 1px solid var(--border);
-    display: flex;
-    justify-content: center;
-    padding-top: 30px;
-}
-
-.bc-logo {
-    display: grid;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    border-radius: 13px;
-    background: var(--maroon);
-    color: white;
-    text-decoration: none;
-    font-weight: 700;
-}
-
 .page {
-    margin-left: 88px;
+    margin-left: 140px;
     padding: 42px 52px;
     max-width: 1660px;
 }
@@ -98,6 +75,8 @@ body {
 
 .sign-out:hover {
     color: var(--maroon);
+}
+
 .verified-icon {
     flex-shrink: 0;
 }

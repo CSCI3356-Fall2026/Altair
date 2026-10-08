@@ -1,0 +1,13 @@
+{# Shared app sidebar. Include with: {% include "users/sidebar.html" with active="home" %} #}
+<aside class="sidebar">
+    <a class="bc-logo" href="{% url 'home' %}" aria-label="Altair home">BC</a>
+    <nav class="side-nav">
+        <a href="{% url 'home' %}"{% if active == "home" %} class="active" aria-current="page"{% endif %}>Home</a>
+        <a href="{% url 'event_list' %}"{% if active == "events" %} class="active" aria-current="page"{% endif %}>Events</a>
+        <a href="{% url 'profile_edit' %}"{% if active == "profile" %} class="active" aria-current="page"{% endif %}>Profile</a>
+    </nav>
+    <form method="post" action="{% url 'account_logout' %}" class="side-sign-out">
+        {% csrf_token %}
+        <button type="submit">Sign out</button>
+    </form>
+</aside>

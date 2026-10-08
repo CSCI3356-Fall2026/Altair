@@ -5,34 +5,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Altair | Complete your profile</title>
+    <link rel="stylesheet" href="{% static 'users/sidebar.css' %}">
     <link rel="stylesheet"
           href="{% static 'users/profile.css' %}">
 </head>
 <body>
-    <aside class="sidebar" aria-label="Altair">
-        <a class="bc-logo" href="{% url 'landing' %}"
-           aria-label="Altair landing page">BC</a>
-    </aside>
+    {% include "users/sidebar.html" with active="profile" %}
 
     <main class="page">
         <header class="topbar">
             <span class="eyebrow">Altair / Profile</span>
             <div class="account">
-                <span class="verified">BC account verified</span>
+                <span class="verified">
+                    <svg class="verified-icon" width="16" height="16"
+                         viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="3" stroke-linecap="round"
+                         stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5"/>
+                    </svg>
+                    <span>BC Account Verified</span>
+                </span>
                 <form method="post" action="{% url 'account_logout' %}">
                     {% csrf_token %}
                     <button type="submit" class="sign-out">Sign out</button>
                 </form>
             </div>
-            <span class="verified">
-                <svg class="verified-icon" width="16" height="16"
-                     viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                     stroke-width="3" stroke-linecap="round"
-                     stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20 6 9 17l-5-5"/>
-                </svg>
-                <span>BC Account Verified</span>
-            </span>
         </header>
 
         <section class="intro">
