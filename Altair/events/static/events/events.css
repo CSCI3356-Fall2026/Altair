@@ -30,7 +30,6 @@ h3 {
     margin: 0;
 }
 
-/* Page */
 
 .page {
     margin-left: 140px;
@@ -71,7 +70,6 @@ h3 {
     margin-bottom: 18px;
 }
 
-/* Buttons */
 
 .btn-primary,
 .btn-outline {
@@ -101,7 +99,23 @@ h3 {
     border: 1px solid var(--maroon);
 }
 
-/* Filters */
+.btn-danger {
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    background: #b42318;
+    color: white;
+    border: 1px solid #b42318;
+}
+
+.btn-danger:hover {
+    background: #b42318;
+    color: white;
+}
+
 
 .filters {
     display: flex;
@@ -132,7 +146,6 @@ h3 {
     font-size: 14px;
 }
 
-/* Cards */
 
 .card,
 .event-card {
@@ -202,14 +215,12 @@ h3 {
     border-radius: 12px;
 }
 
-/* Detail page */
 
 .detail-card h1 {
     font-size: 30px;
     margin-bottom: 8px;
 }
 
-/* RSVP */
 
 .going-line {
     margin: 12px 0 0;
@@ -251,6 +262,12 @@ h3 {
     font-size: 14px;
 }
 
+.host-actions {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+}
+
 .attendee-card {
     margin-top: 16px;
 }
@@ -264,7 +281,6 @@ h3 {
     margin: 4px 0;
 }
 
-/* Form */
 
 .form-card {
     max-width: 620px;
