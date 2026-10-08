@@ -1,4 +1,5 @@
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -82,6 +83,17 @@ def event_cancel_rsvp(request, pk):
     event = get_object_or_404(Event, pk=pk)
     event.cancel_rsvp(request.user)
     return redirect("event_detail", pk=pk)
+
+
+@login_required
+@require_POST
+def event_delete(request, pk):
+    event = get_object_or_404(Event, pk=pk)
+    # Only the host can cancel their event
+    if event.host != request.user:
+        raise PermissionDenied
+    event.delete()
+    return redirect("event_list")
 
 
 @login_required

@@ -114,3 +114,23 @@ class EventPageTests(TestCase):
 
         self.assertContains(response, "Mass")
         self.assertNotContains(response, "Pickup soccer")
+
+    def test_host_can_cancel_event(self):
+        self.client.force_login(self.student)
+        event = Event.objects.create(host=self.student, title="Movie night", description="x",
+                                     location="Walsh", start_time=timezone.now() + timedelta(days=1))
+
+        response = self.client.post(reverse("event_delete", args=[event.pk]))
+
+        self.assertRedirects(response, reverse("event_list"))
+        self.assertFalse(Event.objects.filter(pk=event.pk).exists())
+
+    def test_only_host_can_cancel_event(self):
+        event = Event.objects.create(host=self.student, title="Movie night", description="x",
+                                     location="Walsh", start_time=timezone.now() + timedelta(days=1))
+        self.client.force_login(make_student("other"))
+
+        response = self.client.post(reverse("event_delete", args=[event.pk]))
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(Event.objects.filter(pk=event.pk).exists())
