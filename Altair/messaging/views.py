@@ -28,17 +28,19 @@ def inbox(request):
     )
 
     # Student Discovery / Search Directory right from Messages inbox
-    other_users = User.objects.exclude(id=request.user.id).select_related("profile")
+    other_users = list(User.objects.exclude(id=request.user.id).select_related("profile"))
     if search_query:
-        other_users = other_users.filter(
-            Q(username__icontains=search_query)
-            | Q(first_name__icontains=search_query)
-            | Q(last_name__icontains=search_query)
-            | Q(email__icontains=search_query)
-            | Q(profile__major_1__icontains=search_query)
-        )
+        search_lower = search_query.lower()
+        other_users = [
+            u for u in other_users
+            if search_lower in u.username.lower()
+            or search_lower in u.first_name.lower()
+            or search_lower in u.last_name.lower()
+            or search_lower in u.email.lower()
+            or (u.profile and search_lower in u.profile.major_1.lower())
+        ]
 
-    # Build connection status dictionary for template quick action buttons
+    # Map connection statuses directly onto user objects
     connections = Connection.objects.filter(
         Q(requester=request.user) | Q(receiver=request.user)
     )
@@ -47,12 +49,14 @@ def inbox(request):
         other_id = conn.receiver_id if conn.requester_id == request.user.id else conn.requester_id
         connection_status_map[other_id] = conn.status
 
+    for u in other_users:
+        u.connection_status = connection_status_map.get(u.id)
+
     context = {
         "incoming_requests": incoming_requests,
         "sent_requests": sent_requests,
         "conversations": conversations,
         "other_users": other_users,
-        "connection_status_map": connection_status_map,
         "search_query": search_query,
     }
     return render(request, "messaging/inbox.html", context)

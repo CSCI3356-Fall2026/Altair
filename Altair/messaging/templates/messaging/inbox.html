@@ -1,5 +1,4 @@
 {% extends "messaging/base.html" %}
-{% load messaging_extras %}
 
 {% block title %}Inbox{% endblock %}
 
@@ -63,12 +62,10 @@
                     </div>
 
                     <div style="margin-top:1rem;">
-                        {% if u.id in connection_status_map %}
-                            {% if connection_status_map|get_item:u.id == "ACCEPTED" %}
-                                <span style="display:inline-block; font-size:0.85rem; font-weight:600; color:#198754;">Connected &check;</span>
-                            {% elif connection_status_map|get_item:u.id == "PENDING" %}
-                                <span style="display:inline-block; font-size:0.85rem; color:#6c757d; font-style:italic;">Request Pending</span>
-                            {% endif %}
+                        {% if u.connection_status == "ACCEPTED" %}
+                            <span style="display:inline-block; font-size:0.85rem; font-weight:600; color:#198754;">Connected &check;</span>
+                        {% elif u.connection_status == "PENDING" %}
+                            <span style="display:inline-block; font-size:0.85rem; color:#6c757d; font-style:italic;">Request Pending</span>
                         {% else %}
                             <a href="{% url 'send_connection_request' u.id %}" class="btn-accept" style="display:block; text-align:center; font-size:0.85rem; padding:0.4rem 0.75rem;">+ Connect with Note</a>
                         {% endif %}
