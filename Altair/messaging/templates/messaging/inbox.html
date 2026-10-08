@@ -1,0 +1,109 @@
+{% extends "messaging/base.html" %}
+
+{% block title %}Inbox{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: flex-center; margin-bottom: 1.5rem;">
+    <div>
+        <h1 style="margin: 0;">Messages & Connections</h1>
+        <p style="color: #6c757d; margin-top: 0.25rem;">Connect with verified BC students and start private direct messages.</p>
+    </div>
+</div>
+
+{% if incoming_requests %}
+    <div class="msg-card" style="border: 2px solid #8a100b; background: #fff8f8;">
+        <h3 style="color: #8a100b; margin-top: 0; display:flex; align-items:center; gap:0.5rem;">
+            Pending Connection Requests <span class="note-badge">{{ incoming_requests.count }}</span>
+        </h3>
+        {% for req in incoming_requests %}
+            <div style="padding: 1rem 0; border-bottom: 1px solid #fee2e2;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                    <div>
+                        <strong>{{ req.requester.get_full_name|default:req.requester.username }}</strong>
+                        <div style="color: #6c757d; font-size: 0.85rem;">
+                            Class of {{ req.requester.profile.class_year|default:"N/A" }} &bull; {{ req.requester.profile.major_1|default:"BC Student" }}
+                        </div>
+                    </div>
+                    <form method="post" action="{% url 'respond_connection_request' req.id %}">
+                        {% csrf_token %}
+                        <button type="submit" name="action" value="accept" class="btn-accept">Accept Request</button>
+                        <button type="submit" name="action" value="decline" class="btn-decline">Decline</button>
+                    </form>
+                </div>
+                {% if req.request_note %}
+                    <div class="request-note-box">
+                        "{{ req.request_note }}"
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<!-- Student Directory & Connection Initiation Section -->
+<div class="msg-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
+        <h3 style="margin: 0; color:#212529;">Find & Connect with BC Students</h3>
+        <form method="get" style="display:flex; gap:0.5rem; width:100%; max-width:340px;">
+            <input type="text" name="q" value="{{ search_query }}" placeholder="Search by name or major..." style="flex:1; padding:0.4rem 0.75rem; border:1px solid #ced4da; border-radius:6px; font-size:0.9rem;">
+            <button type="submit" class="btn-accept" style="padding:0.4rem 1rem; font-size:0.9rem;">Search</button>
+        </form>
+    </div>
+
+    {% if other_users %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem;">
+            {% for u in other_users %}
+                <div style="border:1px solid #e9ecef; border-radius:8px; padding:1rem; background:#fafafa; display:flex; flex-direction:column; justify-content:space-between;">
+                    <div>
+                        <strong style="font-size:1rem; color:#212529;">{{ u.get_full_name|default:u.username }}</strong>
+                        <div style="color:#6c757d; font-size:0.8rem; margin-top:0.2rem;">
+                            Class of {{ u.profile.class_year|default:"N/A" }} &bull; {{ u.profile.major_1|default:"BC Student" }}
+                        </div>
+                    </div>
+
+                    <div style="margin-top:1rem;">
+                        {% if u.connection_status == "ACCEPTED" %}
+                            <span style="display:inline-block; font-size:0.85rem; font-weight:600; color:#198754;">Connected &check;</span>
+                        {% elif u.connection_status == "PENDING" %}
+                            <span style="display:inline-block; font-size:0.85rem; color:#6c757d; font-style:italic;">Request Pending</span>
+                        {% else %}
+                            <a href="{% url 'send_connection_request' u.id %}" class="btn-accept" style="display:block; text-align:center; font-size:0.85rem; padding:0.4rem 0.75rem;">+ Connect with Note</a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p style="color:#6c757d; margin:0;">No students found matching your search.</p>
+    {% endif %}
+</div>
+
+<!-- Active Conversations Section -->
+<div class="msg-card">
+    <h3 style="margin-top: 0;">Active Conversations</h3>
+    {% if conversations %}
+        {% for conv in conversations %}
+            <a href="{% url 'conversation_detail' conv.id %}" style="text-decoration: none; color: inherit; display: block; padding: 0.85rem 0; border-bottom: 1px solid #eee;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong>{{ conv.other_user.get_full_name|default:conv.other_user.username }}</strong>
+                        {% if conv.unread_count %}<span class="unread-badge">{{ conv.unread_count }} new</span>{% endif %}
+                        <div style="color: #6c757d; font-size: 0.85rem; margin-top: 0.2rem;">
+                            {% with last_msg=conv.messages.last %}
+                                {% if last_msg %}
+                                    {{ last_msg.content|truncatechars:60 }}
+                                {% else %}
+                                    <em>Connected — Start chatting!</em>
+                                {% endif %}
+                            {% endwith %}
+                        </div>
+                    </div>
+                    <span style="font-size: 0.8rem; color: #6c757d;">{{ conv.updated_at|date:"M d, g:i a" }}</span>
+                </div>
+            </a>
+        {% endfor %}
+    {% else %}
+        <p style="color: #6c757d; margin: 0.5rem 0 0 0;">No active chat threads yet. Use the BC Student cards above to send connection requests and start chatting!</p>
+    {% endif %}
+</div>
+{% endblock %}

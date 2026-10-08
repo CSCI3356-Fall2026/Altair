@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'allauth.socialaccount.providers.google',
     'feed.apps.FeedConfig',
     'events.apps.EventsConfig',
+    'messaging.apps.MessagingConfig',
 ]
 
 MIDDLEWARE = [

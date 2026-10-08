@@ -1,0 +1,103 @@
+{% extends "messaging/base.html" %}
+
+{% block title %}Chat with {{ other_user.get_full_name|default:other_user.username }}{% endblock %}
+
+{% block content %}
+<div class="msg-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding-bottom:1rem; margin-bottom:1rem;">
+        <div>
+            <h2 style="margin:0;">{{ other_user.get_full_name|default:other_user.username }}</h2>
+            <span style="color:#6c757d; font-size:0.85rem;">Class of {{ other_user.profile.class_year|default:"N/A" }} &bull; {{ other_user.profile.major_1|default:"BC Student" }}</span>
+        </div>
+        <a href="{% url 'inbox' %}" class="btn-decline" style="padding:0.4rem 0.8rem; font-size:0.85rem;">&larr; Back to Inbox</a>
+    </div>
+
+    <div class="chat-stream" id="chat-stream" data-poll-url="{% url 'conversation_poll' conversation.id %}">
+        {% for msg in chat_messages %}
+            <div class="chat-bubble {% if msg.sender == user %}sent{% else %}received{% endif %}" data-id="{{ msg.id }}">
+                <div style="font-size:0.95rem;">{{ msg.content }}</div>
+                <div class="chat-meta">
+                    {{ msg.timestamp|date:"g:i a" }}{% if msg.sender == user %}<span class="read-receipt">&middot; {% if msg.is_read %}Read{% else %}Sent{% endif %}</span>{% endif %}
+                </div>
+            </div>
+        {% empty %}
+            <p id="chat-empty" style="text-align:center; color:#6c757d; margin:2rem 0;">No messages yet. Send a message to start the conversation!</p>
+        {% endfor %}
+    </div>
+
+    <form method="post" class="chat-input-form">
+        {% csrf_token %}
+        {{ form.content }}
+        <button type="submit">Send</button>
+    </form>
+</div>
+
+<script>
+    // Live thread: poll for new messages and read receipts, and send without a full page reload
+    const stream = document.getElementById("chat-stream");
+    const chatForm = document.querySelector(".chat-input-form");
+    const chatInput = chatForm.querySelector("input[name=content]");
+    const pollUrl = stream.dataset.pollUrl;
+    let lastId = Math.max(0, ...Array.from(stream.querySelectorAll(".chat-bubble"), (b) => Number(b.dataset.id)));
+
+    function scrollToBottom() {
+        stream.scrollTop = stream.scrollHeight;
+    }
+
+    function renderMessage(m) {
+        const bubble = document.createElement("div");
+        bubble.className = "chat-bubble " + (m.sent ? "sent" : "received");
+        bubble.dataset.id = m.id;
+
+        const body = document.createElement("div");
+        body.style.fontSize = "0.95rem";
+        body.textContent = m.content;
+
+        const meta = document.createElement("div");
+        meta.className = "chat-meta";
+        meta.textContent = m.time;
+        if (m.sent) {
+            const receipt = document.createElement("span");
+            receipt.className = "read-receipt";
+            receipt.textContent = "· " + (m.is_read ? "Read" : "Sent");
+            meta.appendChild(receipt);
+        }
+
+        bubble.append(body, meta);
+        return bubble;
+    }
+
+    async function poll() {
+        const response = await fetch(`${pollUrl}?after=${lastId}`, { headers: { Accept: "application/json" } });
+        if (!response.ok) return;
+        const data = await response.json();
+
+        let appended = false;
+        for (const m of data.messages) {
+            if (m.id <= lastId) continue;
+            document.getElementById("chat-empty")?.remove();
+            stream.appendChild(renderMessage(m));
+            lastId = m.id;
+            appended = true;
+        }
+        if (appended) scrollToBottom();
+
+        for (const id of data.read_ids) {
+            const receipt = stream.querySelector(`.chat-bubble[data-id="${id}"] .read-receipt`);
+            if (receipt) receipt.textContent = "· Read";
+        }
+    }
+
+    chatForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!chatInput.value.trim()) return;
+        const body = new FormData(chatForm);
+        chatInput.value = "";
+        await fetch(window.location.href, { method: "POST", body });
+        poll();
+    });
+
+    scrollToBottom();
+    setInterval(poll, 3000);
+</script>
+{% endblock %}

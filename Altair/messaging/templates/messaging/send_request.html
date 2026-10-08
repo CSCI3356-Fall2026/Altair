@@ -1,0 +1,30 @@
+{% extends "messaging/base.html" %}
+
+{% block title %}Connect with {{ receiver.get_full_name|default:receiver.username }}{% endblock %}
+
+{% block content %}
+<div class="msg-card">
+    <h2 style="margin-top:0; color:#8a100b;">Connect with {{ receiver.get_full_name|default:receiver.username }}</h2>
+    <p style="color:#6c757d;">You can add an optional note (up to 300 characters) to introduce yourself or explain why you're connecting.</p>
+    
+    <form method="post" style="margin-top:1.5rem;">
+        {% csrf_token %}
+        <div style="margin-bottom: 1.5rem;">
+            <label for="{{ form.request_note.id_for_label }}" style="display:block; margin-bottom:0.5rem; font-weight:600;">{{ form.request_note.label }}</label>
+            {{ form.request_note }}
+            <div class="char-counter"><span id="note-count">{{ form.request_note.value|default:""|length }}</span>/300</div>
+            {% if form.request_note.errors %}
+                <div style="color:red; font-size:0.85rem; margin-top:0.25rem;">{{ form.request_note.errors }}</div>
+            {% endif %}
+        </div>
+        <button type="submit" class="btn-accept" style="font-size:1rem; padding:0.75rem 1.75rem;">Send Connection Request</button>
+        <a href="{% url 'inbox' %}" class="btn-decline" style="font-size:1rem; padding:0.75rem 1.75rem;">Cancel</a>
+    </form>
+</div>
+
+<script>
+    const noteField = document.getElementById("{{ form.request_note.id_for_label }}");
+    const noteCount = document.getElementById("note-count");
+    noteField.addEventListener("input", () => { noteCount.textContent = noteField.value.length; });
+</script>
+{% endblock %}
