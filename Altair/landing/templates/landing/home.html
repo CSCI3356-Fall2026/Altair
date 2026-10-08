@@ -1,4 +1,4 @@
-{% load socialaccount %}
+{% load socialaccount static %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -7,110 +7,279 @@
     <title>Altair</title>
     <style>
         :root {
-            --bg: #f6f2ea;
-            --card: #ffffff;
-            --text: #2a1f1d;
-            --muted: #75695f;
-            --border: #e4dccc;
-            --accent: #8a2b2b;
-            --accent-hover: #6f2222;
-            --notice-bg: #f3ecdc;
+            --maroon: #a00034;
+            --maroon-dark: #780027;
+            --gold: #a88423;
+            --background: #faf8f6;
+            --text: #251f21;
+            --muted: #766d72;
+            --border: #ebe6e8;
+            --tag-bg: #f4eef0;
         }
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --bg: #1d1615;
-                --card: #2a201e;
-                --text: #ece6dc;
-                --muted: #b3a796;
-                --border: #45372f;
-                --accent: #9a3b37;
-                --accent-hover: #ab4a45;
-                --notice-bg: #33291f;
-            }
-        }
+
         * { box-sizing: border-box; }
+
         body {
             margin: 0;
             min-height: 100vh;
             display: grid;
-            place-items: center;
-            padding: 16px;
-            background: var(--bg);
+            grid-template-columns: 1.15fr 1fr;
+            background: var(--background);
             color: var(--text);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 15px;
             line-height: 1.5;
         }
+
+        h1, h2 {
+            font-family: Georgia, "Times New Roman", serif;
+            line-height: 1.15;
+            margin: 0;
+        }
+
+
+        .brand {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 40px 48px 48px;
+            background: linear-gradient(160deg, var(--maroon) 0%, var(--maroon-dark) 100%);
+            color: white;
+        }
+
+        .bc-logo {
+            display: grid;
+            place-items: center;
+            width: 46px;
+            height: 46px;
+            border-radius: 13px;
+            background: white;
+            color: var(--maroon);
+            font-weight: 700;
+            position: relative;
+        }
+
+        .sky {
+            position: absolute;
+            top: 6%;
+            right: 4%;
+            width: min(560px, 82%);
+            height: auto;
+            overflow: visible;
+        }
+
+        .sky .field circle { fill: rgba(255, 255, 255, 0.35); }
+        .sky .lines { stroke: rgba(255, 255, 255, 0.22); stroke-width: 1; fill: none; }
+        .sky .stars circle { fill: rgba(255, 255, 255, 0.8); }
+        .sky .altair { fill: #fff; }
+        .sky .altair-halo { fill: #f0d68a; opacity: 0.35; }
+        .sky .eagle { opacity: 0.4; }
+        .sky .label {
+            fill: rgba(255, 255, 255, 0.7);
+            font: 600 11px Arial, sans-serif;
+            letter-spacing: 0.12em;
+        }
+
+        .brand-text { position: relative; }
+
+        .brand-text h1 {
+            font-size: clamp(2.6rem, 6vw, 4.2rem);
+            letter-spacing: -0.01em;
+        }
+
+        .brand-text .rule {
+            width: 48px;
+            height: 3px;
+            margin: 18px 0 14px;
+            background: var(--gold);
+            border-radius: 2px;
+        }
+
+        .brand-text p {
+            margin: 0;
+            color: rgba(255, 255, 255, 0.78);
+            font-size: 0.95rem;
+        }
+
+
+        .signin {
+            position: relative;
+            overflow: hidden;
+            display: grid;
+            place-items: center;
+            padding: 32px 16px;
+        }
+
+
         .card {
+            position: relative;
             width: 100%;
-            max-width: 380px;
-            padding: 40px 32px;
-            background: var(--card);
+            max-width: 360px;
+            padding: 36px 32px;
+            background: white;
             border: 1px solid var(--border);
-            border-radius: 16px;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
-            text-align: center;
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(37, 31, 33, 0.06);
         }
-        h1 {
-            margin: 0 0 4px;
-            font-size: 2rem;
-            letter-spacing: -0.02em;
-        }
-        .tagline {
-            margin: 0 0 28px;
+
+        .card h2 { font-size: 1.6rem; }
+
+        .card .sub {
+            margin: 6px 0 24px;
             color: var(--muted);
         }
+
         .notice {
             margin: 0 0 16px;
             padding: 10px 12px;
             border-radius: 8px;
-            background: var(--notice-bg);
+            background: var(--tag-bg);
             font-size: 0.9rem;
         }
+
         form { margin: 0; }
-        button {
-            display: inline-flex;
+
+        .btn-google {
+            display: flex;
             align-items: center;
             justify-content: center;
             gap: 10px;
             width: 100%;
             padding: 12px 16px;
-            font: inherit;
-            font-weight: 600;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: background-color 0.15s, border-color 0.15s;
-        }
-        .btn-google {
-            background: var(--card);
+            background: white;
             color: var(--text);
             border: 1px solid var(--border);
+            border-radius: 10px;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.15s, box-shadow 0.15s;
         }
-        .btn-google:hover { border-color: var(--accent); }
-        button:focus-visible {
-            outline: 2px solid var(--accent);
+
+        .btn-google:hover {
+            border-color: var(--maroon);
+            box-shadow: 0 2px 8px rgba(160, 0, 52, 0.08);
+        }
+
+        .btn-google:focus-visible {
+            outline: 2px solid var(--maroon);
             outline-offset: 2px;
+        }
+
+
+        .card { animation: rise 0.5s ease-out both; }
+
+        .sky .twinkle { animation: twinkle 5s ease-in-out infinite; }
+        .sky .twinkle:nth-of-type(3n) { animation-delay: 1.6s; animation-duration: 6.5s; }
+        .sky .twinkle:nth-of-type(3n + 1) { animation-delay: 3.1s; }
+        .sky .altair-halo { animation: pulse 6s ease-in-out infinite; transform-origin: 180px 143px; }
+
+        @keyframes rise {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(1.15); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .card, .sky .twinkle, .sky .altair-halo { animation: none; }
+        }
+
+
+        @media (max-width: 760px) {
+            body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+            .brand { min-height: 260px; padding: 24px 20px 28px; }
+            .sky { width: 88%; top: 4%; right: -4%; }
+            .signin { place-items: start center; padding-top: 28px; }
         }
     </style>
 </head>
 <body>
-    <main class="card">
-        <h1>Altair</h1>
-        <p class="tagline">Welcome!</p>
+    <section class="brand">
+        <span class="bc-logo">BC</span>
 
-        {% for message in messages %}<p class="notice">{{ message }}</p>{% endfor %}
+        <svg class="sky" viewBox="0 0 560 440" aria-hidden="true">
+            <image class="eagle" href="{% static 'landing/eagle.png' %}"
+                   x="94.2" y="-37.4" width="240" height="240"/>
+            <g class="field">
+                <circle cx="341" cy="87" r="1.2"/>
+                <circle cx="59" cy="47" r="1.4"/>
+                <circle cx="106" cy="197" r="1.4"/>
+                <circle cx="69" cy="269" r="1" class="twinkle"/>
+                <circle cx="438" cy="45" r="1"/>
+                <circle cx="102" cy="292" r="1.2"/>
+                <circle cx="238" cy="332" r="1.4" class="twinkle"/>
+                <circle cx="306" cy="224" r="1"/>
+                <circle cx="195" cy="62" r="1.4" class="twinkle"/>
+                <circle cx="220" cy="264" r="1.4"/>
+                <circle cx="447" cy="407" r="1"/>
+                <circle cx="486" cy="309" r="1.2" class="twinkle"/>
+                <circle cx="380" cy="163" r="1"/>
+                <circle cx="194" cy="367" r="1"/>
+                <circle cx="547" cy="263" r="1" class="twinkle"/>
+                <circle cx="469" cy="157" r="1.4"/>
+                <circle cx="84" cy="70" r="1.4" class="twinkle"/>
+                <circle cx="165" cy="260" r="1.2"/>
+            </g>
 
-        <form method="post" action="{% provider_login_url 'google' %}">
-            {% csrf_token %}
-            <button type="submit" class="btn-google">
-                <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-                </svg>
-                Sign in with Google
-            </button>
-        </form>
+            <g class="lines">
+                <polyline points="524,18 484,42 212,108 180,143 152,192"/>
+                <polyline points="180,143 172,300 44,336"/>
+                <polyline points="180,143 352,258 480,418"/>
+                <line x1="484" y1="42" x2="352" y2="258"/>
+            </g>
+            <g class="stars">
+                <circle cx="524" cy="18" r="2"/>
+                <circle cx="484" cy="42" r="2.4"/>
+                <circle cx="212" cy="108" r="2.6"/>
+                <circle cx="152" cy="192" r="2.2"/>
+                <circle cx="352" cy="258" r="2.4"/>
+                <circle cx="172" cy="300" r="2.2"/>
+                <circle cx="44" cy="336" r="2.4"/>
+                <circle cx="480" cy="418" r="2.2"/>
+            </g>
+            <circle class="altair-halo" cx="180" cy="143" r="11"/>
+            <circle class="altair" cx="180" cy="143" r="4"/>
+            <text class="label" x="196" y="160">ALTAIR</text>
+        </svg>
+
+        <div class="brand-text">
+            <h1>Altair</h1>
+            <div class="rule"></div>
+            <p>Boston College</p>
+        </div>
+    </section>
+
+    <main class="signin">
+        <div class="card">
+            <h2>Welcome</h2>
+            <p class="sub">Sign in to continue.</p>
+
+            {% for message in messages %}<p class="notice">{{ message }}</p>{% endfor %}
+
+            <form method="post" action="{% provider_login_url 'google' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-google">
+                    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                    </svg>
+                    Sign in with Google
+                </button>
+            </form>
+        </div>
     </main>
 </body>
 </html>
