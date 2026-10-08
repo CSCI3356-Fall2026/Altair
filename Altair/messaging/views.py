@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -13,6 +14,8 @@ User = get_user_model()
 
 @login_required
 def inbox(request):
+    search_query = request.GET.get("q", "").strip()
+
     incoming_requests = Connection.objects.filter(
         receiver=request.user, status="PENDING"
     )
@@ -24,10 +27,33 @@ def inbox(request):
         .order_by("-updated_at")
     )
 
+    # Student Discovery / Search Directory right from Messages inbox
+    other_users = User.objects.exclude(id=request.user.id).select_related("profile")
+    if search_query:
+        other_users = other_users.filter(
+            Q(username__icontains=search_query)
+            | Q(first_name__icontains=search_query)
+            | Q(last_name__icontains=search_query)
+            | Q(email__icontains=search_query)
+            | Q(profile__major_1__icontains=search_query)
+        )
+
+    # Build connection status dictionary for template quick action buttons
+    connections = Connection.objects.filter(
+        Q(requester=request.user) | Q(receiver=request.user)
+    )
+    connection_status_map = {}
+    for conn in connections:
+        other_id = conn.receiver_id if conn.requester_id == request.user.id else conn.requester_id
+        connection_status_map[other_id] = conn.status
+
     context = {
         "incoming_requests": incoming_requests,
         "sent_requests": sent_requests,
         "conversations": conversations,
+        "other_users": other_users,
+        "connection_status_map": connection_status_map,
+        "search_query": search_query,
     }
     return render(request, "messaging/inbox.html", context)
 
@@ -121,7 +147,6 @@ def conversation_detail(request, conversation_id):
             msg.conversation = conversation
             msg.sender = request.user
             msg.save()
-            conversation.touch = True  # Updates timestamp
             conversation.save()
             return redirect("conversation_detail", conversation_id=conversation.id)
     else:
