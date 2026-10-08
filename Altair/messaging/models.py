@@ -42,7 +42,7 @@ class Connection(models.Model):
 
     def clean(self):
         super().clean()
-        if self.requester_id == self.receiver_id:
+        if self.requester_id and self.receiver_id and self.requester_id == self.receiver_id:
             raise ValidationError("You cannot send a connection request to yourself.")
 
     @classmethod
