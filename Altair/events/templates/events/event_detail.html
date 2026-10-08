@@ -54,6 +54,14 @@
             </form>
         {% endif %}
     </div>
+
+    {% if event.host == request.user %}
+        <form method="post" action="{% url 'event_delete' event.pk %}" class="host-actions"
+              onsubmit="return confirm('Cancel this event? This removes it for everyone who RSVP\'d.');">
+            {% csrf_token %}
+            <button type="submit" class="btn-danger">Cancel event</button>
+        </form>
+    {% endif %}
 </div>
 
 <div class="card attendee-card">
