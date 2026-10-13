@@ -4,13 +4,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Altair | Complete your profile</title>
+    <title>
+        Altair | {% if is_onboarding %}Complete your profile{% else %}Edit your profile{% endif %}
+    </title>
     <link rel="stylesheet" href="{% static 'users/sidebar.css' %}">
     <link rel="stylesheet"
           href="{% static 'users/profile.css' %}">
 </head>
-<body>
-    {% include "users/sidebar.html" with active="profile" %}
+<body{% if is_onboarding %} class="onboarding"{% endif %}>
+    {% if not is_onboarding %}
+        {% include "users/sidebar.html" with active="profile" %}
+    {% endif %}
 
     <main class="page">
         <header class="topbar">
@@ -33,13 +37,23 @@
         </header>
 
         <section class="intro">
-            <h1>Complete your profile</h1>
+            <h1>
+                {% if is_onboarding %}
+                    Complete your profile
+                {% else %}
+                    Edit your profile
+                {% endif %}
+            </h1>
             <p>
-                Share a little about yourself before exploring campus.
+                {% if is_onboarding %}
+                    Share a little about yourself before exploring campus.
+                {% else %}
+                    Update your details and interests.
+                {% endif %}
                 Required fields are marked *.
             </p>
-
             <ol class="steps" aria-label="Profile setup">
+                {% if is_onboarding %} 
                 <li aria-current="step">
                     <span class="step-number active">1</span>
                     <strong>Profile details</strong>
@@ -48,6 +62,7 @@
                     <span class="step-number">2</span>
                     <span>Explore Altair</span>
                 </li>
+                {% endif %}
             </ol>
         </section>
 
@@ -182,7 +197,11 @@
                     </div>
                 </div>
                 <button class="save-button" type="submit">
-                    Save profile and explore Altair
+                    {% if is_onboarding %}
+                        Save profile and explore Altair
+                    {% else %}
+                        Save changes
+                    {% endif %}
                 </button>
             </form>
         </div>
