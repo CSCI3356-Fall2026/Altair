@@ -124,18 +124,28 @@
                             <legend>
                                 Tags <span class="optional">(optional)</span>
                             </legend>
-                            <div class="tag-options">
+                            <label for="interest-search" class="interest-search-label">
+                                Search interests
+                            </label>
+                            <input
+                                type="search"
+                                id="interest-search"
+                                placeholder="Search interests..."
+                                aria-controls="interest-options"
+                            >
+
+                            <div class="tag-options" id="interest-options">
                                 {% for checkbox in form.interests %}
                                     <label class="tag-choice">
                                         {{ checkbox.tag }}
                                         <span>{{ checkbox.choice_label }}</span>
                                     </label>
                                 {% empty %}
-                                    <p class="empty-state">
-                                        No interest tags available yet.
-                                    </p>
+                                    <p>No interest tags available yet.</p>
                                 {% endfor %}
                             </div>
+
+                            <p id="interest-no-results" hidden>No matching interests.</p>
                             {{ form.interests.errors }}
                         </fieldset>
                     </div>
@@ -177,5 +187,28 @@
             </form>
         </div>
     </main>
+<script>
+    const interestSearch = document.getElementById("interest-search");
+    const interestOptions = document.querySelectorAll(
+        "#interest-options .tag-choice"
+    );
+    const noResults = document.getElementById("interest-no-results");
+
+    interestSearch.addEventListener("input", () => {
+        const query = interestSearch.value.trim().toLowerCase();
+        let visibleCount = 0;
+
+        interestOptions.forEach((option) => {
+            const matches = option.querySelector("span")
+                .textContent.toLowerCase().includes(query);
+
+            option.hidden = !matches;
+
+            if (matches) visibleCount += 1;
+        });
+
+        noResults.hidden = visibleCount !== 0;
+    });
+</script>
 </body>
 </html>

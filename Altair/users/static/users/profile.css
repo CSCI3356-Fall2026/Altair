@@ -384,3 +384,72 @@ input[type="checkbox"] {
     padding-top: 18px;
     border-top: 1
 }
+
+.interest-search-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+}
+
+#interest-search {
+    width: 100%;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+}
+
+#interest-options {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+#interest-options .tag-choice {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 10px;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 12px;
+    cursor: pointer;
+}
+
+#interest-options .tag-choice input {
+    position: static;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    opacity: 1;
+    appearance: auto;
+    accent-color: var(--maroon);
+}
+
+#interest-options .tag-choice span {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--text);
+    text-transform: none;
+}
+
+#interest-options .tag-choice:has(input:checked) {
+    background: #f7e9ee;
+}
+
+#interest-options .tag-choice[hidden] {
+    display: none;
+}
+
+#interest-search:focus-visible,
+#interest-options .tag-choice:focus-within {
+    outline: 2px solid var(--maroon);
+    outline-offset: -2px;
+}
