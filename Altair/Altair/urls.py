@@ -28,7 +28,13 @@ from users import views as user_views
 urlpatterns = [
     path("", landing_views.home, name="landing"),
     path("home/", feed_views.home, name="home"),
-    path("profile/", user_views.profile_edit, name="profile_edit"),
+    path("profile/", user_views.profile_view, name="profile"),
+    path("profile/edit/", user_views.profile_edit, name="profile_edit"),
+    path(
+        "profiles/<int:user_id>/",
+        user_views.profile_view,
+        name="student_profile",
+    ),
     path("events/", include("events.urls")),
     path("messages/", include("messaging.urls")),
     path("admin/", admin.site.urls),

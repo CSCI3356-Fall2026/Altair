@@ -1,0 +1,99 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Altair | {{ display_name }}</title>
+    <link rel="stylesheet" href="{% static 'users/sidebar.css' %}">
+    <link rel="stylesheet" href="{% static 'users/profile_detail.css' %}">
+</head>
+<body>
+    {% include "users/sidebar.html" with active="profile" %}
+
+    <main class="profile-page">
+        <header class="profile-header">
+            <div>
+                <p class="eyebrow">Altair / Student profile</p>
+                <h1>{{ heading_name }}'s Profile</h1>
+            </div>
+
+            {% if is_owner %}
+                <a class="edit-button" href="{% url 'profile_edit' %}">
+                    <span aria-hidden="true">✎</span>
+                    Edit Profile
+                </a>
+            {% endif %}
+        </header>
+
+        <section class="profile-banner" aria-label="Profile photos">
+            {% if profile.profile_banner %}
+                <img class="banner-image"
+                     src="{{ profile.profile_banner.url }}"
+                     alt="{{ display_name }}'s profile banner">
+            {% endif %}
+
+            <div class="profile-avatar">
+                {% if profile.profile_picture %}
+                    <img src="{{ profile.profile_picture.url }}"
+                         alt="{{ display_name }}'s profile picture">
+                {% else %}
+                    <span>{{ heading_name|first|upper }}</span>
+                {% endif %}
+            </div>
+        </section>
+
+        <div class="profile-columns">
+            <section class="profile-card information-card"
+                     aria-labelledby="profile-name">
+                <h2 id="profile-name">{{ display_name }}</h2>
+                <p class="academic-details">
+                    Class of {{ profile.class_year }} · {{ profile.major_1 }}{% if profile.major_2 %} &amp; {{ profile.major_2 }}{% endif %}
+                </p>
+
+                <section class="detail-section">
+                    <h3>About {{ heading_name }}</h3>
+                    {% if profile.bio %}
+                        <div class="bio">{{ profile.bio|linebreaksbr }}</div>
+                    {% else %}
+                        <p class="empty-state">No bio added yet.</p>
+                    {% endif %}
+                </section>
+
+                <section class="detail-section">
+                    <h3>Interests &amp; hobbies</h3>
+                    <ul class="interest-tags">
+                        {% for tag in profile.interests.all %}
+                            <li>{{ tag.name }}</li>
+                        {% empty %}
+                            <li class="empty-state">No interests added yet.</li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            </section>
+
+            <section class="profile-card organizations-card"
+                     aria-labelledby="organizations-heading">
+                <h3 id="organizations-heading">Student organizations</h3>
+
+                <ul class="organization-list">
+                    {% for organization in profile.student_organizations.all %}
+                        <li>
+                            <span class="organization-icon" aria-hidden="true">
+                                {{ organization.name|first|upper }}
+                            </span>
+                            <span class="organization-name">
+                                {{ organization.name }}
+                            </span>
+                        </li>
+                    {% empty %}
+                        <li class="empty-state">
+                            No student organizations added yet.
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </div>
+    </main>
+</body>
+</html>
