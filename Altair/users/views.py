@@ -1,5 +1,8 @@
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import logout
+from django.db import transaction
+from django.views.decorators.http import require_POST
 
 from .forms import ProfileForm
 from .models import Profile
@@ -53,3 +56,24 @@ def profile_view(request, user_id=None):
             "heading_name": (profile.user.first_name or profile.user.username),
         },
     )
+
+@login_required
+def account_settings(request):
+    return render(request, "users/account_settings.html")
+
+@login_required
+@require_POST
+def delete_account(request):
+    if request.POST.get("confirmation") != "DELETE":
+        return render(
+            request, 
+            "users/account_settings.html", 
+            {"delete_error": "Type 'DELETE' to confirm account deletion."},
+                      status=400,
+        )
+    
+    with transaction.atomic():
+        request.user.delete()
+
+    logout(request)
+    return redirect("landing")

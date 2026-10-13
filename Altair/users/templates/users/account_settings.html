@@ -1,0 +1,94 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Altair | Account settings</title>
+    <link rel="stylesheet" href="{% static 'users/sidebar.css' %}">
+    <link rel="stylesheet" href="{% static 'users/account_settings.css' %}">
+</head>
+<body>
+    {% include "users/sidebar.html" with active="settings" %}
+
+    <main class="settings-page">
+        <header>
+            <p class="eyebrow">Altair / Settings</p>
+            <h1>Account settings</h1>
+            <p class="muted">Manage your privacy and account.</p>
+        </header>
+
+        <section class="settings-card" aria-labelledby="privacy-heading">
+            <h2 id="privacy-heading">Privacy</h2>
+
+            <div class="setting-row">
+                <div>
+                    <h3>Profile visibility</h3>
+                    <p class="muted" id="visibility-help">
+                        Control whether students outside your connections
+                        can view your profile.
+                    </p>
+                    <p class="coming-soon">
+                        Coming soon. This setting does not change visibility yet.
+                    </p>
+                </div>
+
+                <div>
+                    <label for="profile-visibility">Who can view your profile?</label>
+                    <select id="profile-visibility"
+                            aria-describedby="visibility-help"
+                            disabled>
+                        <option>All signed-in students</option>
+                        <option>Connections only</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Add future settings sections here. -->
+
+        <section class="settings-card danger-card"
+                 aria-labelledby="delete-heading">
+            <h2 id="delete-heading">Delete account</h2>
+            <p>
+                Permanently delete your Altair account and profile.
+                Your hosted events, connection requests, RSVPs, and sent
+                messages will also be deleted.
+            </p>
+            <p class="muted">
+                This does not delete your Google account. Signing in with
+                Google again will create a new Altair account.
+            </p>
+
+            <details{% if delete_error %} open{% endif %}>
+                <summary>Delete my account</summary>
+
+                <form method="post" action="{% url 'delete_account' %}">
+                    {% csrf_token %}
+
+                    <label for="delete-confirmation">
+                        Type DELETE to confirm. This cannot be undone.
+                    </label>
+                    <input id="delete-confirmation"
+                           name="confirmation"
+                           type="text"
+                           pattern="DELETE"
+                           autocomplete="off"
+                           spellcheck="false"
+                           required>
+
+                    {% if delete_error %}
+                        <p class="error-message" role="alert">
+                            {{ delete_error }}
+                        </p>
+                    {% endif %}
+
+                    <button class="delete-button" type="submit">
+                        Permanently delete account
+                    </button>
+                </form>
+            </details>
+        </section>
+    </main>
+</body>
+</html>

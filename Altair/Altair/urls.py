@@ -39,6 +39,16 @@ urlpatterns = [
     path("messages/", include("messaging.urls")),
     path("admin/", admin.site.urls),
     path("accounts/", include("allauth.urls")),
+    path(
+        "settings/",
+        user_views.account_settings,
+        name="account_settings",
+    ),
+    path(
+        "settings/delete/",
+        user_views.delete_account,
+        name="delete_account",
+    ),
 ]
 
 if settings.DEBUG:

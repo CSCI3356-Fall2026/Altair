@@ -1,0 +1,151 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #faf8f6;
+    color: #251f21;
+    font-family: Arial, Helvetica, sans-serif;
+    line-height: 1.5;
+}
+
+.settings-page {
+    margin-left: 140px;
+    padding: 40px;
+}
+
+.settings-page > header,
+.settings-card {
+    max-width: 1000px;
+}
+
+.eyebrow {
+    color: #a88423;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+h1,
+h2 {
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+h1 {
+    margin: 0;
+    font-size: 38px;
+}
+
+h2 {
+    margin-top: 0;
+    font-size: 26px;
+}
+
+h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.muted {
+    color: #766d72;
+}
+
+.settings-card {
+    margin-top: 28px;
+    padding: 30px;
+    border: 1px solid #ebe6e8;
+    border-radius: 18px;
+    background: white;
+}
+
+.setting-row {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 28px;
+}
+
+.coming-soon {
+    color: #766d72;
+    font-size: 13px;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+select,
+input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d9d1d5;
+    border-radius: 8px;
+    font: inherit;
+}
+
+select:disabled {
+    background: #f5f2f3;
+    color: #766d72;
+    cursor: not-allowed;
+}
+
+.danger-card {
+    border-color: #e8bbc5;
+}
+
+.danger-card h2,
+.error-message {
+    color: #a00034;
+}
+
+summary {
+    width: fit-content;
+    color: #a00034;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.danger-card form {
+    max-width: 480px;
+    margin-top: 20px;
+}
+
+.delete-button {
+    margin-top: 16px;
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 8px;
+    background: #a00034;
+    color: white;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.delete-button:hover {
+    background: #780027;
+}
+
+input:focus-visible,
+summary:focus-visible,
+button:focus-visible {
+    outline: 2px solid #a88423;
+    outline-offset: 3px;
+}
+
+@media (max-width: 800px) {
+    .settings-page {
+        padding: 24px 16px;
+    }
+
+    .setting-row {
+        grid-template-columns: 1fr;
+    }
+
+    .settings-card {
+        padding: 22px;
+    }
+}
