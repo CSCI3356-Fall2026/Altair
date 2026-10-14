@@ -1,0 +1,29 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Altair | {% block title %}Home{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'users/app.css' %}">
+    <link rel="stylesheet" href="{% static 'users/sidebar.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body{% if is_onboarding %} class="onboarding"{% endif %}>
+    {% if not is_onboarding %}
+        {% block sidebar %}
+            {% include "users/sidebar.html" %}
+        {% endblock %}
+    {% endif %}
+
+    <main class="app-main">
+        <div class="app-content {% block content_class %}{% endblock %}">
+            {% block before_content %}{% endblock %}
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

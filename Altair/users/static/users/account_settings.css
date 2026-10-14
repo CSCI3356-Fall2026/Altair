@@ -2,19 +2,6 @@
     box-sizing: border-box;
 }
 
-body {
-    margin: 0;
-    background: #faf8f6;
-    color: #251f21;
-    font-family: Arial, Helvetica, sans-serif;
-    line-height: 1.5;
-}
-
-.settings-page {
-    margin-left: 140px;
-    padding: 40px;
-}
-
 .settings-page > header,
 .settings-card {
     max-width: 1000px;
@@ -137,9 +124,6 @@ button:focus-visible {
 }
 
 @media (max-width: 800px) {
-    .settings-page {
-        padding: 24px 16px;
-    }
 
     .setting-row {
         grid-template-columns: 1fr;

@@ -12,21 +12,6 @@
     box-sizing: border-box;
 }
 
-body {
-    margin: 0;
-    background: var(--background);
-    color: var(--text);
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 15px;
-    line-height: 1.5;
-}
-
-.page {
-    margin-left: 140px;
-    padding: 42px 52px;
-    max-width: 1660px;
-}
-
 .topbar {
     display: flex;
     justify-content: space-between;
@@ -452,7 +437,4 @@ input[type="checkbox"] {
 #interest-options .tag-choice:focus-within {
     outline: 2px solid var(--maroon);
     outline-offset: -2px;
-}
-body.onboarding .page {
-    margin-left: 0;
 }

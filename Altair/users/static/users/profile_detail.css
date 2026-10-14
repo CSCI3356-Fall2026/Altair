@@ -11,19 +11,6 @@
     box-sizing: border-box;
 }
 
-body {
-    margin: 0;
-    background: var(--background);
-    color: var(--text);
-    font-family: Arial, Helvetica, sans-serif;
-    line-height: 1.5;
-}
-
-.profile-page {
-    margin-left: 140px;
-    padding: 36px 48px 64px;
-}
-
 .profile-header {
     display: flex;
     align-items: center;
@@ -216,9 +203,6 @@ h1 {
 }
 
 @media (max-width: 1000px) {
-    .profile-page {
-        padding: 28px 24px 48px;
-    }
 
     .profile-columns {
         grid-template-columns: 1fr;
@@ -227,9 +211,6 @@ h1 {
 }
 
 @media (max-width: 600px) {
-    .profile-page {
-        padding: 24px 14px;
-    }
 
     .profile-header {
         flex-direction: column;

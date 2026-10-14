@@ -1,23 +1,26 @@
+{% extends "base_app.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>
-        Altair | {% if is_onboarding %}Complete your profile{% else %}Edit your profile{% endif %}
-    </title>
-    <link rel="stylesheet" href="{% static 'users/sidebar.css' %}">
-    <link rel="stylesheet"
-          href="{% static 'users/profile.css' %}">
-</head>
-<body{% if is_onboarding %} class="onboarding"{% endif %}>
-    {% if not is_onboarding %}
-        {% include "users/sidebar.html" with active="profile" %}
-    {% endif %}
 
-    <main class="page">
-        <header class="topbar">
+{% block title %}
+    {% if is_onboarding %}
+        Complete your profile
+    {% else %}
+        Edit your profile
+    {% endif %}
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'users/profile.css' %}?v=2">
+{% endblock %}
+
+{% block sidebar %}
+    {% include "users/sidebar.html" with active="profile" %}
+{% endblock %}
+
+{% block content_class %}page app-content--wide{% endblock %}
+
+{% block content %}
+    <header class="topbar">
             <span class="eyebrow">Altair / Profile</span>
             <div class="account">
                 <span class="verified">
@@ -205,8 +208,10 @@
                 </button>
             </form>
         </div>
-    </main>
-<script>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
     const interestSearch = document.getElementById("interest-search");
     const interestOptions = document.querySelectorAll(
         "#interest-options .tag-choice"
@@ -228,6 +233,5 @@
 
         noResults.hidden = visibleCount !== 0;
     });
-</script>
-</body>
-</html>
+    </script>
+{% endblock %}

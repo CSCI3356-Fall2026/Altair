@@ -1,0 +1,62 @@
+:root {
+    --sidebar-width: 140px;
+    --page-padding: 32px 60px;
+    --content-width: 1200px;
+
+    --maroon: #a00034;
+    --maroon-dark: #780027;
+    --gold: #a88423;
+    --background: #faf8f6;
+    --text: #251f21;
+    --muted: #766d72;
+    --border: #ebe6e8;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+.app-main {
+    margin-left: var(--sidebar-width);
+    padding: var(--page-padding);
+    min-width: 0;
+}
+
+.app-content {
+    width: 100%;
+    max-width: var(--content-width);
+}
+
+/* Width can vary while the left edge stays consistent. */
+.app-content--narrow {
+    --content-width: 800px;
+}
+
+.app-content--wide {
+    --content-width: 1560px;
+}
+
+body.onboarding .app-main {
+    margin-left: 0;
+}
+
+body.onboarding .app-content {
+    margin-inline: auto;
+}
+
+@media (max-width: 800px) {
+    :root {
+        --page-padding: 24px 16px;
+    }
+}

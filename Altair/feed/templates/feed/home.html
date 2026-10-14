@@ -1,24 +1,24 @@
+{% extends "base_app.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Altair | Home</title>
-    <link rel="stylesheet" href="{% static 'users/sidebar.css' %}">
-    <link rel="stylesheet" href="{% static 'feed/home.css' %}">
-</head>
-<body>
-    {% include "users/sidebar.html" with active="home" %}
 
-    <main class="home-page">
-        <header>
-            <p class="eyebrow">Altair / Home</p>
-            <h1>Home</h1>
-            <p class="welcome">
-                Welcome, {{ request.user.first_name|default:request.user.username }}.
-            </p>
-        </header>
-    </main>
-</body>
-</html>
+{% block title %}Home{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'feed/home.css' %}?v=2">
+{% endblock %}
+
+{% block sidebar %}
+    {% include "users/sidebar.html" with active="home" %}
+{% endblock %}
+
+{% block content_class %}home-page{% endblock %}
+
+{% block content %}
+    <header>
+        <p class="eyebrow">Altair / Home</p>
+        <h1>Home</h1>
+        <p class="welcome">
+            Welcome, {{ request.user.first_name|default:request.user.username }}.
+        </p>
+    </header>
+{% endblock %}

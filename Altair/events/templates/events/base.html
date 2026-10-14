@@ -1,18 +1,14 @@
+{% extends "base_app.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Altair | {% block title %}Events{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'users/sidebar.css' %}">
-    <link rel="stylesheet" href="{% static 'events/events.css' %}">
-</head>
-<body>
-    {% include "users/sidebar.html" with active="events" %}
 
-    <main class="page">
-        {% block content %}{% endblock %}
-    </main>
-</body>
-</html>
+{% block title %}Events{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'events/events.css' %}?v=3">
+{% endblock %}
+
+{% block sidebar %}
+    {% include "users/sidebar.html" with active="events" %}
+{% endblock %}
+
+{% block content_class %}page{% endblock %}

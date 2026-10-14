@@ -2,19 +2,6 @@
     box-sizing: border-box;
 }
 
-body {
-    margin: 0;
-    background: #faf8f6;
-    color: #251f21;
-    font-family: Arial, Helvetica, sans-serif;
-    line-height: 1.5;
-}
-
-.home-page {
-    margin-left: 140px;
-    padding: 40px;
-}
-
 .eyebrow {
     margin: 0 0 8px;
     color: #a88423;
@@ -37,7 +24,5 @@ h1 {
 }
 
 @media (max-width: 800px) {
-    .home-page {
-        padding: 24px 16px;
-    }
+
 }
