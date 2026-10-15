@@ -1,0 +1,702 @@
+[
+{
+  "model": "users.interesttag",
+  "pk": 1,
+  "fields": {
+    "name": "Computer Science"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 2,
+  "fields": {
+    "name": "Mathematics"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 3,
+  "fields": {
+    "name": "Biology"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 4,
+  "fields": {
+    "name": "Chemistry"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 5,
+  "fields": {
+    "name": "Physics"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 6,
+  "fields": {
+    "name": "Psychology"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 7,
+  "fields": {
+    "name": "Economics"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 8,
+  "fields": {
+    "name": "Political Science"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 9,
+  "fields": {
+    "name": "History"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 10,
+  "fields": {
+    "name": "Philosophy"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 11,
+  "fields": {
+    "name": "Literature"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 12,
+  "fields": {
+    "name": "Sociology"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 13,
+  "fields": {
+    "name": "Neuroscience"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 14,
+  "fields": {
+    "name": "Environmental Studies"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 15,
+  "fields": {
+    "name": "Foreign Languages"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 16,
+  "fields": {
+    "name": "Theology"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 17,
+  "fields": {
+    "name": "Research"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 18,
+  "fields": {
+    "name": "Study Groups"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 19,
+  "fields": {
+    "name": "Debate"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 20,
+  "fields": {
+    "name": "Creative Writing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 21,
+  "fields": {
+    "name": "Music"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 22,
+  "fields": {
+    "name": "Photography"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 23,
+  "fields": {
+    "name": "Painting"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 24,
+  "fields": {
+    "name": "Drawing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 25,
+  "fields": {
+    "name": "Film"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 26,
+  "fields": {
+    "name": "Reading"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 27,
+  "fields": {
+    "name": "Gaming"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 28,
+  "fields": {
+    "name": "Board Games"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 29,
+  "fields": {
+    "name": "Chess"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 30,
+  "fields": {
+    "name": "Cooking"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 31,
+  "fields": {
+    "name": "Baking"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 32,
+  "fields": {
+    "name": "Fashion"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 33,
+  "fields": {
+    "name": "Thrifting"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 34,
+  "fields": {
+    "name": "Gardening"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 35,
+  "fields": {
+    "name": "Travel"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 36,
+  "fields": {
+    "name": "Podcasts"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 37,
+  "fields": {
+    "name": "Singing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 38,
+  "fields": {
+    "name": "Guitar"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 39,
+  "fields": {
+    "name": "Piano"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 40,
+  "fields": {
+    "name": "Dance"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 41,
+  "fields": {
+    "name": "Soccer"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 42,
+  "fields": {
+    "name": "Basketball"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 43,
+  "fields": {
+    "name": "Football"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 44,
+  "fields": {
+    "name": "Baseball"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 45,
+  "fields": {
+    "name": "Softball"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 46,
+  "fields": {
+    "name": "Volleyball"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 47,
+  "fields": {
+    "name": "Tennis"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 48,
+  "fields": {
+    "name": "Table Tennis"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 49,
+  "fields": {
+    "name": "Golf"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 50,
+  "fields": {
+    "name": "Hockey"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 51,
+  "fields": {
+    "name": "Lacrosse"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 52,
+  "fields": {
+    "name": "Rugby"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 53,
+  "fields": {
+    "name": "Ultimate Frisbee"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 54,
+  "fields": {
+    "name": "Running"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 55,
+  "fields": {
+    "name": "Swimming"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 56,
+  "fields": {
+    "name": "Cycling"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 57,
+  "fields": {
+    "name": "Hiking"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 58,
+  "fields": {
+    "name": "Skiing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 59,
+  "fields": {
+    "name": "Snowboarding"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 60,
+  "fields": {
+    "name": "Rock Climbing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 61,
+  "fields": {
+    "name": "Finance"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 62,
+  "fields": {
+    "name": "Investment Banking"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 63,
+  "fields": {
+    "name": "Consulting"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 64,
+  "fields": {
+    "name": "Accounting"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 65,
+  "fields": {
+    "name": "Marketing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 66,
+  "fields": {
+    "name": "Entrepreneurship"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 67,
+  "fields": {
+    "name": "Startups"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 68,
+  "fields": {
+    "name": "Software Engineering"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 69,
+  "fields": {
+    "name": "Data Science"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 70,
+  "fields": {
+    "name": "Artificial Intelligence"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 71,
+  "fields": {
+    "name": "Cybersecurity"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 72,
+  "fields": {
+    "name": "Product Management"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 73,
+  "fields": {
+    "name": "UX Design"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 74,
+  "fields": {
+    "name": "Pre-Med"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 75,
+  "fields": {
+    "name": "Pre-Law"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 76,
+  "fields": {
+    "name": "Education"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 77,
+  "fields": {
+    "name": "Journalism"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 78,
+  "fields": {
+    "name": "Public Policy"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 79,
+  "fields": {
+    "name": "Internships"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 80,
+  "fields": {
+    "name": "Career Networking"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 81,
+  "fields": {
+    "name": "Parties"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 82,
+  "fields": {
+    "name": "Tailgates"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 83,
+  "fields": {
+    "name": "Concerts"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 84,
+  "fields": {
+    "name": "Live Music"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 85,
+  "fields": {
+    "name": "Karaoke"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 86,
+  "fields": {
+    "name": "Trivia Nights"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 87,
+  "fields": {
+    "name": "Movie Nights"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 88,
+  "fields": {
+    "name": "Game Nights"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 89,
+  "fields": {
+    "name": "Open Mic Nights"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 90,
+  "fields": {
+    "name": "Comedy"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 91,
+  "fields": {
+    "name": "Social Dancing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 92,
+  "fields": {
+    "name": "Brunch"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 93,
+  "fields": {
+    "name": "Coffee Chats"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 94,
+  "fields": {
+    "name": "Food Adventures"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 95,
+  "fields": {
+    "name": "Birthday Celebrations"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 96,
+  "fields": {
+    "name": "Student Government"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 97,
+  "fields": {
+    "name": "Volunteering"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 98,
+  "fields": {
+    "name": "Community Service"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 99,
+  "fields": {
+    "name": "Campus Ministry"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 100,
+  "fields": {
+    "name": "Cultural Clubs"
+  }
+}
+]
