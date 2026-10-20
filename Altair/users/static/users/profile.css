@@ -141,8 +141,20 @@ p {
 
 .layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 1100px;
+    grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+    align-items: start;
+    gap: 24px;
+    max-width: 1300px;
+}
+
+.profile-form {
+    min-width: 0;
+}
+
+.profile-preview {
+    position: sticky;
+    top: 24px;
+    min-width: 0;
 }
 
 .card {
@@ -367,7 +379,7 @@ input[type="checkbox"] {
 .preview-details {
     margin-top: 22px;
     padding-top: 18px;
-    border-top: 1
+    border-top: 1px solid var(--border);
 }
 
 .interest-search-label {
@@ -437,4 +449,111 @@ input[type="checkbox"] {
 #interest-options .tag-choice:focus-within {
     outline: 2px solid var(--maroon);
     outline-offset: -2px;
+}
+
+
+
+.preview-card {
+    padding: 28px;
+    border-radius: 16px;
+}
+
+.preview-cover {
+    height: 125px;
+    margin-top: 20px;
+    background: #f0eaec;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.preview-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.preview-avatar {
+    position: relative;
+    width: 76px;
+    height: 76px;
+    margin-top: -38px;
+    margin-left: 14px;
+    background: #d9d0d3;
+    border: 4px solid white;
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+.preview-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.preview-avatar img[hidden],
+.preview-cover img[hidden] {
+    display: none;
+}
+
+.preview-card h3 {
+    margin-top: 18px;
+    font-size: 25px;
+}
+
+#preview-academics {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.preview-section {
+    padding-top: 20px;
+    margin-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.preview-section h4 {
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.preview-section p {
+    color: var(--muted);
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.preview-tags,
+#preview-organizations {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.preview-tag {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #f3ebee;
+    color: var(--maroon-dark);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.preview-footer {
+    margin-top: 24px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* Responsive layout */
+@media (max-width: 900px) {
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    .profile-preview {
+        position: static;
+    }
 }
