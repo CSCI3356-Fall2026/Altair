@@ -1,0 +1,26 @@
+<div class="event-grid">
+    {% for event in events %}
+        <a class="panel event-card" href="{% url 'event_detail' event.pk %}">
+            <span class="eyebrow">
+                {{ event.start_time|date:"M j · g:i A" }}
+            </span>
+            <h3>
+                {{ event.title }}
+            </h3>
+            <p class="muted">
+                {{ event.club.name }}
+                ·
+                {{ event.location }}
+            </p>
+            <span class="badge">
+                {{ event.get_visibility_display }}
+            </span>
+        </a>
+    {% empty %}
+        <div class="panel empty">
+            <p>
+                No upcoming events to show.
+            </p>
+        </div>
+    {% endfor %}
+</div>

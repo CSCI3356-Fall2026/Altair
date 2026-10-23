@@ -16,7 +16,7 @@
     <h1>{{ event.title }}</h1>
     <p class="meta">{{ event.start_time|date:"l, F j · g:i A" }}</p>
     <p class="meta">{{ event.location }}</p>
-    <p class="meta">Hosted by {{ event.host.get_full_name|default:event.host.email }}</p>
+    {% if event.club %}<p class="meta">Hosted by <a href="{{ event.club.get_absolute_url }}">{{ event.club.name }}</a> · {{ event.get_visibility_display }}</p>{% else %}<p class="meta">Hosted by {{ event.host.get_full_name|default:event.host.email|default:"Former student" }}</p>{% endif %}
 
     <p class="desc">{{ event.description|linebreaksbr }}</p>
 
@@ -55,7 +55,8 @@
         {% endif %}
     </div>
 
-    {% if event.host == request.user %}
+    {% if can_manage %}
+        <a class="btn-outline" href="{% url 'event_edit' event.pk %}">Edit event</a>
         <form method="post" action="{% url 'event_delete' event.pk %}" class="host-actions"
               onsubmit="return confirm('Cancel this event? This removes it for everyone who RSVP\'d.');">
             {% csrf_token %}

@@ -1,10 +1,30 @@
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.db import models
 
 from users.models import InterestTag
 
 
+class EventQuerySet(models.QuerySet):
+    def visible_to(self, user):
+        if not user.is_authenticated:
+            return self.none()
+        return self.filter(
+            models.Q(club__isnull=True) | models.Q(visibility="public")
+            | models.Q(club__memberships__user=user)
+        ).distinct()
+
+
 class Event(models.Model):
+    objects = EventQuerySet.as_manager()
+
+    class Visibility(models.TextChoices):
+        PUBLIC = "public", "Public"
+        MEMBERS = "members", "Members only"
+
+    club = models.ForeignKey("clubs.Club", null=True, blank=True,
+                             on_delete=models.CASCADE, related_name="events")
+    visibility = models.CharField(max_length=10, choices=Visibility, default=Visibility.PUBLIC)
     CATEGORY_CHOICES = [
         ("party", "Party"),
         ("tailgate", "Tailgate"),
@@ -17,7 +37,8 @@ class Event(models.Model):
 
     host = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
         related_name="hosted_events",
     )
     title = models.CharField(max_length=150)
@@ -59,6 +80,8 @@ class Event(models.Model):
         return max(self.capacity - self.going_count, 0)
 
     def add_rsvp(self, user):
+        if not self.can_view(user):
+            raise PermissionDenied
         status = RSVP.WAITLIST if self.is_full else RSVP.GOING
         rsvp, _ = RSVP.objects.get_or_create(event=self, user=user, defaults={"status": status})
         return rsvp
@@ -73,10 +96,24 @@ class Event(models.Model):
 
         # A spot opened up, so the first person on the waitlist gets it
         if was_going:
-            next_in_line = self.waitlist().first()
+            waiting = self.waitlist()
+            if self.club_id and self.visibility == "members":
+                waiting = waiting.filter(user__club_memberships__club_id=self.club_id)
+            next_in_line = waiting.first()
             if next_in_line:
                 next_in_line.status = RSVP.GOING
                 next_in_line.save()
+
+    def can_view(self, user):
+        return user.is_authenticated and (
+            not self.club_id or self.visibility == "public"
+            or self.club.memberships.filter(user=user).exists()
+        )
+
+    def can_manage(self, user):
+        if not self.club_id:
+            return self.host_id == user.pk
+        return self.club.memberships.filter(user=user, role__in=["admin", "mod"]).exists()
 
 
 class RSVP(models.Model):

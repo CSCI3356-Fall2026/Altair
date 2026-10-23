@@ -1,12 +1,15 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from clubs.models import Club
+from clubs.services import require_manager
 from users.models import InterestTag, Profile
-
 from .forms import EventForm
 from .models import Event
 
@@ -20,35 +23,29 @@ def profile_is_complete(user):
 def event_list(request):
     if not profile_is_complete(request.user):
         return redirect("profile_edit")
-
-    events = Event.objects.filter(start_time__gte=timezone.now())
-
+    events = Event.objects.visible_to(request.user).filter(start_time__gte=timezone.now())
     search = request.GET.get("q", "").strip()
     category = request.GET.get("category", "")
     tag = request.GET.get("tag", "")
     day = request.GET.get("date", "")
-
     if search:
-        events = events.filter(
-            Q(title__icontains=search)
-            | Q(description__icontains=search)
-            | Q(location__icontains=search)
-        )
+        events = events.filter(Q(title__icontains=search) | Q(description__icontains=search) | Q(location__icontains=search))
     if category:
         events = events.filter(category=category)
     if tag:
         events = events.filter(tags__name=tag)
     if day:
-        events = events.filter(start_time__date=day)
-
+        try:
+            from datetime import date
+            parsed_day = date.fromisoformat(day)
+        except ValueError:
+            events = events.none()
+        else:
+            events = events.filter(start_time__date=parsed_day)
     return render(request, "events/event_list.html", {
-        "events": events,
-        "categories": Event.CATEGORY_CHOICES,
-        "tags": InterestTag.objects.all(),
-        "search": search,
-        "selected_category": category,
-        "selected_tag": tag,
-        "selected_date": day,
+        "events": events.select_related("club"), "categories": Event.CATEGORY_CHOICES,
+        "tags": InterestTag.objects.all(), "search": search, "selected_category": category,
+        "selected_tag": tag, "selected_date": day,
     })
 
 
@@ -56,43 +53,56 @@ def event_list(request):
 def event_detail(request, pk):
     if not profile_is_complete(request.user):
         return redirect("profile_edit")
-
-    event = get_object_or_404(Event, pk=pk)
-    my_rsvp = event.rsvps.filter(user=request.user).first()
-
+    event = get_object_or_404(Event.objects.visible_to(request.user).select_related("club", "host"), pk=pk)
     return render(request, "events/event_detail.html", {
-        "event": event,
-        "my_rsvp": my_rsvp,
+        "event": event, "my_rsvp": event.rsvps.filter(user=request.user).first(),
+        "can_manage": event.can_manage(request.user),
     })
 
 
 @login_required
 @require_POST
+@transaction.atomic
 def event_rsvp(request, pk):
     if not profile_is_complete(request.user):
         return redirect("profile_edit")
-
     event = get_object_or_404(Event, pk=pk)
+    if event.club_id:
+        Club.objects.select_for_update().get(pk=event.club_id)
+    Event.objects.select_for_update().get(pk=pk)
+    if not event.can_view(request.user):
+        raise PermissionDenied
     event.add_rsvp(request.user)
     return redirect("event_detail", pk=pk)
 
 
 @login_required
 @require_POST
+@transaction.atomic
 def event_cancel_rsvp(request, pk):
     event = get_object_or_404(Event, pk=pk)
+    if event.club_id:
+        Club.objects.select_for_update().get(pk=event.club_id)
+    Event.objects.select_for_update().get(pk=pk)
+    if not event.can_view(request.user):
+        raise PermissionDenied
     event.cancel_rsvp(request.user)
     return redirect("event_detail", pk=pk)
 
 
 @login_required
 @require_POST
+@transaction.atomic
 def event_delete(request, pk):
     event = get_object_or_404(Event, pk=pk)
-    # Only the host can cancel their event
-    if event.host != request.user:
+    if event.club_id:
+        Club.objects.select_for_update().get(pk=event.club_id)
+    if not event.can_manage(request.user):
         raise PermissionDenied
+    club = event.club
     event.delete()
+    if club:
+        return redirect(f"{club.get_absolute_url()}?tab=events")
     return redirect("event_list")
 
 
@@ -100,16 +110,48 @@ def event_delete(request, pk):
 def event_create(request):
     if not profile_is_complete(request.user):
         return redirect("profile_edit")
-
-    if request.method == "POST":
-        form = EventForm(request.POST)
-        if form.is_valid():
+    initial = {}
+    if club_id := request.GET.get("club"):
+        try:
+            club_id = int(club_id)
+        except ValueError:
+            raise PermissionDenied
+        club = get_object_or_404(Club, pk=club_id)
+        require_manager(club, request.user)
+        initial["club"] = club
+    form = EventForm(request.POST if request.method == "POST" else None, user=request.user, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
             event = form.save(commit=False)
+            if event.club_id:
+                Club.objects.select_for_update().get(pk=event.club_id)
+                require_manager(event.club, request.user)
             event.host = request.user
             event.save()
             form.save_m2m()
-            return redirect("event_detail", pk=event.pk)
-    else:
-        form = EventForm()
-
+        return redirect("event_detail", pk=event.pk)
     return render(request, "events/event_form.html", {"form": form})
+
+
+@login_required
+def event_edit(request, pk):
+    if not profile_is_complete(request.user):
+        return redirect("profile_edit")
+    with transaction.atomic():
+        event = get_object_or_404(Event, pk=pk)
+        if event.club_id:
+            Club.objects.select_for_update().get(pk=event.club_id)
+        if not event.can_manage(request.user):
+            raise PermissionDenied
+        form = EventForm(request.POST if request.method == "POST" else None, instance=event, user=request.user)
+        if request.method == "POST" and form.is_valid():
+            form.save()
+            # An event changing to members-only must not retain nonmember RSVPs.
+            if event.club_id and event.visibility == "members":
+                ineligible = list(event.rsvps.exclude(user__club_memberships__club_id=event.club_id).values_list("user", flat=True))
+                from users.models import User
+                for user in User.objects.filter(pk__in=ineligible):
+                    event.cancel_rsvp(user)
+            messages.success(request, "Event updated.")
+            return redirect("event_detail", pk=pk)
+    return render(request, "events/event_form.html", {"form": form, "editing": True, "event": event})

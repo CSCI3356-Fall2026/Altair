@@ -1,0 +1,33 @@
+{% extends "clubs/base.html" %}
+{% block content %}
+    <a class="back-link" href="{% url 'clubs:manage' club.slug %}">
+        ← Manage club
+    </a>
+    <section class="panel form-panel">
+        <h1>
+            Delete
+            {{ club.name }}
+            ?
+        </h1>
+        <p>
+            This permanently deletes the club, memberships, join requests, announcements, club events, and their RSVPs. This cannot be undone.
+        </p>
+        <form method="post" class="club-form">
+            {% csrf_token %}
+            <label for="confirmation">
+                Type
+                {{ club.name }}
+                to confirm
+            </label>
+            <input id="confirmation" name="confirmation" required autocomplete="off">
+            {% if error %}
+                <p class="error" role="alert">
+                    {{ error }}
+                </p>
+            {% endif %}
+            <button class="button danger" type="submit">
+                Permanently delete club
+            </button>
+        </form>
+    </section>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "clubs/base.html" %}
+{% block title %}
+    Manage
+    {{ club.name }}
+{% endblock %}
+{% block content %}
+    <a class="back-link" href="{{ club.get_absolute_url }}">
+        ←
+        {{ club.name }}
+    </a>
+    <header class="page-heading">
+        <div>
+            <p class="eyebrow">
+                CLUB MANAGEMENT
+            </p>
+            <h1>
+                Manage
+                {{ club.name }}
+            </h1>
+            <p class="muted">
+                Your access:
+                {{ membership.get_role_display }}
+            </p>
+        </div>
+    </header>
+    <section class="panel section">
+        <h2>
+            Join requests
+        </h2>
+        {% for application in requests %}
+            <div class="manage-row">
+                <a href="{% url 'student_profile' application.applicant_id %}">
+                    {{ application.applicant.get_full_name|default:application.applicant.username }}
+                </a>
+                <span class="muted">
+                    {{ application.requested_at|date:"M j" }}
+                </span>
+                <form method="post" action="{% url 'clubs:review_request' club.slug application.pk %}" class="heading-actions">
+                    {% csrf_token %}
+                    <button class="button" name="action" value="approve">
+                        Accept
+                    </button>
+                    <button class="button secondary" name="action" value="decline">
+                        Decline
+                    </button>
+                </form>
+            </div>
+        {% empty %}
+            <p class="muted">
+                No pending requests.
+            </p>
+        {% endfor %}
+    </section>
+    <section class="panel section">
+        <h2>
+            People &amp; permissions
+        </h2>
+        <p class="muted">
+            Titles describe club positions. Permission roles control access to club management.
+        </p>
+        {% for member in members %}
+            <div class="manage-member">
+                {% include "clubs/person.html" %}
+                <div class="member-controls">
+                    {% if membership.is_admin %}
+                        <form method="post" action="{% url 'clubs:member_action' club.slug member.pk %}" class="member-edit">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="update">
+                            <label>
+                                Officer title
+                                <input name="title" maxlength="100" value="{{ member.title }}" placeholder="e.g. Vice President">
+                            </label>
+                            <label>
+                                Permissions
+                                <select name="role">
+                                    {% for value,label in roles %}
+                                        <option value="{{ value }}" {% if member.role == value %}selected{% endif %}>
+                                            {{ label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <button class="button secondary" type="submit">
+                                Save member
+                            </button>
+                        </form>
+                    {% endif %}
+                    {% if member.removable %}
+                        <form method="post" action="{% url 'clubs:member_action' club.slug member.pk %}" onsubmit="return confirm('Remove this member from the club?');">
+                            {% csrf_token %}
+                            <button class="button danger" name="action" value="remove">
+                                Remove
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </section>
+    <section class="panel section form-panel">
+        <h2>
+            Club details
+        </h2>
+        <form method="post" enctype="multipart/form-data" class="club-form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button class="button" type="submit">
+                Save club details
+            </button>
+        </form>
+        <p class="muted">
+            OSI verification is managed by site administrators.
+        </p>
+    </section>
+    {% if membership.is_admin %}
+        <section class="panel section">
+            <h2>
+                Delete club
+            </h2>
+            <p>
+                This permanently removes the club, its announcements, events, and memberships.
+            </p>
+            <a class="button danger" href="{% url 'clubs:delete' club.slug %}">
+                Delete club…
+            </a>
+        </section>
+    {% endif %}
+{% endblock %}

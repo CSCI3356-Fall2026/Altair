@@ -1,0 +1,21 @@
+{% extends "base_app.html" %}
+{% load static %}
+{% block title %}
+    Clubs
+{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'clubs/clubs.css' %}">
+{% endblock %}
+{% block sidebar %}
+    {% include "users/sidebar.html" with active="clubs" %}
+{% endblock %}
+{% block content_class %}
+    clubs-page
+{% endblock %}
+{% block before_content %}
+    {% for message in messages %}
+        <div class="notice {{ message.tags }}" role="status">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endblock %}

@@ -19,16 +19,6 @@ class InterestTag(models.Model):
         return self.name
 
 
-class StudentOrganization(models.Model):
-    name = models.CharField(max_length=150, unique=True)
-
-    class Meta:
-        ordering = ["name"]
-
-    def __str__(self):
-        return self.name
-
-
 # Access identity information through profile.user.get_full_name() or profile.user.email
 
 class Profile(models.Model):
@@ -68,12 +58,6 @@ class Profile(models.Model):
         blank=True,
         related_name="profiles",
     )
-    student_organizations = models.ManyToManyField(
-        StudentOrganization,
-        blank=True,
-        related_name="profiles",
-    )
-
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

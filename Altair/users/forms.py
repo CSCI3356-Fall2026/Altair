@@ -16,7 +16,6 @@ class ProfileForm(forms.ModelForm):
             "profile_banner",
             "bio",
             "interests",
-            "student_organizations",
         ]
         labels = {
             "class_year": "Class year",
@@ -25,7 +24,6 @@ class ProfileForm(forms.ModelForm):
             "profile_picture": "Profile picture",
             "profile_banner": "Profile banner",
             "interests": "Interest tags",
-            "student_organizations": "Student organizations",
         }
         widgets = {
             "major_1": forms.TextInput(
@@ -39,7 +37,6 @@ class ProfileForm(forms.ModelForm):
                 "placeholder": "What should other Eagles know about you?",
             }),
             "interests": forms.CheckboxSelectMultiple(),
-            "student_organizations": forms.CheckboxSelectMultiple(),
         }
 
     def __init__(self, *args, **kwargs):

@@ -12,3 +12,7 @@
 {% endblock %}
 
 {% block content_class %}page{% endblock %}
+
+{% block before_content %}
+    {% for message in messages %}<div class="card" role="status">{{ message }}</div>{% endfor %}
+{% endblock %}

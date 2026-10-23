@@ -1,0 +1,223 @@
+{% extends "clubs/base.html" %}
+{% block title %}
+    {{ club.name }}
+{% endblock %}
+{% block content %}
+    <a class="back-link" href="{% url 'clubs:hub' %}">
+        ← Clubs
+    </a>
+    <div class="club-cover">
+        {% if club.banner %}
+            <img src="{{ club.banner.url }}" alt="{{ club.name }} banner">
+        {% endif %}
+    </div>
+    <header class="club-heading">
+        <div class="club-identity">
+            {% include "clubs/logo.html" %}
+            <div>
+                <div class="tag-row">
+                    {% if club.osi_verified %}
+                        <span class="badge">
+                            ✓ OSI verified
+                        </span>
+                    {% endif %}
+                </div>
+                <div class="club-title-row">
+                    <h1>{{ club.name }}</h1>
+                    <span class="club-member-count">{{ member_count }} member{{ member_count|pluralize }}</span>
+                </div>
+                <p class="muted">
+                    {{ club.get_category_display }}
+                    · On Altair since
+                    {{ club.created_at|date:"Y" }}
+                </p>
+            </div>
+        </div>
+        <div class="heading-actions">
+            {% if membership %}
+                <button class="button secondary" disabled>
+                    Club chat · Coming soon
+                </button>
+                <details class="membership-menu">
+                    <summary class="button secondary">
+                        Joined ✓
+                    </summary>
+                    <form method="post" action="{% url 'clubs:membership_action' club.slug 'leave' %}" onsubmit="return confirm('Leave this club?');">
+                        {% csrf_token %}
+                        <button class="button danger" type="submit">
+                            Leave club
+                        </button>
+                    </form>
+                </details>
+                {% if membership.can_manage %}
+                    <a class="button" href="{% url 'clubs:manage' club.slug %}">
+                        Manage club
+                    </a>
+                {% endif %}
+            {% elif pending %}
+                <span class="badge">
+                    Request pending
+                </span>
+                <form method="post" action="{% url 'clubs:membership_action' club.slug 'cancel' %}">
+                    {% csrf_token %}
+                    <button class="button secondary" type="submit">
+                        Cancel request
+                    </button>
+                </form>
+            {% else %}
+                <form method="post" action="{% url 'clubs:membership_action' club.slug 'join' %}">
+                    {% csrf_token %}
+                    <button class="button" type="submit">
+                        {% if club.join_policy == 'open' %}
+                            Join club
+                        {% else %}
+                            Request to join
+                        {% endif %}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </header>
+    <nav class="club-tabs" aria-label="Club sections">
+        <a href="?tab=about" {% if tab == 'about' %}aria-current="page"{% endif %}>
+            About
+        </a>
+        <a href="?tab=announcements" {% if tab == 'announcements' %}aria-current="page"{% endif %}>
+            Announcements
+        </a>
+        <a href="?tab=events" {% if tab == 'events' %}aria-current="page"{% endif %}>
+            Events
+        </a>
+        <a href="?tab=members" {% if tab == 'members' %}aria-current="page"{% endif %}>
+            Members
+        </a>
+    </nav>
+    {% if tab == 'about' %}
+        <div class="about-layout">
+            <section class="panel">
+                <h2>
+                    About this club
+                </h2>
+                <div class="prose">
+                    {{ club.description|linebreaks|default:"No description yet." }}
+                </div>
+                <div class="tag-row">
+                    <span class="badge membership-policy">
+                        {% if club.join_policy == 'open' %}Open{% else %}Approval Required{% endif %}
+                    </span>
+                    {% for tag in club.tags.all %}
+                        <span class="badge soft">
+                            {{ tag.name }}
+                        </span>
+                    {% endfor %}
+                </div>
+                {% if membership.can_manage %}
+                    <a class="button secondary" href="{% url 'clubs:manage' club.slug %}">
+                        Edit club details
+                    </a>
+                {% endif %}
+            </section>
+            <aside class="panel">
+                <h2>
+                    Leadership
+                </h2>
+                <p class="muted">
+                    Who runs this club
+                </p>
+                {% for leader in leaders %}
+                    {% include "clubs/person.html" with member=leader leadership=True %}
+                {% empty %}
+                    <p class="muted">
+                        Leadership has not been assigned yet.
+                    </p>
+                {% endfor %}
+            </aside>
+        </div>
+    {% elif tab == 'events' %}
+        <div class="section-heading">
+            <h2>
+                Upcoming events
+            </h2>
+            {% if membership.can_manage %}
+                <a class="button" href="{% url 'event_create' %}?club={{ club.pk }}">
+                    + Create event
+                </a>
+            {% endif %}
+        </div>
+        {% if not membership %}
+            <p class="notice">
+                Showing public events. Join this club to see members-only events.
+            </p>
+        {% endif %}
+        {% include "clubs/event_cards.html" %}
+    {% elif not membership %}
+        <div class="panel empty">
+            <h2>
+                Become a member
+            </h2>
+            <p>
+                Join this club to see its announcements and member directory.
+            </p>
+            {% if pending %}
+                <p>
+                    Your request is awaiting approval.
+                </p>
+            {% endif %}
+        </div>
+    {% elif tab == 'members' %}
+        <section class="panel">
+            <h2>
+                Members ·
+                {{ member_count }}
+            </h2>
+            <div class="member-grid">
+                {% for member in members %}
+                    {% include "clubs/person.html" with member_directory=True %}
+                {% endfor %}
+            </div>
+        </section>
+    {% elif tab == 'announcements' %}
+        <div class="section-heading">
+            <h2>
+                Club announcements
+            </h2>
+            {% if membership.can_manage %}
+                <a class="button" href="{% url 'clubs:announcement_create' club.slug %}">
+                    + Post announcement
+                </a>
+            {% endif %}
+        </div>
+        {% for announcement in announcements %}
+            <article class="panel announcement">
+                <h2>
+                    {{ announcement.title }}
+                </h2>
+                <p class="muted">
+                    {{ announcement.created_at|date:"M j, Y · g:i A" }}
+                    ·
+                    {{ announcement.author.get_full_name|default:announcement.author.username|default:"Former member" }}
+                </p>
+                <div class="prose">
+                    {{ announcement.body|linebreaks }}
+                </div>
+                {% if membership.can_manage %}
+                    <div class="heading-actions">
+                        <a class="button secondary" href="{% url 'clubs:announcement_edit' club.slug announcement.pk %}">
+                            Edit
+                        </a>
+                        <form method="post" action="{% url 'clubs:announcement_delete' club.slug announcement.pk %}" onsubmit="return confirm('Delete this announcement?');">
+                            {% csrf_token %}
+                            <button class="button secondary" type="submit">
+                                Delete
+                            </button>
+                        </form>
+                    </div>
+                {% endif %}
+            </article>
+        {% empty %}
+            <div class="panel empty">
+                No announcements yet.
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

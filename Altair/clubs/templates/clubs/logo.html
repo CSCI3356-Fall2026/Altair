@@ -1,0 +1,7 @@
+<span class="club-logo">
+    {% if club.logo %}
+        <img src="{{ club.logo.url }}" alt="{{ club.name }} logo">
+    {% else %}
+        {{ club.name|first|upper }}
+    {% endif %}
+</span>

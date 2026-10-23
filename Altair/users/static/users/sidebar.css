@@ -72,3 +72,11 @@
     font-weight: 600;
     line-height: 1.5;
 }
+@media(max-width:600px) {
+    :root {--sidebar-width:76px;}
+    .sidebar {padding:18px 6px;font-size:12px;}
+    .sidebar .side-nav a {padding:9px 3px;font-size:11px;text-align:center;}
+    .sidebar .bc-logo {margin-inline:auto;}
+    .side-sign-out {left:4px;right:4px;}
+    .sidebar .side-sign-out button {font-size:11px;padding:8px 3px;}
+}

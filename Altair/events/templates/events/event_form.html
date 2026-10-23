@@ -1,12 +1,12 @@
 {% extends "events/base.html" %}
 
-{% block title %}Post an Event{% endblock %}
+{% block title %}{% if editing %}Edit Event{% else %}Post an Event{% endif %}{% endblock %}
 
 {% block content %}
 <a href="{% url 'event_list' %}" class="back-link">&larr; All events</a>
 
 <div class="card form-card">
-    <h1>Post an Event</h1>
+    <h1>{% if editing %}Edit Event{% else %}Post an Event{% endif %}</h1>
     <p class="muted">Fields marked * are required.</p>
 
     <form method="post" class="event-form">
@@ -71,7 +71,7 @@
             <a href="{% url 'event_list' %}" class="btn-outline">
                 Cancel
             </a>
-            <button type="submit" class="btn-primary">Post Event</button>
+            <button type="submit" class="btn-primary">{% if editing %}Save Event{% else %}Post Event{% endif %}</button>
         </div>
     </form>
 </div>

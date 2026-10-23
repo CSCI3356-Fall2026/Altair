@@ -3,6 +3,9 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth import logout
 from django.db import transaction
 from django.views.decorators.http import require_POST
+from django.core.exceptions import ValidationError
+from clubs.models import Club
+from clubs.services import protect_last_admin
 
 from .forms import ProfileForm
 from .models import Profile
@@ -36,7 +39,7 @@ def profile_view(request, user_id=None):
     profile = get_object_or_404(
         Profile.objects
         .select_related("user")
-        .prefetch_related("interests", "student_organizations"),
+        .prefetch_related("interests", "user__club_memberships__club"),
         user_id = target_id,
         user__is_active = True,
     )
@@ -73,6 +76,23 @@ def delete_account(request):
         )
     
     with transaction.atomic():
+        # Use the same lock order as club membership mutations. A simultaneous
+        # departure or demotion cannot leave a surviving club without an admin.
+        clubs = list(Club.objects.select_for_update().filter(
+            memberships__user=request.user).order_by("pk"))
+        try:
+            for club in clubs:
+                member = club.memberships.get(user=request.user)
+                protect_last_admin(member)
+        except ValidationError:
+            return render(request, "users/account_settings.html", {
+                "delete_error": f"You are the last admin of {club.name}. Appoint another admin or delete the club first.",
+            }, status=400)
+        # Club events survive their creator's account; personal events do not.
+        request.user.hosted_events.filter(club__isnull=True).delete()
+        from clubs.services import remove_membership
+        for member in list(request.user.club_memberships.select_related("club")):
+            remove_membership(member)
         request.user.delete()
 
     logout(request)

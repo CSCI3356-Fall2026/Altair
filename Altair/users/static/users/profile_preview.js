@@ -103,11 +103,6 @@ document.addEventListener("DOMContentLoaded", () => {
             "No interests selected yet."
         );
 
-        updateSelections(
-            "student_organizations",
-            "preview-organizations",
-            "No organizations selected yet."
-        );
     }
 
     form.addEventListener("input", updatePreview);

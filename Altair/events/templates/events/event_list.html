@@ -45,6 +45,7 @@
                 {% endfor %}
             </div>
             <h3>{{ event.title }}</h3>
+            {% if event.club %}<p class="meta">{{ event.club.name }} · {{ event.get_visibility_display }}</p>{% endif %}
             <p class="meta">{{ event.start_time|date:"D, M j · g:i A" }} · {{ event.location }}</p>
             <p class="desc">{{ event.description|truncatechars:160 }}</p>
             <p class="going-line">

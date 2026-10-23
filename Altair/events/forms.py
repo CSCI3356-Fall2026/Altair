@@ -2,12 +2,25 @@ from django import forms
 from django.utils import timezone
 
 from .models import Event
+from clubs.models import Club
 
 
 class EventForm(forms.ModelForm):
+    club = forms.ModelChoiceField(queryset=Club.objects.none(), required=False,
+                                  empty_label="Personal event (no club)")
+    visibility = forms.ChoiceField(choices=Event.Visibility.choices, required=False, initial="public")
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if user:
+            self.fields["club"].queryset = Club.objects.filter(
+                memberships__user=user, memberships__role__in=["admin", "mod"])
+        if self.instance.pk:
+            self.fields.pop("club")
+
     class Meta:
         model = Event
-        fields = ["title", "category", "start_time", "location", "description", "tags", "capacity"]
+        fields = ["club", "title", "category", "start_time", "location", "description", "tags", "capacity", "visibility"]
         labels = {
             "start_time": "Date and time",
             "tags": "Interest tags",
@@ -33,3 +46,11 @@ class EventForm(forms.ModelForm):
         if capacity == 0:
             raise forms.ValidationError("Capacity must be at least 1.")
         return capacity
+
+    def clean(self):
+        data = super().clean()
+        data["visibility"] = data.get("visibility") or "public"
+        club = self.instance.club if self.instance.pk else data.get("club")
+        if data["visibility"] == "members" and not club:
+            self.add_error("visibility", "Members-only visibility requires a club.")
+        return data

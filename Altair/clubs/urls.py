@@ -1,0 +1,17 @@
+from django.urls import path
+from . import views
+
+app_name = "clubs"
+urlpatterns = [
+    path("", views.hub, name="hub"),
+    path("create/", views.create, name="create"),
+    path("<slug:slug>/", views.detail, name="detail"),
+    path("<slug:slug>/membership/<str:action>/", views.membership_action, name="membership_action"),
+    path("<slug:slug>/manage/", views.manage, name="manage"),
+    path("<slug:slug>/requests/<int:pk>/", views.review_request, name="review_request"),
+    path("<slug:slug>/members/<int:pk>/", views.member_action, name="member_action"),
+    path("<slug:slug>/delete/", views.delete, name="delete"),
+    path("<slug:slug>/announcements/new/", views.announcement_edit, name="announcement_create"),
+    path("<slug:slug>/announcements/<int:pk>/edit/", views.announcement_edit, name="announcement_edit"),
+    path("<slug:slug>/announcements/<int:pk>/delete/", views.announcement_delete, name="announcement_delete"),
+]

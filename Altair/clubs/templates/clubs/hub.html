@@ -1,0 +1,163 @@
+{% extends "clubs/base.html" %}
+{% block content %}
+    <header class="page-heading clubs-hub-heading">
+        <div>
+            <p class="eyebrow">
+                ALTAIR / CLUBS
+            </p>
+            <h1>
+                Find your people.
+            </h1>
+            <p class="muted">
+                Your communities, on campus and beyond.
+            </p>
+        </div>
+        <a class="button" href="{% url 'clubs:create' %}">
+            + Create club
+        </a>
+    </header>
+    <nav class="club-tabs" aria-label="Clubs">
+        <a href="{% url 'clubs:hub' %}" {% if tab == 'mine' %}aria-current="page"{% endif %}>
+            My Clubs
+        </a>
+        <a href="{% url 'clubs:hub' %}?tab=find" {% if tab == 'find' %}aria-current="page"{% endif %}>
+            Find Clubs
+        </a>
+    </nav>
+    {% if tab == 'find' %}
+        <form method="get" class="filters panel">
+            <input type="hidden" name="tab" value="find">
+            <label>
+                Search clubs
+                <input type="search" name="q" value="{{ query }}" placeholder="Name or description">
+            </label>
+            <label>
+                Category
+                <select name="category">
+                    <option value="">
+                        All categories
+                    </option>
+                    {% for value,label in categories %}
+                        <option value="{{ value }}" {% if value == category %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                Interest
+                <select name="interest">
+                    <option value="">
+                        All interests
+                    </option>
+                    {% for tag in interests %}
+                        <option value="{{ tag.name }}" {% if tag.name == interest %}selected{% endif %}>
+                            {{ tag.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="check">
+                <input type="checkbox" name="verified" value="1" {% if verified %}checked{% endif %}>
+                OSI verified
+            </label>
+            <button class="button" type="submit">
+                Search
+            </button>
+            <a href="?tab=find">
+                Clear
+            </a>
+        </form>
+        <div class="club-grid">
+            {% for club in clubs %}
+                <article class="panel club-card">
+                    <div class="card-top">
+                        {% include "clubs/logo.html" %}
+                        {% if club.osi_verified %}
+                            <span class="badge">
+                                ✓ OSI verified
+                            </span>
+                        {% endif %}
+                    </div>
+                    <h2>
+                        <a href="{{ club.get_absolute_url }}">
+                            {{ club.name }}
+                        </a>
+                    </h2>
+                    <p class="muted">
+                        {{ club.get_category_display }}
+                        ·
+                        {{ club.member_count }}
+                        member
+                        {{ club.member_count|pluralize }}
+                    </p>
+                    <p>
+                        {{ club.description|truncatechars:160|default:"A campus community waiting to meet you." }}
+                    </p>
+                    <p class="muted">
+                        {{ club.get_join_policy_display }}
+                    </p>
+                    <div class="card-actions">
+                        <a href="{{ club.get_absolute_url }}">
+                            View club →
+                        </a>
+                        {% include "clubs/join_button.html" %}
+                    </div>
+                </article>
+            {% empty %}
+                <div class="panel empty">
+                    <h2>
+                        No clubs found
+                    </h2>
+                    <p>
+                        Try another search or create a new community.
+                    </p>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="club-grid">
+            {% for member in memberships %}
+                <article class="panel club-card">
+                    {% include "clubs/logo.html" with club=member.club %}
+                    <h2>
+                        <a href="{{ member.club.get_absolute_url }}">
+                            {{ member.club.name }}
+                        </a>
+                    </h2>
+                    {% if member.title %}
+                        <p>
+                            {{ member.title }}
+                        </p>
+                    {% endif %}
+                    <p>
+                        <span class="badge">
+                            {{ member.get_role_display }}
+                        </span>
+                    </p>
+                    <p class="muted">
+                        {{ member.club.get_category_display }}
+                    </p>
+                </article>
+            {% empty %}
+                <div class="panel empty">
+                    <h2>
+                        Your next community is out there.
+                    </h2>
+                    <p>
+                        Join a club to see it here and on your profile.
+                    </p>
+                    <a class="button" href="?tab=find">
+                        Find clubs
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+        <section class="section">
+            <h2>
+                Upcoming events
+            </h2>
+            {% include "clubs/event_cards.html" with events=upcoming %}
+        </section>
+    {% endif %}
+{% endblock %}

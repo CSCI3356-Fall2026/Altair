@@ -168,17 +168,11 @@
                         </fieldset>
                     </div>
 
-                    <details class="organizations"
-                             {% if form.student_organizations.errors %}open{% endif %}>
-                        <summary>Add student organizations</summary>
-                        <div class="organization-options">
-                            {{ form.student_organizations }}
-                            {% if not form.student_organizations.field.queryset.exists %}
-                                <p>No organizations available yet.</p>
-                            {% endif %}
-                            {{ form.student_organizations.errors }}
-                        </div>
-                    </details>
+                    <section class="organizations">
+                        <h3>Student organizations</h3>
+                        <p>Join clubs through the Clubs page. Your memberships and officer titles appear on your profile automatically.</p>
+                        {% if not is_onboarding %}<a href="{% url 'clubs:hub' %}">Manage my clubs →</a>{% else %}<p>Find clubs after completing your profile.</p>{% endif %}
+                    </section>
 
                     <div class="field photo-field">
                         <label for="{{ form.profile_picture.id_for_label }}">
@@ -250,7 +244,7 @@
 
                     <div class="preview-section">
                         <h4>Student organizations</h4>
-                        <div id="preview-organizations"></div>
+                        <div id="preview-organizations">{% for member in request.user.club_memberships.all %}<span class="preview-tag">{{ member.club.name }} · {{ member.title|default:"Member" }}</span>{% empty %}<p>No club memberships yet.</p>{% endfor %}</div>
                     </div>
 
                     <p class="preview-footer">

@@ -1,0 +1,37 @@
+<div class="person">
+    <a class="person-link" href="{% url 'student_profile' member.user_id %}">
+        <span class="person-avatar">
+            {% if member.user.profile.profile_picture %}
+                <img src="{{ member.user.profile.profile_picture.url }}" alt="">
+            {% else %}
+                {{ member.user.username|first|upper }}
+            {% endif %}
+        </span>
+        <span>
+            <strong>
+                {{ member.user.get_full_name|default:member.user.username }}
+            </strong>
+            <small class="muted">
+                {% if member.user.profile.class_year %}
+                    Class of
+                    {{ member.user.profile.class_year }}
+                    ·
+                {% endif %}
+                {{ member.user.profile.major_1 }}
+            </small>
+        </span>
+    </a>
+    {% if member_directory %}
+        {% if member.can_manage %}
+            <span class="badge">{{ member.title|default:"Officer" }}</span>
+        {% endif %}
+    {% else %}
+        <span class="badge">
+            {% if leadership %}
+                {{ member.title|default:"Officer" }}
+            {% else %}
+                {{ member.get_role_display }}{% if member.title %} · {{ member.title }}{% endif %}
+            {% endif %}
+        </span>
+    {% endif %}
+</div>

@@ -1,0 +1,25 @@
+{% extends "clubs/base.html" %}
+{% block title %}
+    {{ heading }}
+{% endblock %}
+{% block content %}
+    <a class="back-link" href="{% if club %}{{ club.get_absolute_url }}{% else %}{% url 'clubs:hub' %}{% endif %}">
+        ← Back to clubs
+    </a>
+    <section class="panel form-panel">
+        <h1>
+            {{ heading }}
+        </h1>
+        <form method="post" enctype="multipart/form-data" class="club-form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button class="button" type="submit">
+                {% if heading == 'Create a club' %}
+                    Create club
+                {% else %}
+                    Save
+                {% endif %}
+            </button>
+        </form>
+    </section>
+{% endblock %}
