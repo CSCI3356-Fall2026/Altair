@@ -46,7 +46,10 @@ def home(request):
 
     # Recommendation: matching profile tags first, then soonest event.
     interest_ids = list(profile.interests.values_list("id", flat=True))
+    # Discovery only: exclude events where this student already has an RSVP,
+    # including both confirmed and waitlisted registrations.
     upcoming = (Event.objects.filter(start_time__gte=now)
+                .exclude(rsvps__user=request.user)
                 .prefetch_related("tags"))
     if interest_ids:
         upcoming = upcoming.annotate(
@@ -102,9 +105,13 @@ def home(request):
         weeks.append(row)
 
     # Recommend real clubs, ranked by matching interests then member count.
-    clubs_qs = Club.objects.annotate(
-        member_count=Count("memberships", distinct=True),
-    )
+    # Do not recommend clubs the student already belongs to or has applied to.
+    # Keep pending applications out of discovery until resolved.
+    clubs_qs = (Club.objects
+        .exclude(memberships__user=request.user)
+        .exclude(join_requests__applicant=request.user,
+                 join_requests__status=ClubJoinRequest.Status.PENDING)
+        .annotate(member_count=Count("memberships", distinct=True)))
     if interest_ids:
         clubs_qs = clubs_qs.annotate(
             interest_matches=Count(
