@@ -1,0 +1,35 @@
+{{ form.non_field_errors }}
+{% for field in form %}
+    {% if field.name == "tags" %}
+        <fieldset class="club-interest-picker">
+            <legend>{{ field.label }}{% if field.field.required %} *{% endif %}</legend>
+            <label for="club-interest-search">Search interests</label>
+            <input type="search" id="club-interest-search"
+                   placeholder="Search interests..."
+                   aria-controls="club-interest-options"
+                   aria-describedby="club-interest-help">
+            <p id="club-interest-help" class="muted">
+                Showing up to five matches. Selected interests stay visible.
+            </p>
+            <div id="club-interest-options">
+                {% for checkbox in field %}
+                    <label class="club-interest-choice">
+                        {{ checkbox.tag }}
+                        <span>{{ checkbox.choice_label }}</span>
+                    </label>
+                {% empty %}
+                    <p>No interest tags available yet.</p>
+                {% endfor %}
+            </div>
+            <p id="club-interest-status" class="muted" role="status"></p>
+            {{ field.errors }}
+        </fieldset>
+    {% else %}
+        {{ field.errors }}
+        <p>
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+        </p>
+    {% endif %}
+{% endfor %}

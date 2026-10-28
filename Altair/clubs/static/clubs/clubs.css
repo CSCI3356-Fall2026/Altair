@@ -326,12 +326,68 @@
     display:block;
     margin-bottom:5px
 }
-.club-form #id_tags{
-    max-height:220px;
-    overflow:auto;
-    padding:12px;
-    border:1px solid var(--border);
-    border-radius:10px
+.club-interest-picker {
+    min-width: 0;
+    margin: 0 0 18px;
+    padding: 0;
+    border: 0;
+}
+
+.club-interest-picker legend {
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.club-interest-picker > label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+}
+
+#club-interest-search {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d6cfd2;
+    border-radius: 8px;
+    font: inherit;
+}
+
+#club-interest-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.clubs-page .club-interest-choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 18px;
+    background: #f3eff1;
+    color: var(--maroon);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.club-interest-choice[hidden] {
+    display: none;
+}
+
+.club-interest-choice input {
+    accent-color: var(--maroon);
+}
+
+.club-interest-choice:has(input:checked) {
+    background: #f4dce4;
+    outline: 1px solid var(--maroon);
+}
+
+.club-interest-choice:focus-within {
+    outline: 2px solid var(--maroon);
+    outline-offset: 2px;
 }
 .club-form .helptext{
     display:block;

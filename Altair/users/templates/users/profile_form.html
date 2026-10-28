@@ -10,7 +10,7 @@
 {% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'users/profile.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'users/profile.css' %}?v=4">
 {% endblock %}
 
 {% block sidebar %}
@@ -170,8 +170,20 @@
 
                     <section class="organizations">
                         <h3>Student organizations</h3>
-                        <p>Join clubs through the Clubs page. Your memberships and officer titles appear on your profile automatically.</p>
-                        {% if not is_onboarding %}<a href="{% url 'clubs:hub' %}">Manage my clubs →</a>{% else %}<p>Find clubs after completing your profile.</p>{% endif %}
+                        <p id="profile-clubs-help">Select the clubs to show on your profile. Unchecking a club keeps your membership and role.</p>
+                        <fieldset class="organization-options" aria-describedby="profile-clubs-help">
+                            <legend>{{ form.profile_clubs.label }}</legend>
+                            {% for checkbox in form.profile_clubs %}
+                                <label class="organization-choice">
+                                    {{ checkbox.tag }}
+                                    <span>{{ checkbox.choice_label }}</span>
+                                </label>
+                            {% empty %}
+                                <p>No club memberships yet.</p>
+                            {% endfor %}
+                            {{ form.profile_clubs.errors }}
+                        </fieldset>
+                        {% if not is_onboarding %}<a class="manage-clubs-button" href="{% url 'clubs:hub' %}">Manage my clubs →</a>{% else %}<p>Find clubs after completing your profile.</p>{% endif %}
                     </section>
 
                     <div class="field photo-field">
@@ -244,7 +256,7 @@
 
                     <div class="preview-section">
                         <h4>Student organizations</h4>
-                        <div id="preview-organizations">{% for member in request.user.club_memberships.all %}<span class="preview-tag">{{ member.club.name }} · {{ member.title|default:"Member" }}</span>{% empty %}<p>No club memberships yet.</p>{% endfor %}</div>
+                        <div id="preview-organizations">{% for checkbox in form.profile_clubs %}{% if checkbox.data.selected %}<span class="preview-tag">{{ checkbox.choice_label }}</span>{% endif %}{% endfor %}</div>
                     </div>
 
                     <p class="preview-footer">
@@ -279,5 +291,5 @@
         noResults.hidden = visibleCount !== 0;
     });
     </script>
-    <script src="{% static 'users/profile_preview.js' %}"></script>
+    <script src="{% static 'users/profile_preview.js' %}?v=2"></script>
 {% endblock %}

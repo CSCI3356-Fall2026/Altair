@@ -1,11 +1,24 @@
 from datetime import date
 
 from django import forms
+from clubs.models import ClubMembership
 
 from .models import Profile
 
 
+class ProfileClubChoiceField(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, membership):
+        return f"{membership.club.name} · {membership.title or 'Member'}"
+
+
 class ProfileForm(forms.ModelForm):
+    profile_clubs = ProfileClubChoiceField(
+        queryset=ClubMembership.objects.none(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label="Clubs to show on your profile",
+    )
+
     class Meta:
         model = Profile
         fields = [
@@ -16,6 +29,7 @@ class ProfileForm(forms.ModelForm):
             "profile_banner",
             "bio",
             "interests",
+            "profile_clubs",
         ]
         labels = {
             "class_year": "Class year",
@@ -42,6 +56,17 @@ class ProfileForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+        memberships = ClubMembership.objects.none()
+        if self.instance.user_id:
+            memberships = ClubMembership.objects.filter(
+                user_id=self.instance.user_id
+            ).select_related("club").order_by("club__name")
+        self.fields["profile_clubs"].queryset = memberships
+        if not self.is_bound:
+            self.initial["profile_clubs"] = list(
+                memberships.filter(show_on_profile=True).values_list("pk", flat=True)
+            )
+
         current_year = date.today().year
         years = set(range(current_year - 1, current_year + 7))
 
@@ -60,3 +85,10 @@ class ProfileForm(forms.ModelForm):
             required=True,
         )
         self.fields["major_1"].required = True
+
+    def _save_m2m(self):
+        super()._save_m2m()
+        selected = self.cleaned_data["profile_clubs"].values_list("pk", flat=True)
+        memberships = ClubMembership.objects.filter(user_id=self.instance.user_id)
+        memberships.filter(pk__in=selected).update(show_on_profile=True)
+        memberships.exclude(pk__in=selected).update(show_on_profile=False)

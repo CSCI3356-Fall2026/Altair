@@ -102,6 +102,11 @@ document.addEventListener("DOMContentLoaded", () => {
             "preview-interests",
             "No interests selected yet."
         );
+        updateSelections(
+            "profile_clubs",
+            "preview-organizations",
+            "No clubs selected for your profile."
+        );
 
     }
 

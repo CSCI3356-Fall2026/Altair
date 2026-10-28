@@ -79,7 +79,7 @@
                 <h3 id="organizations-heading">Student organizations</h3>
 
                 <ul class="organization-list">
-                    {% for member in profile.user.club_memberships.all %}
+                    {% for member in profile_clubs %}
                         <li>
                             <a class="organization-link" href="{{ member.club.get_absolute_url }}">
                             <span class="organization-icon" aria-hidden="true">

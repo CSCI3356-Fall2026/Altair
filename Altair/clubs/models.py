@@ -58,6 +58,7 @@ class ClubMembership(models.Model):
                              related_name="club_memberships")
     role = models.CharField(max_length=10, choices=Role, default=Role.MEMBER)
     title = models.CharField(max_length=100, blank=True)
+    show_on_profile = models.BooleanField(default=True)
     joined_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

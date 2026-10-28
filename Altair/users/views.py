@@ -19,7 +19,8 @@ def profile_edit(request):
         form = ProfileForm(request.POST, request.FILES, instance=profile)
         
         if form.is_valid():
-            form.save()
+            with transaction.atomic():
+                form.save()
             return redirect("home" if is_onboarding else "profile")
         
     else:
@@ -39,7 +40,7 @@ def profile_view(request, user_id=None):
     profile = get_object_or_404(
         Profile.objects
         .select_related("user")
-        .prefetch_related("interests", "user__club_memberships__club"),
+        .prefetch_related("interests"),
         user_id = target_id,
         user__is_active = True,
     )
@@ -54,6 +55,9 @@ def profile_view(request, user_id=None):
         "users/profile_detail.html",
         {
             "profile": profile, 
+            "profile_clubs": profile.user.club_memberships.filter(
+                show_on_profile=True
+            ).select_related("club"),
             "is_owner": profile.user_id == request.user.pk,
             "display_name": (profile.user.get_full_name() or profile.user.username),
             "heading_name": (profile.user.first_name or profile.user.username),

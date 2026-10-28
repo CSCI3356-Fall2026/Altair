@@ -1,4 +1,5 @@
 {% extends "clubs/base.html" %}
+{% load static %}
 {% block title %}
     Manage
     {{ club.name }}
@@ -103,7 +104,7 @@
         </h2>
         <form method="post" enctype="multipart/form-data" class="club-form">
             {% csrf_token %}
-            {{ form.as_p }}
+            {% include "clubs/form_fields.html" %}
             <button class="button" type="submit">
                 Save club details
             </button>
@@ -125,4 +126,7 @@
             </a>
         </section>
     {% endif %}
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'clubs/interest_picker.js' %}"></script>
 {% endblock %}
