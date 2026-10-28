@@ -4,7 +4,7 @@
 {% block title %}Home{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'feed/home.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'feed/home.css' %}?v=5">
 {% endblock %}
 
 {% block sidebar %}
@@ -14,11 +14,143 @@
 {% block content_class %}home-page{% endblock %}
 
 {% block content %}
-    <header>
+<header>
         <p class="eyebrow">Altair / Home</p>
         <h1>Home</h1>
         <p class="welcome">
             Welcome, {{ request.user.first_name|default:request.user.username }}.
         </p>
     </header>
+
+<section class="home-calendar-section" aria-labelledby="calendar-heading">
+    <div class="home-section-heading calendar-heading-row">
+        <div>
+            <h2 id="calendar-heading">{{ calendar_month|date:"F Y" }}</h2>
+            <p>Your upcoming events at a glance</p>
+        </div>
+        <div class="calendar-navigation">
+            <a href="?month={{ previous_month }}" aria-label="Previous month">&larr;</a>
+            <a href="?month={{ next_month }}" aria-label="Next month">&rarr;</a>
+        </div>
+    </div>
+    <div class="calendar-legend">
+        <span><i class="legend-dot legend-going"></i> RSVP'd (going)</span>
+        <span><i class="legend-dot legend-available"></i> Available events</span>
+    </div>
+    <div class="home-calendar-grid" aria-label="{{ calendar_month|date:'F Y' }} event calendar">
+        <div class="calendar-weekday">Sun</div>
+        <div class="calendar-weekday">Mon</div>
+        <div class="calendar-weekday">Tue</div>
+        <div class="calendar-weekday">Wed</div>
+        <div class="calendar-weekday">Thu</div>
+        <div class="calendar-weekday">Fri</div>
+        <div class="calendar-weekday">Sat</div>
+        {% for week in calendar_weeks %}
+            {% for day in week %}
+                <div class="calendar-cell{% if not day.in_month %} outside-month{% endif %}">
+                    {% if day.in_month %}
+                        <details name="calendar-day-events" class="calendar-date-popover{% if forloop.counter0 < 2 %} popover-align-left{% elif forloop.counter0 > 4 %} popover-align-right{% endif %}">
+                            <summary class="calendar-day{% if day.is_going %} is-going{% elif day.has_events %} has-events{% endif %}{% if day.is_today %} is-today{% endif %}"
+                                     aria-label="{{ day.date|date:'F j, Y' }}{% if day.event_count %}, {{ day.event_count }} upcoming event{{ day.event_count|pluralize }}{% else %}, no upcoming events{% endif %}">
+                                <span>{{ day.date.day }}</span>
+                                {% if day.has_events %}<span class="day-event-indicator" aria-hidden="true"></span>{% endif %}
+                            </summary>
+                            <div class="calendar-popover" aria-label="Events for {{ day.date|date:'F j, Y' }}">
+                                <div class="calendar-popover-heading">
+                                    <strong>{{ day.date|date:'l, F j' }}</strong>
+                                    <span>{{ day.event_count }} event{{ day.event_count|pluralize }}</span>
+                                </div>
+                                <div class="calendar-popover-list">
+                                {% for item in day.events %}
+                                    <a class="calendar-popover-event" href="{% url 'event_detail' item.event.pk %}">
+                                        <strong>{{ item.event.title }}</strong>
+                                        <span>{{ item.event.start_time|date:'g:i A' }}{% if item.event.location %} · {{ item.event.location }}{% endif %}</span>
+                                        {% if item.is_going %}<em>RSVP'd</em>{% endif %}
+                                    </a>
+                                {% empty %}
+                                    <p class="calendar-popover-empty">No upcoming events on this day.</p>
+                                {% endfor %}
+                                </div>
+                            </div>
+                        </details>
+                    {% else %}
+                        <span class="calendar-day calendar-day-muted">{{ day.date.day }}</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% endfor %}
+    </div>
+    <p class="calendar-note">Select any date to view its events. Select it again to close the popup.</p>
+</section>
+
+<section class="home-block" aria-labelledby="explore-heading">
+    <div class="home-section-heading">
+        <div>
+            <h2 id="explore-heading">Explore Events</h2>
+            <p>Upcoming events{% if request.user.profile.interests.exists %}, prioritizing your interests{% endif %}</p>
+        </div>
+        <a class="section-link" href="{% url 'event_list' %}">See all</a>
+    </div>
+    <div class="home-event-list">
+        {% for event in recommended_events %}
+            <article class="home-event-card">
+                <div class="event-art" aria-hidden="true"><span>{{ event.get_category_display }}</span></div>
+                <div class="event-body">
+                    <div class="tag-row"><span class="home-tag">{{ event.get_category_display }}</span>
+                        {% for tag in event.tags.all %}<span class="home-tag">{{ tag.name }}</span>{% endfor %}
+                    </div>
+                    <h3><a href="{% url 'event_detail' event.pk %}">{{ event.title }}</a></h3>
+                    <p class="event-meta">{{ event.start_time|date:"D, M j · g:i A" }} · {{ event.location }}</p>
+                    <p class="event-description">{{ event.description|truncatechars:190 }}</p>
+                    <div class="event-actions">
+                        {% if event.home_rsvp_status == 'going' %}
+                            <span class="event-status">You're going</span>
+                            <a href="{% url 'event_detail' event.pk %}" class="home-button secondary">View details</a>
+                        {% elif event.home_rsvp_status == 'waitlist' %}
+                            <span class="event-status">On waitlist</span>
+                            <a href="{% url 'event_detail' event.pk %}" class="home-button secondary">View details</a>
+                        {% else %}
+                            <form method="post" action="{% url 'event_rsvp' event.pk %}">
+                                {% csrf_token %}
+                                <button class="home-button" type="submit">{% if event.is_full %}Join waitlist{% else %}RSVP{% endif %}</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </article>
+        {% empty %}
+            <div class="home-empty">No upcoming events yet. <a href="{% url 'event_create' %}">Create an event</a> to get things started.</div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="home-block" aria-labelledby="clubs-heading">
+    <div class="home-section-heading">
+        <div><h2 id="clubs-heading">Clubs You Might Like</h2><p>Based on your interests and campus community</p></div>
+    </div>
+    <div class="home-club-grid">
+        {% for club in clubs %}
+            <article class="home-club-card">
+                <div class="club-art" aria-hidden="true">{% if club.banner %}<img src="{{ club.banner.url }}" alt="">{% elif club.logo %}<img src="{{ club.logo.url }}" alt="">{% else %}BC{% endif %}</div>
+                <div class="club-body">
+                    <span class="club-category">{{ club.get_category_display }}</span>
+                    <h3><a href="{{ club.get_absolute_url }}">{{ club.name }}</a></h3>
+                    <p>{{ club.member_count }} member{{ club.member_count|pluralize }}</p>
+                    {% if club.home_joined %}
+                        <span class="club-attached">Joined</span>
+                    {% elif club.home_pending %}
+                        <span class="club-attached">Request pending</span>
+                    {% else %}
+                        <form method="post" action="{% url 'clubs:membership_action' club.slug 'join' %}">
+                            {% csrf_token %}
+                            <button class="home-button club-button" type="submit">{% if club.join_policy == 'open' %}Join{% else %}Request to join{% endif %}</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </article>
+        {% empty %}
+            <div class="home-empty">Student organizations will appear here once they are added.</div>
+        {% endfor %}
+    </div>
+</section>
 {% endblock %}
