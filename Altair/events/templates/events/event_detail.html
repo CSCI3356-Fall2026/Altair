@@ -11,12 +11,13 @@
         {% for tag in event.tags.all %}
             <span class="tag tag-light">{{ tag.name }}</span>
         {% endfor %}
+        {% if event.audience_label %}<span class="tag tag-audience">{{ event.audience_label }}</span>{% endif %}
     </div>
 
     <h1>{{ event.title }}</h1>
     <p class="meta">{{ event.start_time|date:"l, F j · g:i A" }}</p>
     <p class="meta">{{ event.location }}</p>
-    {% if event.club %}<p class="meta">Hosted by <a href="{{ event.club.get_absolute_url }}">{{ event.club.name }}</a> · {{ event.get_visibility_display }}</p>{% else %}<p class="meta">Hosted by {{ event.host.get_full_name|default:event.host.email|default:"Former student" }}</p>{% endif %}
+    {% if event.club %}<p class="meta">Hosted by <a href="{{ event.club.get_absolute_url }}">{{ event.club.name }}</a></p>{% else %}<p class="meta">Hosted by {{ event.host.get_full_name|default:event.host.email|default:"Former student" }}</p>{% endif %}
 
     <p class="desc">{{ event.description|linebreaksbr }}</p>
 

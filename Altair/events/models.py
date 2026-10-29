@@ -2,17 +2,28 @@ from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.db import models
 
-from users.models import InterestTag
+from users.models import InterestTag, Profile
+
+
+def class_year_of(user):
+    return Profile.objects.filter(user=user).values_list("class_year", flat=True).first()
 
 
 class EventQuerySet(models.QuerySet):
     def visible_to(self, user):
         if not user.is_authenticated:
             return self.none()
-        return self.filter(
-            models.Q(club__isnull=True) | models.Q(visibility="public")
-            | models.Q(club__memberships__user=user)
-        ).distinct()
+
+        Q = models.Q
+        visible = (
+            Q(host=user)
+            | Q(visibility="public")
+            | Q(visibility="members", club__memberships__user=user)
+        )
+        year = class_year_of(user)
+        if year:
+            visible |= Q(visibility="class_years", allowed_class_years__contains=str(year))
+        return self.filter(visible).distinct()
 
 
 class Event(models.Model):
@@ -21,10 +32,14 @@ class Event(models.Model):
     class Visibility(models.TextChoices):
         PUBLIC = "public", "Public"
         MEMBERS = "members", "Members only"
+        CLASS_YEARS = "class_years", "Certain class years"
 
     club = models.ForeignKey("clubs.Club", null=True, blank=True,
                              on_delete=models.CASCADE, related_name="events")
-    visibility = models.CharField(max_length=10, choices=Visibility, default=Visibility.PUBLIC)
+    visibility = models.CharField(max_length=20, choices=Visibility, default=Visibility.PUBLIC)
+
+    # Comma-separated graduation years, e.g. "2027,2028", used when visibility is class_years
+    allowed_class_years = models.CharField(max_length=50, blank=True)
     CATEGORY_CHOICES = [
         ("party", "Party"),
         ("tailgate", "Tailgate"),
@@ -94,21 +109,36 @@ class Event(models.Model):
         was_going = rsvp.status == RSVP.GOING
         rsvp.delete()
 
-        # A spot opened up, so the first person on the waitlist gets it
+        # A spot opened up, so the first eligible person on the waitlist gets it
         if was_going:
-            waiting = self.waitlist()
-            if self.club_id and self.visibility == "members":
-                waiting = waiting.filter(user__club_memberships__club_id=self.club_id)
-            next_in_line = waiting.first()
-            if next_in_line:
-                next_in_line.status = RSVP.GOING
-                next_in_line.save()
+            for waiting in self.waitlist().select_related("user"):
+                if self.can_view(waiting.user):
+                    waiting.status = RSVP.GOING
+                    waiting.save()
+                    break
+
+    @property
+    def class_year_list(self):
+        return [int(year) for year in self.allowed_class_years.split(",") if year]
+
+    @property
+    def audience_label(self):
+        if self.visibility == self.Visibility.CLASS_YEARS:
+            return "Class of " + ", ".join(str(year) for year in self.class_year_list)
+        if self.visibility == self.Visibility.MEMBERS:
+            return "Members only"
+        return ""
 
     def can_view(self, user):
-        return user.is_authenticated and (
-            not self.club_id or self.visibility == "public"
-            or self.club.memberships.filter(user=user).exists()
-        )
+        if not user.is_authenticated:
+            return False
+        if self.host_id == user.pk or self.visibility == self.Visibility.PUBLIC:
+            return True
+        if self.visibility == self.Visibility.MEMBERS:
+            return bool(self.club_id) and self.club.memberships.filter(user=user).exists()
+        if self.visibility == self.Visibility.CLASS_YEARS:
+            return class_year_of(user) in self.class_year_list
+        return False
 
     def can_manage(self, user):
         if not self.club_id:

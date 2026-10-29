@@ -35,6 +35,35 @@
     {% endif %}
 </form>
 
+{% if happening_now %}
+    <section class="happening-now">
+        <h2>Happening Now</h2>
+        <p class="muted">Started recently or starting within the next two hours.</p>
+
+        <div class="live-list">
+            {% for event in happening_now %}
+                <a href="{% url 'event_detail' event.pk %}" class="live-card">
+                    {% if event.start_time <= now %}
+                        <span class="badge-live">Live</span>
+                    {% else %}
+                        <span class="badge-soon">Soon</span>
+                    {% endif %}
+                    <div class="live-info">
+                        <h3>{{ event.title }}</h3>
+                        <p class="meta">
+                            {% if event.start_time <= now %}Started {{ event.start_time|timesince }} ago{% else %}Starts in {{ event.start_time|timeuntil }}{% endif %}
+                            · {{ event.location }}
+                        </p>
+                    </div>
+                    <span class="going-line">{{ event.going_count }} going</span>
+                </a>
+            {% endfor %}
+        </div>
+    </section>
+
+    <h2 class="list-heading">Coming Up</h2>
+{% endif %}
+
 <div class="event-list">
     {% for event in events %}
         <a href="{% url 'event_detail' event.pk %}" class="event-card">
@@ -43,9 +72,10 @@
                 {% for tag in event.tags.all %}
                     <span class="tag tag-light">{{ tag.name }}</span>
                 {% endfor %}
+                {% if event.audience_label %}<span class="tag tag-audience">{{ event.audience_label }}</span>{% endif %}
             </div>
             <h3>{{ event.title }}</h3>
-            {% if event.club %}<p class="meta">{{ event.club.name }} · {{ event.get_visibility_display }}</p>{% endif %}
+            {% if event.club %}<p class="meta">{{ event.club.name }}</p>{% endif %}
             <p class="meta">{{ event.start_time|date:"D, M j · g:i A" }} · {{ event.location }}</p>
             <p class="desc">{{ event.description|truncatechars:160 }}</p>
             <p class="going-line">

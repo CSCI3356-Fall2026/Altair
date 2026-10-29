@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -13,6 +15,8 @@ from users.models import InterestTag, Profile
 from .forms import EventForm
 from .models import Event
 
+HAPPENING_NOW_HOURS = 2
+
 
 def profile_is_complete(user):
     profile, _ = Profile.objects.get_or_create(user=user)
@@ -23,11 +27,20 @@ def profile_is_complete(user):
 def event_list(request):
     if not profile_is_complete(request.user):
         return redirect("profile_edit")
-    events = Event.objects.visible_to(request.user).filter(start_time__gte=timezone.now())
+    now = timezone.now()
+    visible = Event.objects.visible_to(request.user)
+    events = visible.filter(start_time__gte=now)
     search = request.GET.get("q", "").strip()
     category = request.GET.get("category", "")
     tag = request.GET.get("tag", "")
     day = request.GET.get("date", "")
+
+    # Spontaneous plans: started in the last two hours or starting in the next two
+    happening_now = []
+    if not (search or category or tag or day):
+        window = timedelta(hours=HAPPENING_NOW_HOURS)
+        happening_now = visible.filter(start_time__gte=now - window, start_time__lte=now + window)
+        events = events.filter(start_time__gt=now + window)
     if search:
         events = events.filter(Q(title__icontains=search) | Q(description__icontains=search) | Q(location__icontains=search))
     if category:
@@ -43,7 +56,8 @@ def event_list(request):
         else:
             events = events.filter(start_time__date=parsed_day)
     return render(request, "events/event_list.html", {
-        "events": events.select_related("club"), "categories": Event.CATEGORY_CHOICES,
+        "events": events.select_related("club"), "happening_now": happening_now, "now": now,
+        "categories": Event.CATEGORY_CHOICES,
         "tags": InterestTag.objects.all(), "search": search, "selected_category": category,
         "selected_tag": tag, "selected_date": day,
     })
@@ -146,12 +160,10 @@ def event_edit(request, pk):
         form = EventForm(request.POST if request.method == "POST" else None, instance=event, user=request.user)
         if request.method == "POST" and form.is_valid():
             form.save()
-            # An event changing to members-only must not retain nonmember RSVPs.
-            if event.club_id and event.visibility == "members":
-                ineligible = list(event.rsvps.exclude(user__club_memberships__club_id=event.club_id).values_list("user", flat=True))
-                from users.models import User
-                for user in User.objects.filter(pk__in=ineligible):
-                    event.cancel_rsvp(user)
+            # If the audience got narrower, drop RSVPs from students who can no longer see it
+            for rsvp in list(event.rsvps.select_related("user")):
+                if not event.can_view(rsvp.user):
+                    event.cancel_rsvp(rsvp.user)
             messages.success(request, "Event updated.")
             return redirect("event_detail", pk=pk)
     return render(request, "events/event_form.html", {"form": form, "editing": True, "event": event})
