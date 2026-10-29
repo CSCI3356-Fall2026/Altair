@@ -1,0 +1,30 @@
+{% extends "messaging/base.html" %}
+{% load messaging_extras %}
+
+{% block title %}Remove {{ other_user.get_full_name|default:other_user.username }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'inbox' %}" class="back-link">&larr; All messages</a>
+
+<div class="msg-card form-card">
+    <div class="person">
+        <span class="avatar avatar-lg" aria-hidden="true">{{ other_user|initials }}</span>
+        <div>
+            <h1 class="chat-title">Remove {{ other_user.get_full_name|default:other_user.username }}?</h1>
+            <div class="person-meta">Connected since {{ connection.updated_at|date:"M j, Y" }}</div>
+        </div>
+    </div>
+
+    <ul class="consequences">
+        <li>You'll both lose access to your chat. Your message history is kept but hidden.</li>
+        <li>{{ other_user.first_name|default:other_user.username }} won't be notified.</li>
+        <li>Either of you can send a new connection request later, and your history comes back if you reconnect.</li>
+    </ul>
+
+    <form method="post" class="form-actions">
+        {% csrf_token %}
+        <a href="{% url 'inbox' %}" class="btn-outline">Keep Connection</a>
+        <button type="submit" class="btn-danger">Remove Connection</button>
+    </form>
+</div>
+{% endblock %}

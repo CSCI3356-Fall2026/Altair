@@ -1,35 +1,48 @@
 {% extends "messaging/base.html" %}
+{% load messaging_extras %}
 
 {% block title %}Chat with {{ other_user.get_full_name|default:other_user.username }}{% endblock %}
 
 {% block content %}
-<div class="msg-card">
-    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding-bottom:1rem; margin-bottom:1rem;">
-        <div>
-            <h2 style="margin:0;">{{ other_user.get_full_name|default:other_user.username }}</h2>
-            <span style="color:#6c757d; font-size:0.85rem;">Class of {{ other_user.profile.class_year|default:"N/A" }} &bull; {{ other_user.profile.major_1|default:"BC Student" }}</span>
-        </div>
-        <a href="{% url 'inbox' %}" class="btn-decline" style="padding:0.4rem 0.8rem; font-size:0.85rem;">&larr; Back to Inbox</a>
-    </div>
+<a href="{% url 'inbox' %}" class="back-link">&larr; All messages</a>
 
-    <div class="chat-stream" id="chat-stream" data-poll-url="{% url 'conversation_poll' conversation.id %}">
+<div class="msg-card chat-card">
+    <header class="chat-header">
+        <div class="person">
+            <span class="avatar avatar-lg" aria-hidden="true">{{ other_user|initials }}</span>
+            <div>
+                <h1 class="chat-title"><a href="{% url 'student_profile' other_user.id %}">{{ other_user.get_full_name|default:other_user.username }}</a></h1>
+                <div class="person-meta">
+                    Class of {{ other_user.profile.class_year|default:"N/A" }} &middot; {{ other_user.profile.major_1|default:"BC Student" }}
+                    &middot; Connected since {{ connected_since|date:"M j" }}
+                </div>
+            </div>
+        </div>
+        <a href="{% url 'remove_connection' other_user.id %}" class="link-button link-danger">Remove connection</a>
+    </header>
+
+    <div class="chat-stream" id="chat-stream" data-poll-url="{% url 'conversation_poll' conversation.id %}" aria-live="polite">
         {% for msg in chat_messages %}
-            <div class="chat-bubble {% if msg.sender == user %}sent{% else %}received{% endif %}" data-id="{{ msg.id }}">
-                <div style="font-size:0.95rem;">{{ msg.content }}</div>
+            {% ifchanged msg.timestamp|date:"Y-m-d" %}
+                <div class="day-divider" data-day="{{ msg.timestamp|date:'Y-m-d' }}"><span>{{ msg.timestamp|day_label }}</span></div>
+            {% endifchanged %}
+            <div class="chat-bubble {% if msg.sender_id == user.id %}sent{% else %}received{% endif %}" data-id="{{ msg.id }}">
+                <div class="chat-text">{{ msg.content }}</div>
                 <div class="chat-meta">
-                    {{ msg.timestamp|date:"g:i a" }}{% if msg.sender == user %}<span class="read-receipt">&middot; {% if msg.is_read %}Read{% else %}Sent{% endif %}</span>{% endif %}
+                    {{ msg.timestamp|date:"g:i a" }}{% if msg.id == last_sent_id %}<span class="read-receipt">&middot; {% if msg.is_read %}Read{% else %}Sent{% endif %}</span>{% endif %}
                 </div>
             </div>
         {% empty %}
-            <p id="chat-empty" style="text-align:center; color:#6c757d; margin:2rem 0;">No messages yet. Send a message to start the conversation!</p>
+            <p id="chat-empty" class="empty-inline chat-empty">You're connected with {{ other_user.first_name|default:other_user.username }}. Say hello!</p>
         {% endfor %}
     </div>
 
     <form method="post" class="chat-input-form">
         {% csrf_token %}
         {{ form.content }}
-        <button type="submit">Send</button>
+        <button type="submit" class="btn-primary">Send</button>
     </form>
+    <p class="chat-hint">Press Enter to send</p>
 </div>
 
 <script>
@@ -39,9 +52,20 @@
     const chatInput = chatForm.querySelector("input[name=content]");
     const pollUrl = stream.dataset.pollUrl;
     let lastId = Math.max(0, ...Array.from(stream.querySelectorAll(".chat-bubble"), (b) => Number(b.dataset.id)));
+    let lastDay = Array.from(stream.querySelectorAll(".day-divider")).map((d) => d.dataset.day).pop() || "";
 
     function scrollToBottom() {
         stream.scrollTop = stream.scrollHeight;
+    }
+
+    function renderDivider(m) {
+        const divider = document.createElement("div");
+        divider.className = "day-divider";
+        divider.dataset.day = m.day;
+        const label = document.createElement("span");
+        label.textContent = m.day_label;
+        divider.appendChild(label);
+        return divider;
     }
 
     function renderMessage(m) {
@@ -50,13 +74,15 @@
         bubble.dataset.id = m.id;
 
         const body = document.createElement("div");
-        body.style.fontSize = "0.95rem";
+        body.className = "chat-text";
         body.textContent = m.content;
 
         const meta = document.createElement("div");
         meta.className = "chat-meta";
         meta.textContent = m.time;
         if (m.sent) {
+            // The receipt moves to the newest sent message
+            stream.querySelectorAll(".read-receipt").forEach((r) => r.remove());
             const receipt = document.createElement("span");
             receipt.className = "read-receipt";
             receipt.textContent = "· " + (m.is_read ? "Read" : "Sent");
@@ -67,8 +93,17 @@
         return bubble;
     }
 
+    function lockChat() {
+        // The connection was removed while this page was open: stop polling and explain why
+        clearInterval(pollTimer);
+        chatInput.disabled = true;
+        chatForm.querySelector("button").disabled = true;
+        chatInput.placeholder = "You're no longer connected, so messaging is locked.";
+    }
+
     async function poll() {
         const response = await fetch(`${pollUrl}?after=${lastId}`, { headers: { Accept: "application/json" } });
+        if (response.status === 403 || response.status === 404) return lockChat();
         if (!response.ok) return;
         const data = await response.json();
 
@@ -76,6 +111,10 @@
         for (const m of data.messages) {
             if (m.id <= lastId) continue;
             document.getElementById("chat-empty")?.remove();
+            if (m.day !== lastDay) {
+                stream.appendChild(renderDivider(m));
+                lastDay = m.day;
+            }
             stream.appendChild(renderMessage(m));
             lastId = m.id;
             appended = true;
@@ -98,6 +137,6 @@
     });
 
     scrollToBottom();
-    setInterval(poll, 3000);
+    const pollTimer = setInterval(poll, 3000);
 </script>
 {% endblock %}
