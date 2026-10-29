@@ -74,7 +74,8 @@ class EventPageTests(TestCase):
 
     def test_create_event(self):
         self.client.force_login(self.student)
-        start = (timezone.now() + timedelta(days=3)).strftime("%Y-%m-%dT%H:%M")
+        # Use 3 PM so the test never lands in the ambiguous hour when clocks fall back
+        start = (timezone.localtime() + timedelta(days=3)).replace(hour=15, minute=0).strftime("%Y-%m-%dT%H:%M")
 
         response = self.client.post(reverse("event_create"), {
             "title": "Study group",
