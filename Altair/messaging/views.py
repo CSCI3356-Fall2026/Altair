@@ -1,7 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -24,18 +23,6 @@ def inbox(request):
     sent_requests = Connection.objects.filter(
         requester=request.user, status="PENDING"
     )
-    conversations = list(
-        request.user.conversations.prefetch_related("messages", "participants")
-        .order_by("-updated_at")
-    )
-    # Templates can't pass request.user to get_other_participant(), so resolve it here
-    for conv in conversations:
-        conv.other_user = conv.get_other_participant(request.user)
-        conv.unread_count = sum(
-            1 for m in conv.messages.all()
-            if not m.is_read and m.sender_id != request.user.id
-        )
-
     # Student Discovery / Search Directory right from Messages inbox
     other_users = list(User.objects.exclude(id=request.user.id).select_related("profile"))
     if search_query:
@@ -60,6 +47,19 @@ def inbox(request):
 
     for u in other_users:
         u.connection_status = connection_status_map.get(u.id)
+
+    # Only list threads with current connections; removed connections drop out of the inbox
+    conversations = []
+    for conv in request.user.conversations.prefetch_related("messages", "participants").order_by("-updated_at"):
+        # Templates can't pass request.user to get_other_participant(), so resolve it here
+        conv.other_user = conv.get_other_participant(request.user)
+        if connection_status_map.get(conv.other_user.id) != "ACCEPTED":
+            continue
+        conv.unread_count = sum(
+            1 for m in conv.messages.all()
+            if not m.is_read and m.sender_id != request.user.id
+        )
+        conversations.append(conv)
 
     context = {
         "incoming_requests": incoming_requests,
@@ -135,6 +135,26 @@ def respond_connection_request(request, connection_id):
             messages.info(request, "Connection request declined.")
 
     return redirect("inbox")
+
+
+@login_required
+def remove_connection(request, user_id):
+    other_user = get_object_or_404(User, id=user_id)
+    connection = get_object_or_404(
+        Connection,
+        Q(requester=request.user, receiver=other_user) | Q(requester=other_user, receiver=request.user),
+        status="ACCEPTED",
+    )
+    other_name = other_user.get_full_name() or other_user.username
+
+    if request.method == "POST":
+        # Deleting the row frees the unique constraint so either student can reconnect later.
+        # The conversation is kept, so history returns if they reconnect, but it stays locked until then.
+        connection.delete()
+        messages.success(request, f"Removed {other_name} from your connections.")
+        return redirect("inbox")
+
+    return render(request, "messaging/remove_connection.html", {"other_user": other_user})
 
 
 @login_required

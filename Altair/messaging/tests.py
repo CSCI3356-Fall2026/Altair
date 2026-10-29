@@ -175,3 +175,48 @@ class MessagingModelTestCase(TestCase):
         self.assertEqual(conn.receiver, self.user_a)
         self.assertEqual(conn.status, "PENDING")
         self.assertEqual(conn.request_note, "Sorry I missed this, let's connect!")
+
+    def test_remove_connection_locks_messaging_and_allows_reconnect(self):
+        Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="ACCEPTED")
+        conv = Conversation.get_or_create_for_users(self.user_a, self.user_b)
+        Message.objects.create(conversation=conv, sender=self.user_a, content="Hi!")
+        remove_url = reverse("remove_connection", kwargs={"user_id": self.user_a.id})
+
+        # The receiver can remove too; GET only shows the confirmation page
+        self.client.login(username="student_b", password="password123")
+        self.assertEqual(self.client.get(remove_url).status_code, 200)
+        self.assertTrue(Connection.are_connected(self.user_a, self.user_b))
+
+        response = self.client.post(remove_url)
+        self.assertRedirects(response, reverse("inbox"))
+        self.assertFalse(Connection.are_connected(self.user_a, self.user_b))
+
+        # The thread is locked and hidden from the inbox
+        detail_url = reverse("conversation_detail", kwargs={"conversation_id": conv.id})
+        self.assertRedirects(self.client.get(detail_url), reverse("inbox"))
+        poll_url = reverse("conversation_poll", kwargs={"conversation_id": conv.id})
+        self.assertEqual(self.client.get(poll_url).status_code, 403)
+        self.assertNotContains(self.client.get(reverse("inbox")), "Hi!")
+
+        # Either student can send a fresh request afterwards
+        self.client.post(
+            reverse("send_connection_request", kwargs={"receiver_id": self.user_a.id}),
+            {"request_note": ""},
+        )
+        self.assertTrue(
+            Connection.objects.filter(requester=self.user_b, receiver=self.user_a, status="PENDING").exists()
+        )
+
+    def test_cannot_remove_connection_that_does_not_exist(self):
+        Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="PENDING")
+
+        self.client.login(username="student_a", password="password123")
+        response = self.client.post(reverse("remove_connection", kwargs={"user_id": self.user_b.id}))
+        self.assertEqual(response.status_code, 404)
+
+        # A third user can't remove someone else's connection either
+        Connection.objects.filter(requester=self.user_a).update(status="ACCEPTED")
+        self.client.login(username="student_c", password="password123")
+        response = self.client.post(reverse("remove_connection", kwargs={"user_id": self.user_a.id}))
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(Connection.are_connected(self.user_a, self.user_b))

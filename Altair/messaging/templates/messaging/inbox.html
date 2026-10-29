@@ -63,7 +63,10 @@
 
                     <div style="margin-top:1rem;">
                         {% if u.connection_status == "ACCEPTED" %}
-                            <span style="display:inline-block; font-size:0.85rem; font-weight:600; color:#198754;">Connected &check;</span>
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <span style="font-size:0.85rem; font-weight:600; color:#198754;">Connected &check;</span>
+                                <a href="{% url 'remove_connection' u.id %}" class="btn-decline" style="font-size:0.8rem; padding:0.3rem 0.75rem;">Remove</a>
+                            </div>
                         {% elif u.connection_status == "PENDING" %}
                             <span style="display:inline-block; font-size:0.85rem; color:#6c757d; font-style:italic;">Request Pending</span>
                         {% else %}

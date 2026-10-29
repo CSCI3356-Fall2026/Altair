@@ -1,0 +1,19 @@
+{% extends "messaging/base.html" %}
+
+{% block title %}Remove {{ other_user.get_full_name|default:other_user.username }}{% endblock %}
+
+{% block content %}
+<div class="msg-card">
+    <h2 style="margin-top:0; color:#8a100b;">Remove {{ other_user.get_full_name|default:other_user.username }}?</h2>
+    <p style="color:#6c757d;">
+        You will no longer be connected, and direct messaging between you will be locked.
+        Either of you can send a new connection request later.
+    </p>
+
+    <form method="post" style="margin-top:1.5rem;">
+        {% csrf_token %}
+        <button type="submit" class="btn-accept" style="font-size:1rem; padding:0.75rem 1.75rem;">Remove Connection</button>
+        <a href="{% url 'inbox' %}" class="btn-decline" style="font-size:1rem; padding:0.75rem 1.75rem;">Cancel</a>
+    </form>
+</div>
+{% endblock %}

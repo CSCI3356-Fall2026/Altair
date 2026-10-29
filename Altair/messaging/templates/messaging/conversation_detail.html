@@ -9,7 +9,10 @@
             <h2 style="margin:0;">{{ other_user.get_full_name|default:other_user.username }}</h2>
             <span style="color:#6c757d; font-size:0.85rem;">Class of {{ other_user.profile.class_year|default:"N/A" }} &bull; {{ other_user.profile.major_1|default:"BC Student" }}</span>
         </div>
-        <a href="{% url 'inbox' %}" class="btn-decline" style="padding:0.4rem 0.8rem; font-size:0.85rem;">&larr; Back to Inbox</a>
+        <div>
+            <a href="{% url 'remove_connection' other_user.id %}" class="btn-decline" style="padding:0.4rem 0.8rem; font-size:0.85rem;">Remove Connection</a>
+            <a href="{% url 'inbox' %}" class="btn-decline" style="padding:0.4rem 0.8rem; font-size:0.85rem;">&larr; Back to Inbox</a>
+        </div>
     </div>
 
     <div class="chat-stream" id="chat-stream" data-poll-url="{% url 'conversation_poll' conversation.id %}">

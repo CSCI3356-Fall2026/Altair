@@ -20,3 +20,6 @@ textarea.form-control { display: block; width: 100%; box-sizing: border-box; min
 textarea.form-control:focus { outline: none; border-color: #8a100b; box-shadow: 0 0 0 3px rgba(138, 16, 11, 0.12); }
 .char-counter { font-size: 0.8rem; color: #6c757d; text-align: right; margin-top: 0.35rem; }
 .message-notice { padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: 6px; background: #d4edda; color: #155724; }
+.message-notice--info { background: #e7f1ff; color: #084298; }
+.message-notice--warning { background: #fff3cd; color: #664d03; }
+.message-notice--error { background: #f8d7da; color: #842029; }
