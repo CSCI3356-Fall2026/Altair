@@ -9,9 +9,9 @@ from users.models import User
 from .models import RSVP, Event
 
 
-def make_student(username):
+def make_student(username, class_year=2028):
     user = User.objects.create_user(username=username, email=f"{username}@bc.edu")
-    user.profile.class_year = 2028
+    user.profile.class_year = class_year
     user.profile.major_1 = "Computer Science"
     user.profile.save()
     return user
@@ -135,3 +135,111 @@ class EventPageTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
         self.assertTrue(Event.objects.filter(pk=event.pk).exists())
+
+
+class HappeningNowTests(TestCase):
+    def setUp(self):
+        self.student = make_student("student")
+        self.client.force_login(self.student)
+
+    def event(self, title, starts_in):
+        return Event.objects.create(host=self.student, title=title, description="x",
+                                    location="Campus", start_time=timezone.now() + starts_in)
+
+    def test_soon_and_recent_events_are_happening_now(self):
+        soon = self.event("Study group", timedelta(minutes=30))
+        started = self.event("Pickup soccer", timedelta(hours=-1))
+        later = self.event("Career fair", timedelta(days=2))
+
+        response = self.client.get(reverse("event_list"))
+
+        self.assertEqual(set(response.context["happening_now"]), {soon, started})
+        self.assertEqual(list(response.context["events"]), [later])
+
+    def test_old_events_are_not_happening_now(self):
+        self.event("Yesterday's party", timedelta(hours=-5))
+
+        response = self.client.get(reverse("event_list"))
+
+        self.assertEqual(list(response.context["happening_now"]), [])
+
+    def test_happening_now_is_hidden_while_filtering(self):
+        soon = self.event("Study group", timedelta(minutes=30))
+
+        response = self.client.get(reverse("event_list"), {"q": "study"})
+
+        self.assertEqual(list(response.context["happening_now"]), [])
+        self.assertEqual(list(response.context["events"]), [soon])
+
+
+class ClassYearVisibilityTests(TestCase):
+    def setUp(self):
+        self.host = make_student("host", class_year=2027)
+        self.junior = make_student("junior", class_year=2028)
+        self.sophomore = make_student("sophomore", class_year=2029)
+        self.event = Event.objects.create(
+            host=self.host, title="Formal pregame", description="x", location="Gabelli",
+            start_time=timezone.now() + timedelta(days=3), visibility="class_years",
+            allowed_class_years="2027,2028",
+        )
+
+    def test_only_allowed_years_see_the_event_in_the_feed(self):
+        self.assertTrue(Event.objects.visible_to(self.junior).filter(pk=self.event.pk).exists())
+        self.assertFalse(Event.objects.visible_to(self.sophomore).filter(pk=self.event.pk).exists())
+
+    def test_other_years_cannot_open_or_rsvp(self):
+        self.client.force_login(self.sophomore)
+
+        detail = self.client.get(reverse("event_detail", args=[self.event.pk]))
+        rsvp = self.client.post(reverse("event_rsvp", args=[self.event.pk]))
+
+        self.assertEqual(detail.status_code, 404)
+        self.assertEqual(rsvp.status_code, 403)
+        self.assertFalse(self.event.rsvps.exists())
+
+    def test_host_always_sees_their_event(self):
+        self.event.allowed_class_years = "2030"
+        self.event.save()
+
+        self.assertTrue(self.event.can_view(self.host))
+
+    def test_create_event_for_certain_class_years(self):
+        self.client.force_login(self.host)
+        start = (timezone.localtime() + timedelta(days=3)).replace(hour=15, minute=0).strftime("%Y-%m-%dT%H:%M")
+
+        self.client.post(reverse("event_create"), {
+            "title": "Senior week planning", "category": "other", "start_time": start,
+            "location": "Gasson", "description": "x", "visibility": "class_years",
+            "allowed_class_years": ["2027", "2028"],
+        })
+
+        event = Event.objects.get(title="Senior week planning")
+        self.assertEqual(event.allowed_class_years, "2027,2028")
+        self.assertEqual(event.audience_label, "Class of 2027, 2028")
+
+    def test_class_years_option_needs_at_least_one_year(self):
+        self.client.force_login(self.host)
+        start = (timezone.localtime() + timedelta(days=3)).replace(hour=15, minute=0).strftime("%Y-%m-%dT%H:%M")
+
+        self.client.post(reverse("event_create"), {
+            "title": "No years", "category": "other", "start_time": start,
+            "location": "Gasson", "description": "x", "visibility": "class_years",
+        })
+
+        self.assertFalse(Event.objects.filter(title="No years").exists())
+
+    def test_waitlist_promotion_skips_students_who_lost_access(self):
+        event = Event.objects.create(host=self.host, title="Tailgate", description="x", location="Lot A",
+                                     start_time=timezone.now() + timedelta(days=2), capacity=1)
+        senior = make_student("senior", class_year=2027)
+        event.add_rsvp(self.junior)
+        event.add_rsvp(self.sophomore)
+        event.add_rsvp(senior)
+
+        event.visibility = "class_years"
+        event.allowed_class_years = "2027,2028"
+        event.save()
+        event.cancel_rsvp(self.junior)
+
+        self.assertEqual(event.rsvps.get(user=senior).status, RSVP.GOING)
+        self.assertEqual(event.rsvps.get(user=self.sophomore).status, RSVP.WAITLIST)
