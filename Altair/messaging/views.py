@@ -9,6 +9,7 @@ from django.utils.timezone import localtime
 
 from .forms import ConnectionRequestForm, MessageForm
 from .models import Connection, Conversation, Message
+from .templatetags.messaging_extras import day_label
 
 User = get_user_model()
 
@@ -17,12 +18,15 @@ User = get_user_model()
 def inbox(request):
     search_query = request.GET.get("q", "").strip()
 
-    incoming_requests = Connection.objects.filter(
-        receiver=request.user, status="PENDING"
+    incoming_requests = list(
+        Connection.objects.filter(receiver=request.user, status="PENDING")
+        .select_related("requester__profile")
     )
-    sent_requests = Connection.objects.filter(
-        requester=request.user, status="PENDING"
+    sent_requests = list(
+        Connection.objects.filter(requester=request.user, status="PENDING")
+        .select_related("receiver__profile")
     )
+
     # Student Discovery / Search Directory right from Messages inbox
     other_users = list(User.objects.exclude(id=request.user.id).select_related("profile"))
     if search_query:
@@ -36,35 +40,42 @@ def inbox(request):
             or (u.profile and search_lower in u.profile.major_1.lower())
         ]
 
-    # Map connection statuses directly onto user objects
-    connections = Connection.objects.filter(
-        Q(requester=request.user) | Q(receiver=request.user)
-    )
+    # Direction matters for pending requests, so the directory can say "Requested" vs "Respond"
     connection_status_map = {}
-    for conn in connections:
-        other_id = conn.receiver_id if conn.requester_id == request.user.id else conn.requester_id
-        connection_status_map[other_id] = conn.status
-
-    for u in other_users:
-        u.connection_status = connection_status_map.get(u.id)
+    for conn in Connection.objects.filter(Q(requester=request.user) | Q(receiver=request.user)):
+        if conn.requester_id == request.user.id:
+            other_id = conn.receiver_id
+            status = "SENT" if conn.status == "PENDING" else conn.status
+        else:
+            other_id = conn.requester_id
+            status = "RECEIVED" if conn.status == "PENDING" else conn.status
+        connection_status_map[other_id] = status
 
     # Only list threads with current connections; removed connections drop out of the inbox
     conversations = []
+    conversation_by_user = {}
     for conv in request.user.conversations.prefetch_related("messages", "participants").order_by("-updated_at"):
         # Templates can't pass request.user to get_other_participant(), so resolve it here
         conv.other_user = conv.get_other_participant(request.user)
         if connection_status_map.get(conv.other_user.id) != "ACCEPTED":
             continue
+        thread = list(conv.messages.all())
+        conv.last_message = thread[-1] if thread else None
         conv.unread_count = sum(
-            1 for m in conv.messages.all()
-            if not m.is_read and m.sender_id != request.user.id
+            1 for m in thread if not m.is_read and m.sender_id != request.user.id
         )
         conversations.append(conv)
+        conversation_by_user[conv.other_user.id] = conv.id
+
+    for u in other_users:
+        u.connection_status = connection_status_map.get(u.id)
+        u.conversation_id = conversation_by_user.get(u.id)
 
     context = {
         "incoming_requests": incoming_requests,
         "sent_requests": sent_requests,
         "conversations": conversations,
+        "total_unread": sum(conv.unread_count for conv in conversations),
         "other_users": other_users,
         "search_query": search_query,
     }
@@ -138,6 +149,18 @@ def respond_connection_request(request, connection_id):
 
 
 @login_required
+def cancel_connection_request(request, connection_id):
+    connection = get_object_or_404(
+        Connection, id=connection_id, requester=request.user, status="PENDING"
+    )
+    if request.method == "POST":
+        receiver = connection.receiver
+        connection.delete()
+        messages.info(request, f"Withdrew your request to {receiver.get_full_name() or receiver.username}.")
+    return redirect("inbox")
+
+
+@login_required
 def remove_connection(request, user_id):
     other_user = get_object_or_404(User, id=user_id)
     connection = get_object_or_404(
@@ -154,7 +177,11 @@ def remove_connection(request, user_id):
         messages.success(request, f"Removed {other_name} from your connections.")
         return redirect("inbox")
 
-    return render(request, "messaging/remove_connection.html", {"other_user": other_user})
+    return render(
+        request,
+        "messaging/remove_connection.html",
+        {"other_user": other_user, "connection": connection},
+    )
 
 
 @login_required
@@ -185,10 +212,25 @@ def conversation_detail(request, conversation_id):
     else:
         form = MessageForm()
 
+    form.fields["content"].widget.attrs.update({
+        "placeholder": f"Message {other_user.first_name or other_user.username}…",
+        "autofocus": True,
+    })
+
+    chat_messages = list(conversation.messages.all())
+    my_messages = [m for m in chat_messages if m.sender_id == request.user.id]
+    connection = Connection.objects.filter(
+        Q(requester=request.user, receiver=other_user) | Q(requester=other_user, receiver=request.user),
+        status="ACCEPTED",
+    ).first()
+
     context = {
         "conversation": conversation,
         "other_user": other_user,
-        "chat_messages": conversation.messages.all(),
+        "chat_messages": chat_messages,
+        # Only the newest sent message carries a Sent/Read receipt
+        "last_sent_id": my_messages[-1].id if my_messages else None,
+        "connected_since": connection.updated_at,
         "form": form,
     }
     return render(request, "messaging/conversation_detail.html", context)
@@ -224,6 +266,8 @@ def conversation_poll(request, conversation_id):
                 "sent": m.sender_id == request.user.id,
                 "is_read": m.is_read,
                 "time": date_format(localtime(m.timestamp), "g:i a"),
+                "day": date_format(localtime(m.timestamp), "Y-m-d"),
+                "day_label": day_label(m.timestamp),
             }
             for m in new_messages
         ],

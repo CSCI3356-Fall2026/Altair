@@ -220,3 +220,48 @@ class MessagingModelTestCase(TestCase):
         response = self.client.post(reverse("remove_connection", kwargs={"user_id": self.user_a.id}))
         self.assertEqual(response.status_code, 404)
         self.assertTrue(Connection.are_connected(self.user_a, self.user_b))
+
+    def test_directory_distinguishes_sent_and_received_requests(self):
+        Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="PENDING")
+        Connection.objects.create(requester=self.user_c, receiver=self.user_a, status="PENDING")
+
+        self.client.login(username="student_a", password="password123")
+        users = {u.username: u for u in self.client.get(reverse("inbox")).context["other_users"]}
+        self.assertEqual(users["student_b"].connection_status, "SENT")
+        self.assertEqual(users["student_c"].connection_status, "RECEIVED")
+
+    def test_withdraw_sent_request(self):
+        conn = Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="PENDING")
+        cancel_url = reverse("cancel_connection_request", kwargs={"connection_id": conn.id})
+
+        # Only the sender can withdraw
+        self.client.login(username="student_b", password="password123")
+        self.assertEqual(self.client.post(cancel_url).status_code, 404)
+
+        self.client.login(username="student_a", password="password123")
+        self.assertRedirects(self.client.post(cancel_url), reverse("inbox"))
+        self.assertFalse(Connection.objects.filter(id=conn.id).exists())
+
+    def test_sidebar_badge_counts_requests_and_unread_messages(self):
+        Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="ACCEPTED")
+        Connection.objects.create(requester=self.user_c, receiver=self.user_b, status="PENDING")
+        conv = Conversation.get_or_create_for_users(self.user_a, self.user_b)
+        Message.objects.create(conversation=conv, sender=self.user_a, content="One")
+        Message.objects.create(conversation=conv, sender=self.user_a, content="Two")
+
+        self.client.login(username="student_b", password="password123")
+        self.assertEqual(self.client.get(reverse("inbox")).context["messaging_badge"], 3)
+
+        # Messages from a removed connection stop counting
+        Connection.objects.filter(requester=self.user_a).delete()
+        self.assertEqual(self.client.get(reverse("inbox")).context["messaging_badge"], 1)
+
+    def test_only_newest_sent_message_shows_receipt(self):
+        Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="ACCEPTED")
+        conv = Conversation.get_or_create_for_users(self.user_a, self.user_b)
+        Message.objects.create(conversation=conv, sender=self.user_a, content="First")
+        Message.objects.create(conversation=conv, sender=self.user_a, content="Second")
+
+        self.client.login(username="student_a", password="password123")
+        response = self.client.get(reverse("conversation_detail", kwargs={"conversation_id": conv.id}))
+        self.assertContains(response, 'class="read-receipt"', count=1)

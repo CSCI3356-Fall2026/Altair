@@ -1,30 +1,51 @@
 {% extends "messaging/base.html" %}
+{% load messaging_extras %}
 
 {% block title %}Connect with {{ receiver.get_full_name|default:receiver.username }}{% endblock %}
 
 {% block content %}
-<div class="msg-card">
-    <h2 style="margin-top:0; color:#8a100b;">Connect with {{ receiver.get_full_name|default:receiver.username }}</h2>
-    <p style="color:#6c757d;">You can add an optional note (up to 300 characters) to introduce yourself or explain why you're connecting.</p>
-    
-    <form method="post" style="margin-top:1.5rem;">
-        {% csrf_token %}
-        <div style="margin-bottom: 1.5rem;">
-            <label for="{{ form.request_note.id_for_label }}" style="display:block; margin-bottom:0.5rem; font-weight:600;">{{ form.request_note.label }}</label>
-            {{ form.request_note }}
-            <div class="char-counter"><span id="note-count">{{ form.request_note.value|default:""|length }}</span>/300</div>
-            {% if form.request_note.errors %}
-                <div style="color:red; font-size:0.85rem; margin-top:0.25rem;">{{ form.request_note.errors }}</div>
-            {% endif %}
+<a href="{% url 'inbox' %}" class="back-link">&larr; All messages</a>
+
+<div class="msg-card form-card">
+    <div class="person">
+        <span class="avatar avatar-lg" aria-hidden="true">{{ receiver|initials }}</span>
+        <div>
+            <h1 class="chat-title"><a href="{% url 'student_profile' receiver.id %}">{{ receiver.get_full_name|default:receiver.username }}</a></h1>
+            <div class="person-meta">Class of {{ receiver.profile.class_year|default:"N/A" }} &middot; {{ receiver.profile.major_1|default:"BC Student" }}</div>
         </div>
-        <button type="submit" class="btn-accept" style="font-size:1rem; padding:0.75rem 1.75rem;">Send Connection Request</button>
-        <a href="{% url 'inbox' %}" class="btn-decline" style="font-size:1rem; padding:0.75rem 1.75rem;">Cancel</a>
+    </div>
+
+    <h2 class="form-title">Send a connection request</h2>
+    <p class="muted">Add a short note so {{ receiver.first_name|default:receiver.username }} knows who you are. The note is optional.</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <label for="{{ form.request_note.id_for_label }}" class="field-label">Note <span class="optional">(optional)</span></label>
+        {{ form.request_note }}
+        <div class="field-help">
+            <span>Tip: mention a class, club, or why you'd like to connect.</span>
+            <span class="char-counter" id="note-counter"><span id="note-count">{{ form.request_note.value|default:""|length }}</span>/300</span>
+        </div>
+        {% if form.request_note.errors %}
+            <div class="field-error">{{ form.request_note.errors }}</div>
+        {% endif %}
+
+        <div class="form-actions">
+            <button type="submit" class="btn-primary">Send Request</button>
+            <a href="{% url 'inbox' %}" class="btn-outline">Cancel</a>
+        </div>
     </form>
+
+    <p class="privacy-note">{{ receiver.first_name|default:receiver.username }} can message you only after accepting your request.</p>
 </div>
 
 <script>
     const noteField = document.getElementById("{{ form.request_note.id_for_label }}");
     const noteCount = document.getElementById("note-count");
-    noteField.addEventListener("input", () => { noteCount.textContent = noteField.value.length; });
+    const noteCounter = document.getElementById("note-counter");
+    noteField.addEventListener("input", () => {
+        noteCount.textContent = noteField.value.length;
+        noteCounter.classList.toggle("is-near-limit", noteField.value.length >= 270);
+    });
 </script>
 {% endblock %}

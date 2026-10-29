@@ -1,19 +1,30 @@
 {% extends "messaging/base.html" %}
+{% load messaging_extras %}
 
 {% block title %}Remove {{ other_user.get_full_name|default:other_user.username }}{% endblock %}
 
 {% block content %}
-<div class="msg-card">
-    <h2 style="margin-top:0; color:#8a100b;">Remove {{ other_user.get_full_name|default:other_user.username }}?</h2>
-    <p style="color:#6c757d;">
-        You will no longer be connected, and direct messaging between you will be locked.
-        Either of you can send a new connection request later.
-    </p>
+<a href="{% url 'inbox' %}" class="back-link">&larr; All messages</a>
 
-    <form method="post" style="margin-top:1.5rem;">
+<div class="msg-card form-card">
+    <div class="person">
+        <span class="avatar avatar-lg" aria-hidden="true">{{ other_user|initials }}</span>
+        <div>
+            <h1 class="chat-title">Remove {{ other_user.get_full_name|default:other_user.username }}?</h1>
+            <div class="person-meta">Connected since {{ connection.updated_at|date:"M j, Y" }}</div>
+        </div>
+    </div>
+
+    <ul class="consequences">
+        <li>You'll both lose access to your chat. Your message history is kept but hidden.</li>
+        <li>{{ other_user.first_name|default:other_user.username }} won't be notified.</li>
+        <li>Either of you can send a new connection request later, and your history comes back if you reconnect.</li>
+    </ul>
+
+    <form method="post" class="form-actions">
         {% csrf_token %}
-        <button type="submit" class="btn-accept" style="font-size:1rem; padding:0.75rem 1.75rem;">Remove Connection</button>
-        <a href="{% url 'inbox' %}" class="btn-decline" style="font-size:1rem; padding:0.75rem 1.75rem;">Cancel</a>
+        <a href="{% url 'inbox' %}" class="btn-outline">Keep Connection</a>
+        <button type="submit" class="btn-danger">Remove Connection</button>
     </form>
 </div>
 {% endblock %}

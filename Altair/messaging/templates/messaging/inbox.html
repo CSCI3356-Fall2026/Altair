@@ -1,112 +1,152 @@
 {% extends "messaging/base.html" %}
+{% load messaging_extras %}
 
 {% block title %}Inbox{% endblock %}
 
+{% block content_class %}page{% endblock %}
+
 {% block content %}
-<div style="display: flex; justify-content: space-between; align-items: flex-center; margin-bottom: 1.5rem;">
+<header class="page-header">
     <div>
-        <h1 style="margin: 0;">Messages & Connections</h1>
-        <p style="color: #6c757d; margin-top: 0.25rem;">Connect with verified BC students and start private direct messages.</p>
+        <span class="eyebrow">Altair / Messages</span>
+        <h1>Messages &amp; Connections</h1>
+        <p class="muted">Chat with your connections and find BC students to connect with.</p>
     </div>
-</div>
+</header>
 
-{% if incoming_requests %}
-    <div class="msg-card" style="border: 2px solid #8a100b; background: #fff8f8;">
-        <h3 style="color: #8a100b; margin-top: 0; display:flex; align-items:center; gap:0.5rem;">
-            Pending Connection Requests <span class="note-badge">{{ incoming_requests.count }}</span>
-        </h3>
-        {% for req in incoming_requests %}
-            <div style="padding: 1rem 0; border-bottom: 1px solid #fee2e2;">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                    <div>
-                        <strong>{{ req.requester.get_full_name|default:req.requester.username }}</strong>
-                        <div style="color: #6c757d; font-size: 0.85rem;">
-                            Class of {{ req.requester.profile.class_year|default:"N/A" }} &bull; {{ req.requester.profile.major_1|default:"BC Student" }}
-                        </div>
-                    </div>
-                    <form method="post" action="{% url 'respond_connection_request' req.id %}">
-                        {% csrf_token %}
-                        <button type="submit" name="action" value="accept" class="btn-accept">Accept Request</button>
-                        <button type="submit" name="action" value="decline" class="btn-decline">Decline</button>
-                    </form>
-                </div>
-                {% if req.request_note %}
-                    <div class="request-note-box">
-                        "{{ req.request_note }}"
-                    </div>
-                {% endif %}
+<div class="msg-layout{% if not incoming_requests and not sent_requests %} msg-layout--single{% endif %}">
+    <div class="msg-main">
+        <!-- Active Conversations: the most frequent task, so it comes first -->
+        <section class="msg-card" aria-labelledby="conversations-heading">
+            <div class="msg-section-head">
+                <h2 id="conversations-heading">Active Conversations</h2>
+                {% if total_unread %}<span class="count-pill">{{ total_unread }} unread</span>{% endif %}
             </div>
-        {% endfor %}
-    </div>
-{% endif %}
 
-<!-- Student Directory & Connection Initiation Section -->
-<div class="msg-card">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
-        <h3 style="margin: 0; color:#212529;">Find & Connect with BC Students</h3>
-        <form method="get" style="display:flex; gap:0.5rem; width:100%; max-width:340px;">
-            <input type="text" name="q" value="{{ search_query }}" placeholder="Search by name or major..." style="flex:1; padding:0.4rem 0.75rem; border:1px solid #ced4da; border-radius:6px; font-size:0.9rem;">
-            <button type="submit" class="btn-accept" style="padding:0.4rem 1rem; font-size:0.9rem;">Search</button>
-        </form>
-    </div>
+            {% for conv in conversations %}
+                <a class="conv-row{% if conv.unread_count %} is-unread{% endif %}" href="{% url 'conversation_detail' conv.id %}">
+                    <span class="avatar" aria-hidden="true">{{ conv.other_user|initials }}</span>
+                    <span class="conv-body">
+                        <span class="conv-top">
+                            <span class="conv-name">{{ conv.other_user.get_full_name|default:conv.other_user.username }}</span>
+                            {% if conv.last_message %}
+                                <time class="conv-time" datetime="{{ conv.last_message.timestamp|date:'c' }}" title="{{ conv.last_message.timestamp|date:'M j, g:i a' }}">{{ conv.last_message.timestamp|short_time }}</time>
+                            {% endif %}
+                        </span>
+                        <span class="conv-bottom">
+                            <span class="conv-preview">
+                                {% if conv.last_message %}
+                                    {% if conv.last_message.sender_id == user.id %}You: {% endif %}{{ conv.last_message.content|truncatechars:80 }}
+                                {% else %}
+                                    You're connected. Say hello!
+                                {% endif %}
+                            </span>
+                            {% if conv.unread_count %}<span class="unread-badge">{{ conv.unread_count }} new</span>{% endif %}
+                        </span>
+                    </span>
+                </a>
+            {% empty %}
+                <div class="empty-state">
+                    <p class="empty-title">No conversations yet</p>
+                    <p>Send a request from <a href="#find-students">Find &amp; Connect</a>. Once a student accepts, your chat shows up here.</p>
+                </div>
+            {% endfor %}
+        </section>
 
-    {% if other_users %}
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem;">
+        <!-- Student Directory & Connection Initiation Section -->
+        <section class="msg-card" id="find-students" aria-labelledby="find-heading">
+            <div class="msg-section-head">
+                <h2 id="find-heading">Find &amp; Connect with BC Students</h2>
+            </div>
+            <form method="get" class="search-form" role="search">
+                <input type="search" name="q" value="{{ search_query }}" placeholder="Search by name or major" aria-label="Search students by name or major">
+                <button type="submit" class="btn-primary">Search</button>
+            </form>
+            {% if search_query %}
+                <p class="search-summary">
+                    {{ other_users|length }} result{{ other_users|length|pluralize }} for &ldquo;{{ search_query }}&rdquo;
+                    &middot; <a href="{% url 'inbox' %}" class="clear-link">Clear</a>
+                </p>
+            {% endif %}
+
             {% for u in other_users %}
-                <div style="border:1px solid #e9ecef; border-radius:8px; padding:1rem; background:#fafafa; display:flex; flex-direction:column; justify-content:space-between;">
-                    <div>
-                        <strong style="font-size:1rem; color:#212529;">{{ u.get_full_name|default:u.username }}</strong>
-                        <div style="color:#6c757d; font-size:0.8rem; margin-top:0.2rem;">
-                            Class of {{ u.profile.class_year|default:"N/A" }} &bull; {{ u.profile.major_1|default:"BC Student" }}
-                        </div>
+                <div class="person-row">
+                    <span class="avatar avatar-sm" aria-hidden="true">{{ u|initials }}</span>
+                    <div class="person-info">
+                        <a class="person-name" href="{% url 'student_profile' u.id %}">{{ u.get_full_name|default:u.username }}</a>
+                        <span class="person-meta">Class of {{ u.profile.class_year|default:"N/A" }} &middot; {{ u.profile.major_1|default:"BC Student" }}</span>
                     </div>
-
-                    <div style="margin-top:1rem;">
+                    <div class="person-action">
                         {% if u.connection_status == "ACCEPTED" %}
-                            <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <span style="font-size:0.85rem; font-weight:600; color:#198754;">Connected &check;</span>
-                                <a href="{% url 'remove_connection' u.id %}" class="btn-decline" style="font-size:0.8rem; padding:0.3rem 0.75rem;">Remove</a>
-                            </div>
-                        {% elif u.connection_status == "PENDING" %}
-                            <span style="display:inline-block; font-size:0.85rem; color:#6c757d; font-style:italic;">Request Pending</span>
+                            {% if u.conversation_id %}
+                                <a href="{% url 'conversation_detail' u.conversation_id %}" class="btn-outline btn-sm">Message</a>
+                            {% else %}
+                                <span class="status-text status-connected">Connected &check;</span>
+                            {% endif %}
+                        {% elif u.connection_status == "SENT" %}
+                            <span class="status-text">Requested</span>
+                        {% elif u.connection_status == "RECEIVED" %}
+                            <a href="#requests" class="btn-primary btn-sm">Respond</a>
                         {% else %}
-                            <a href="{% url 'send_connection_request' u.id %}" class="btn-accept" style="display:block; text-align:center; font-size:0.85rem; padding:0.4rem 0.75rem;">+ Connect with Note</a>
+                            <a href="{% url 'send_connection_request' u.id %}" class="btn-primary btn-sm">+ Connect</a>
                         {% endif %}
                     </div>
                 </div>
+            {% empty %}
+                <p class="empty-inline">No students match your search.</p>
             {% endfor %}
-        </div>
-    {% else %}
-        <p style="color:#6c757d; margin:0;">No students found matching your search.</p>
-    {% endif %}
-</div>
+        </section>
+    </div>
 
-<!-- Active Conversations Section -->
-<div class="msg-card">
-    <h3 style="margin-top: 0;">Active Conversations</h3>
-    {% if conversations %}
-        {% for conv in conversations %}
-            <a href="{% url 'conversation_detail' conv.id %}" style="text-decoration: none; color: inherit; display: block; padding: 0.85rem 0; border-bottom: 1px solid #eee;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <strong>{{ conv.other_user.get_full_name|default:conv.other_user.username }}</strong>
-                        {% if conv.unread_count %}<span class="unread-badge">{{ conv.unread_count }} new</span>{% endif %}
-                        <div style="color: #6c757d; font-size: 0.85rem; margin-top: 0.2rem;">
-                            {% with last_msg=conv.messages.last %}
-                                {% if last_msg %}
-                                    {{ last_msg.content|truncatechars:60 }}
-                                {% else %}
-                                    <em>Connected — Start chatting!</em>
-                                {% endif %}
-                            {% endwith %}
+    {% if incoming_requests or sent_requests %}
+    <div class="msg-side">
+        <section class="msg-card msg-sticky" id="requests" aria-labelledby="requests-heading">
+            <div class="msg-section-head">
+                <h2 id="requests-heading">Connection Requests</h2>
+                {% if incoming_requests %}<span class="count-pill">{{ incoming_requests|length }} new</span>{% endif %}
+            </div>
+
+            {% for req in incoming_requests %}
+                <article class="request">
+                    <div class="person">
+                        <span class="avatar" aria-hidden="true">{{ req.requester|initials }}</span>
+                        <div>
+                            <a class="person-name" href="{% url 'student_profile' req.requester.id %}">{{ req.requester.get_full_name|default:req.requester.username }}</a>
+                            <div class="person-meta">
+                                Class of {{ req.requester.profile.class_year|default:"N/A" }} &middot; {{ req.requester.profile.major_1|default:"BC Student" }}
+                            </div>
                         </div>
+                        <span class="request-age">{{ req.created_at|short_time }}</span>
                     </div>
-                    <span style="font-size: 0.8rem; color: #6c757d;">{{ conv.updated_at|date:"M d, g:i a" }}</span>
-                </div>
-            </a>
-        {% endfor %}
-    {% else %}
-        <p style="color: #6c757d; margin: 0.5rem 0 0 0;">No active chat threads yet. Use the BC Student cards above to send connection requests and start chatting!</p>
+                    {% if req.request_note %}
+                        <blockquote class="request-note">{{ req.request_note }}</blockquote>
+                    {% endif %}
+                    <form method="post" action="{% url 'respond_connection_request' req.id %}" class="request-actions">
+                        {% csrf_token %}
+                        <button type="submit" name="action" value="accept" class="btn-primary">Accept</button>
+                        <button type="submit" name="action" value="decline" class="btn-outline">Decline</button>
+                    </form>
+                </article>
+            {% endfor %}
+
+            {% if sent_requests %}
+                <h3 class="msg-subhead">Sent &middot; waiting for a reply</h3>
+                {% for req in sent_requests %}
+                    <div class="person-row">
+                        <span class="avatar avatar-sm" aria-hidden="true">{{ req.receiver|initials }}</span>
+                        <div class="person-info">
+                            <span class="person-name">{{ req.receiver.get_full_name|default:req.receiver.username }}</span>
+                            <span class="person-meta">Sent {{ req.created_at|timesince }} ago</span>
+                        </div>
+                        <form method="post" action="{% url 'cancel_connection_request' req.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="link-button">Withdraw</button>
+                        </form>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </section>
+    </div>
     {% endif %}
 </div>
 {% endblock %}

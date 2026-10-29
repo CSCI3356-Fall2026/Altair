@@ -7,8 +7,8 @@ class ConnectionRequestForm(forms.ModelForm):
         widget=forms.Textarea(
             attrs={
                 "class": "form-control",
-                "rows": 3,
-                "placeholder": "Add an optional note to your connection request (max 300 characters)...",
+                "rows": 4,
+                "placeholder": "e.g. Hi! We're both in CSCI3356. Want to connect and study together?",
                 "maxlength": 300,
             }
         ),
