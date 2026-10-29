@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -13,6 +15,8 @@ from users.models import InterestTag, Profile
 from .forms import EventForm
 from .models import Event
 
+HAPPENING_NOW_HOURS = 2
+
 
 def profile_is_complete(user):
     profile, _ = Profile.objects.get_or_create(user=user)
@@ -23,11 +27,20 @@ def profile_is_complete(user):
 def event_list(request):
     if not profile_is_complete(request.user):
         return redirect("profile_edit")
-    events = Event.objects.visible_to(request.user).filter(start_time__gte=timezone.now())
+    now = timezone.now()
+    visible = Event.objects.visible_to(request.user)
+    events = visible.filter(start_time__gte=now)
     search = request.GET.get("q", "").strip()
     category = request.GET.get("category", "")
     tag = request.GET.get("tag", "")
     day = request.GET.get("date", "")
+
+    # Spontaneous plans: started in the last two hours or starting in the next two
+    happening_now = []
+    if not (search or category or tag or day):
+        window = timedelta(hours=HAPPENING_NOW_HOURS)
+        happening_now = visible.filter(start_time__gte=now - window, start_time__lte=now + window)
+        events = events.filter(start_time__gt=now + window)
     if search:
         events = events.filter(Q(title__icontains=search) | Q(description__icontains=search) | Q(location__icontains=search))
     if category:
@@ -43,7 +56,8 @@ def event_list(request):
         else:
             events = events.filter(start_time__date=parsed_day)
     return render(request, "events/event_list.html", {
-        "events": events.select_related("club"), "categories": Event.CATEGORY_CHOICES,
+        "events": events.select_related("club"), "happening_now": happening_now, "now": now,
+        "categories": Event.CATEGORY_CHOICES,
         "tags": InterestTag.objects.all(), "search": search, "selected_category": category,
         "selected_tag": tag, "selected_date": day,
     })

@@ -206,6 +206,76 @@ h3 {
 }
 
 
+/* Happening Now */
+
+.happening-now {
+    margin-bottom: 28px;
+}
+
+.happening-now h2,
+.list-heading {
+    font-size: 22px;
+}
+
+.list-heading {
+    margin-bottom: 14px;
+}
+
+.live-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.live-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: white;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--maroon);
+    border-radius: 12px;
+    padding: 14px 20px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.live-card:hover {
+    border-color: var(--maroon);
+}
+
+.live-info {
+    flex: 1;
+}
+
+.live-info h3 {
+    font-size: 17px;
+}
+
+.live-card .going-line {
+    margin: 0;
+}
+
+.badge-live,
+.badge-soon {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 20px;
+}
+
+.badge-live {
+    background: var(--maroon);
+    color: white;
+}
+
+.badge-soon {
+    background: #f6efdc;
+    color: var(--gold);
+}
+
 .going-line {
     margin: 12px 0 0;
     font-size: 14px;
