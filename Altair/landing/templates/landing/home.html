@@ -70,9 +70,10 @@
             overflow: visible;
         }
 
-        .sky .field circle { fill: rgba(255, 255, 255, 0.35); }
-        .sky .lines { stroke: rgba(255, 255, 255, 0.22); stroke-width: 1; fill: none; }
-        .sky .stars circle { fill: rgba(255, 255, 255, 0.8); }
+        .sky .field circle { fill: rgba(255, 255, 255, 0.7); }
+        .sky .lines { stroke: rgba(255, 255, 255, 0.3); stroke-width: 1; fill: none; }
+        .sky .stars circle { fill: #fff; }
+        .sky .field, .sky .stars { filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.8)); }
         .sky .altair { fill: #fff; }
         .sky .altair-halo { fill: #f0d68a; opacity: 0.35; }
         .sky .eagle { opacity: 0.4; }
@@ -224,7 +225,7 @@
 
         @keyframes twinkle {
             0%, 100% { opacity: 1; }
-            50% { opacity: 0.35; }
+            50% { opacity: 0.55; }
         }
 
         @keyframes pulse {
@@ -293,7 +294,6 @@
             </g>
             <circle class="altair-halo" cx="180" cy="143" r="11"/>
             <circle class="altair" cx="180" cy="143" r="4"/>
-            <text class="label" x="196" y="160">ALTAIR</text>
         </svg>
 
         <div class="brand-text">
