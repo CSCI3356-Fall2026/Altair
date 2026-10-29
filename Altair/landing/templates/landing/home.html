@@ -103,6 +103,33 @@
             font-size: 0.95rem;
         }
 
+        .brand-text .tagline {
+            margin-top: 6px;
+            max-width: 30ch;
+            color: white;
+            font-size: 1.1rem;
+        }
+
+        .features {
+            display: grid;
+            gap: 12px;
+            margin: 24px 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .features li {
+            padding-left: 14px;
+            border-left: 2px solid var(--gold);
+        }
+
+        .features strong { display: block; }
+
+        .features span {
+            color: rgba(255, 255, 255, 0.78);
+            font-size: 0.9rem;
+        }
+
 
         .signin {
             position: relative;
@@ -110,6 +137,14 @@
             display: grid;
             place-items: center;
             padding: 32px 16px;
+        }
+
+        .signin::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: url("{% static 'landing/gasson.jpg' %}") center top / cover no-repeat;
+            opacity: 0.16;
         }
 
 
@@ -137,6 +172,12 @@
             border-radius: 8px;
             background: var(--tag-bg);
             font-size: 0.9rem;
+        }
+
+        .notice-error {
+            background: #fbeaee;
+            border-left: 3px solid var(--maroon);
+            color: var(--maroon-dark);
         }
 
         form { margin: 0; }
@@ -201,6 +242,8 @@
             .brand { min-height: 260px; padding: 24px 20px 28px; }
             .sky { width: 88%; top: 4%; right: -4%; }
             .signin { place-items: start center; padding-top: 28px; }
+            .features { gap: 6px; margin-top: 16px; }
+            .features span { display: none; }
         }
     </style>
 </head>
@@ -256,16 +299,20 @@
         <div class="brand-text">
             <h1>Altair</h1>
             <div class="rule"></div>
-            <p>Boston College</p>
+            <p>Boston College's first <strong>exclusive</strong> social platform.</p>
+            <ul class="features">
+            </ul>
         </div>
     </section>
 
     <main class="signin">
         <div class="card">
             <h2>Welcome</h2>
-            <p class="sub">Sign in to continue.</p>
+            <p class="sub">Sign in with your @bc.edu Google account.</p>
 
-            {% for message in messages %}<p class="notice">{{ message }}</p>{% endfor %}
+            {% for message in messages %}
+                <p class="notice{% if message.level_tag %} notice-{{ message.level_tag }}{% endif %}"{% if message.level_tag == "error" %} role="alert"{% endif %}>{{ message }}</p>
+            {% endfor %}
 
             <form method="post" action="{% provider_login_url 'google' %}">
                 {% csrf_token %}
