@@ -160,12 +160,10 @@ def event_edit(request, pk):
         form = EventForm(request.POST if request.method == "POST" else None, instance=event, user=request.user)
         if request.method == "POST" and form.is_valid():
             form.save()
-            # An event changing to members-only must not retain nonmember RSVPs.
-            if event.club_id and event.visibility == "members":
-                ineligible = list(event.rsvps.exclude(user__club_memberships__club_id=event.club_id).values_list("user", flat=True))
-                from users.models import User
-                for user in User.objects.filter(pk__in=ineligible):
-                    event.cancel_rsvp(user)
+            # If the audience got narrower, drop RSVPs from students who can no longer see it
+            for rsvp in list(event.rsvps.select_related("user")):
+                if not event.can_view(rsvp.user):
+                    event.cancel_rsvp(rsvp.user)
             messages.success(request, "Event updated.")
             return redirect("event_detail", pk=pk)
     return render(request, "events/event_form.html", {"form": form, "editing": True, "event": event})

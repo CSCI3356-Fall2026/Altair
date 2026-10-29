@@ -8,10 +8,22 @@ from clubs.models import Club
 class EventForm(forms.ModelForm):
     club = forms.ModelChoiceField(queryset=Club.objects.none(), required=False,
                                   empty_label="Personal event (no club)")
-    visibility = forms.ChoiceField(choices=Event.Visibility.choices, required=False, initial="public")
+    visibility = forms.ChoiceField(choices=Event.Visibility.choices, required=False, initial="public",
+                                   label="Who can see this")
+    allowed_class_years = forms.MultipleChoiceField(
+        required=False, widget=forms.CheckboxSelectMultiple, label="Class years",
+        help_text="Only used when \"Certain class years\" is selected.")
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        # From June on, the current senior class graduates next calendar year
+        today = timezone.localdate()
+        senior_year = today.year + 1 if today.month >= 6 else today.year
+        self.fields["allowed_class_years"].choices = [
+            (str(year), f"Class of {year}") for year in range(senior_year, senior_year + 4)
+        ]
+        if self.instance.pk:
+            self.initial["allowed_class_years"] = [str(y) for y in self.instance.class_year_list]
         if user:
             self.fields["club"].queryset = Club.objects.filter(
                 memberships__user=user, memberships__role__in=["admin", "mod"])
@@ -53,4 +65,17 @@ class EventForm(forms.ModelForm):
         club = self.instance.club if self.instance.pk else data.get("club")
         if data["visibility"] == "members" and not club:
             self.add_error("visibility", "Members-only visibility requires a club.")
+        if data.get("visibility") == "class_years" and not data.get("allowed_class_years"):
+            self.add_error("allowed_class_years", "Pick at least one class year.")
         return data
+
+    def save(self, commit=True):
+        event = super().save(commit=False)
+        if event.visibility == Event.Visibility.CLASS_YEARS:
+            event.allowed_class_years = ",".join(sorted(self.cleaned_data["allowed_class_years"]))
+        else:
+            event.allowed_class_years = ""
+        if commit:
+            event.save()
+            self.save_m2m()
+        return event
