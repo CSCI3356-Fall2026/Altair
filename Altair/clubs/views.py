@@ -86,8 +86,11 @@ def detail(request, slug):
     club = get_object_or_404(Club, slug=slug)
     member = services.membership(club, request.user)
     tab = request.GET.get("tab", "about")
-    if tab not in ("about", "announcements", "events", "members"):
+    if tab not in ("about", "announcements", "chat", "events", "members"):
         tab = "about"
+    if tab == "chat" and member:
+        from .chat_views import chat
+        return chat(request, slug=slug)
     leaders = club.memberships.filter(role__in=["admin", "mod"]).select_related("user__profile").order_by("role", "joined_at")
     visible_events = club.events.visible_to(request.user)
     upcoming = visible_events.filter(start_time__gte=timezone.now())

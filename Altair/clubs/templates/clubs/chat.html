@@ -1,34 +1,32 @@
-{% extends "clubs/base.html" %}
 {% load static %}
-{% block title %}{{ club.name }} · Chat{% endblock %}
-{% block extra_css %}
-{{ block.super }}
-<link rel="stylesheet" href="{% static 'clubs/chat.css' %}">
-{% endblock %}
-{% block content %}
-<a class="back-link" href="{{ club.get_absolute_url }}">← {{ club.name }}</a>
-<section class="panel club-chat" data-poll-url="{% url 'clubs:chat_poll' club.slug %}" data-read-url="{% url 'clubs:chat_read' club.slug %}" data-history="{{ history_page|yesno:'true,false' }}">
-    <header><h1>{{ club.name }} · Chat</h1><p class="muted">A shared room for club members.</p></header>
+<section class="panel club-chat" data-poll-url="{% url 'clubs:chat_poll' club.slug %}" data-read-url="{% url 'clubs:chat_read' club.slug %}" data-reactions-url="{% url 'clubs:chat_reactions' club.slug %}" data-history="{{ history_page|yesno:'true,false' }}">
+    <section class="club-chat-pins" aria-label="Pinned messages" {% if not pinned_messages %}hidden{% endif %}>
+        <h2>Pinned messages</h2>
+        <div class="club-chat-pins-list">
+        {% for message in display_pins %}
+            {% include "clubs/chat_bubble.html" %}
+        {% endfor %}
+        </div>
+    </section>
     <nav aria-label="Chat history">
-        {% if older_cursor %}<a href="?before={{ older_cursor }}">Older messages</a>{% endif %}
-        {% if history_page %}<a href="{% url 'clubs:chat' club.slug %}">Back to latest messages</a>{% endif %}
+        {% if older_cursor %}<a href="{{ club.get_absolute_url }}?tab=chat&amp;before={{ older_cursor }}">Older messages</a>{% endif %}
+        {% if history_page %}<a href="{{ club.get_absolute_url }}?tab=chat">Back to latest messages</a>{% endif %}
     </nav>
     <div class="club-chat-stream" role="log" aria-label="Club messages" aria-live="polite">
-        {% for message in chat_messages %}
-        <article class="club-chat-message {% if message.sender_id == user.pk %}own{% endif %}">
-            <strong>{% if message.sender %}{{ message.sender.get_full_name|default:message.sender.username }}{% else %}Former member{% endif %}</strong>
-            <p>{{ message.content }}</p><time>{{ message.created_at|date:"M d, Y · g:i A" }}</time>
-        </article>
+        {% for message in display_messages %}
+            {% include "clubs/chat_bubble.html" %}
         {% empty %}<p class="chat-empty muted">No messages yet. Say hello to your club!</p>{% endfor %}
     </div>
     <p class="chat-status" role="status" aria-live="polite"></p>
     {% if not history_page %}
-    <form method="post" class="club-chat-form">
+    <form method="post" action="{% url 'clubs:chat' club.slug %}" class="club-chat-form">
         {% csrf_token %}{{ form.content.errors }}{{ form.content }}
         <button class="button" type="submit">Send</button>
     </form>
     {% endif %}
 </section>
+<div id="chat-reaction-token" hidden>{% csrf_token %}</div>
+<script src="{% static 'clubs/chat_reactions.js' %}" defer></script>
+<template id="chat-pin-icon">{% include "clubs/chat_pin_icon.html" %}</template>
 {{ initial_messages|json_script:"club-chat-initial" }}
-{% if not history_page %}<script src="{% static 'clubs/chat.js' %}" defer></script>{% endif %}
-{% endblock %}
+<script src="{% static 'clubs/chat.js' %}" defer></script>

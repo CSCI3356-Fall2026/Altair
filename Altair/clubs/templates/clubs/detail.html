@@ -1,4 +1,9 @@
 {% extends "clubs/base.html" %}
+{% load static %}
+{% block extra_css %}
+{{ block.super }}
+{% if tab == "chat" %}<link rel="stylesheet" href="{% static 'clubs/chat.css' %}">{% endif %}
+{% endblock %}
 {% block title %}
     {{ club.name }}
 {% endblock %}
@@ -35,9 +40,6 @@
         </div>
         <div class="heading-actions">
             {% if membership %}
-                <a class="button secondary" href="{% url 'clubs:chat' club.slug %}">
-                    Club chat{% if chat_unread %} · {{ chat_unread }} unread{% endif %}
-                </a>
                 <details class="membership-menu">
                     <summary class="button secondary">
                         Joined ✓
@@ -78,20 +80,7 @@
             {% endif %}
         </div>
     </header>
-    <nav class="club-tabs" aria-label="Club sections">
-        <a href="?tab=about" {% if tab == 'about' %}aria-current="page"{% endif %}>
-            About
-        </a>
-        <a href="?tab=announcements" {% if tab == 'announcements' %}aria-current="page"{% endif %}>
-            Announcements
-        </a>
-        <a href="?tab=events" {% if tab == 'events' %}aria-current="page"{% endif %}>
-            Events
-        </a>
-        <a href="?tab=members" {% if tab == 'members' %}aria-current="page"{% endif %}>
-            Members
-        </a>
-    </nav>
+    {% include "clubs/navigation.html" %}
     {% if tab == 'about' %}
         <div class="about-layout">
             <section class="panel">
@@ -156,7 +145,7 @@
                 Become a member
             </h2>
             <p>
-                Join this club to see its announcements and member directory.
+                Join this club to see its announcements, chat, and member directory.
             </p>
             {% if pending %}
                 <p>
@@ -164,6 +153,8 @@
                 </p>
             {% endif %}
         </div>
+    {% elif tab == 'chat' %}
+        {% include "clubs/chat.html" %}
     {% elif tab == 'members' %}
         <section class="panel">
             <h2>

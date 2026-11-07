@@ -1,0 +1,13 @@
+<article data-id="{{ message.id }}" class="club-chat-message{% if message.sent %} own{% endif %}" tabindex="0" aria-label="Message from {{ message.sender }}. Select to react.">
+    <span class="chat-avatar" aria-hidden="true">{% if message.avatar_url %}<img src="{{ message.avatar_url }}" alt="">{% else %}{{ message.initials }}{% endif %}</span>
+    <div class="chat-bubble-body">
+        <div class="chat-message-meta"><strong>{{ message.sender }}</strong><time datetime="{{ message.datetime }}">{{ message.time }}</time></div>
+        <p>{{ message.content }}</p>
+        <div class="chat-reactions" data-url="{{ message.reaction_url }}">
+        {% for reaction in message.reactions %}
+            <button type="button" class="chat-reaction{% if reaction.count %} has-reactions{% endif %}" data-emoji="{{ reaction.emoji }}" aria-label="{{ reaction.label }}" aria-pressed="{{ reaction.mine|yesno:'true,false' }}">{{ reaction.emoji }}{% if reaction.count %} <span>{{ reaction.count }}</span>{% endif %}</button>
+        {% endfor %}
+        </div>
+    </div>
+    {% if can_pin %}{% include "clubs/chat_pin_form.html" %}{% endif %}
+</article>

@@ -122,8 +122,19 @@ class ClubMessage(models.Model):
     club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="chat_messages")
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
     content = models.TextField(max_length=2000)
+    is_pinned = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["pk"]
         indexes = [models.Index(fields=["club", "id"], name="club_chat_cursor_idx")]
+
+
+class ClubMessageReaction(models.Model):
+    EMOJIS = [("🔥", "Fire"), ("❤️", "Heart"), ("😂", "Laughing"), ("👍", "Thumbs up")]
+    message = models.ForeignKey(ClubMessage, on_delete=models.CASCADE, related_name="reactions")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    emoji = models.CharField(max_length=8, choices=EMOJIS)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["message", "user"], name="unique_club_message_reaction")]

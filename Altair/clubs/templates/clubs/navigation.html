@@ -1,0 +1,7 @@
+<nav class="club-tabs" aria-label="Club sections">
+    <a href="{{ club.get_absolute_url }}?tab=about" {% if tab == 'about' %}aria-current="page"{% endif %}>About</a>
+    <a href="{{ club.get_absolute_url }}?tab=announcements" {% if tab == 'announcements' %}aria-current="page"{% endif %}>Announcements</a>
+    <a href="{{ club.get_absolute_url }}?tab=chat" {% if tab == 'chat' %}aria-current="page"{% endif %}>Chat{% if chat_unread %} <span class="badge">{{ chat_unread }}</span>{% endif %}</a>
+    <a href="{{ club.get_absolute_url }}?tab=events" {% if tab == 'events' %}aria-current="page"{% endif %}>Events</a>
+    <a href="{{ club.get_absolute_url }}?tab=members" {% if tab == 'members' %}aria-current="page"{% endif %}>Members</a>
+</nav>
