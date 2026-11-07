@@ -1,10 +1,10 @@
 {% load static %}
-<section class="panel club-chat" data-poll-url="{% url 'clubs:chat_poll' club.slug %}" data-read-url="{% url 'clubs:chat_read' club.slug %}" data-reactions-url="{% url 'clubs:chat_reactions' club.slug %}" data-history="{{ history_page|yesno:'true,false' }}">
+<section class="panel club-chat" data-poll-url="{% url 'clubs:chat_poll' club.slug %}" data-read-url="{% url 'clubs:chat_read' club.slug %}" data-reactions-url="{% url 'clubs:chat_reactions' club.slug %}" data-chat-url="{{ club.get_absolute_url }}?tab=chat" data-target-message="{{ target_message_id|default:0 }}" data-history="{{ history_page|yesno:'true,false' }}">
     <section class="club-chat-pins" aria-label="Pinned messages" {% if not pinned_messages %}hidden{% endif %}>
         <h2>Pinned messages</h2>
-        <div class="club-chat-pins-list">
+        <div class="club-chat-pins-list" tabindex="0" aria-label="Pinned messages, scroll horizontally for more">
         {% for message in display_pins %}
-            {% include "clubs/chat_bubble.html" %}
+            {% include "clubs/chat_bubble.html" with pinned_preview=True %}
         {% endfor %}
         </div>
     </section>

@@ -17,6 +17,7 @@
                 button.dataset.emoji = reaction.emoji;
                 container.appendChild(button);
             }
+            if (container.closest('.club-chat-pins-list')) button.tabIndex = -1;
             button.classList.toggle('has-reactions', reaction.count > 0);
             button.setAttribute('aria-label', `${reaction.label}${reaction.count ? `, ${reaction.count} reactions` : ''}`);
             button.setAttribute('aria-pressed', String(reaction.mine));
@@ -29,7 +30,7 @@
     window.clubChatReactions = {render};
     room.addEventListener('click', async event => {
         const button = event.target.closest('.chat-reaction');
-        if (!button) return;
+        if (!button || button.closest('.club-chat-pins-list')) return;
         const container = button.closest('.chat-reactions');
         const id = button.closest('[data-id]').dataset.id;
         if (pending.has(id)) return;

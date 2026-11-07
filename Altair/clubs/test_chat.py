@@ -267,3 +267,43 @@ class ClubChatTests(TestCase):
         self.assertEqual(sum(m['continuation'] for m in page.context['display_messages']), 2)
         poll = self.client.get(self.url('chat_poll'), {'after': rows[-2].pk}).json()
         self.assertEqual(poll['messages'][0]['sender_id'], self.alice.pk)
+
+    def test_pins_order_by_sent_time_regardless_of_pin_time(self):
+        first, second = self.message(content='First'), self.message(content='Second')
+        self.client.force_login(self.alice)
+        for message in (second, first):
+            self.client.post(self.pin_url(message), {'action': 'pin'})
+        data = self.client.get(self.url('chat_poll')).json()
+        self.assertEqual([m['id'] for m in data['pinned_messages']], [second.pk, first.pk])
+        first.refresh_from_db()
+        original_time = first.pinned_at
+        self.client.post(self.pin_url(first), {'action': 'pin'})
+        first.refresh_from_db()
+        self.assertEqual(first.pinned_at, original_time)
+        self.client.post(self.pin_url(first), {'action': 'unpin'})
+        self.client.post(self.pin_url(first), {'action': 'pin'})
+        page = self.client.get(self.url('detail'), {'tab': 'chat'})
+        self.assertEqual([m['id'] for m in page.context['display_pins']], [second.pk, first.pk])
+        self.assertContains(page, 'chat-pin-indicator')
+
+    def test_jump_to_pinned_message_loads_original_history_and_checks_club(self):
+        target = self.message(content='Original pinned message')
+        ClubMessage.objects.bulk_create([ClubMessage(club=self.club, sender=self.alice, content='Later') for _ in range(60)])
+        response = self.client.get(self.url('detail'), {'tab': 'chat', 'message': target.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(target, response.context['chat_messages'])
+        self.assertEqual(response.context['target_message_id'], target.pk)
+        self.assertTrue(response.context['history_page'])
+        other = Club.objects.create(name='Private other club')
+        foreign = ClubMessage.objects.create(club=other, sender=self.alice, content='Hidden')
+        self.assertEqual(self.client.get(self.url('detail'), {'tab': 'chat', 'message': foreign.pk}).status_code, 404)
+
+    def test_pin_ajax_returns_json_without_page_redirect(self):
+        message = self.message()
+        self.client.force_login(self.alice)
+        for action, pinned in [('pin', True), ('unpin', False)]:
+            response = self.client.post(self.pin_url(message), {'action': action}, HTTP_ACCEPT='application/json')
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json(), {'id': message.pk, 'is_pinned': pinned})
+            message.refresh_from_db()
+            self.assertEqual(message.is_pinned, pinned)

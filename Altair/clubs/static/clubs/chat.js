@@ -2,22 +2,127 @@
     const room = document.querySelector('.club-chat');
     const stream = room.querySelector('.club-chat-stream');
     const form = room.querySelector('.club-chat-form');
+    let savingPin = false;
+    room.addEventListener('submit', async event => {
+        const pinForm = event.target.closest('.chat-pin-form');
+        if (!pinForm) return;
+        event.preventDefault();
+        if (savingPin) return;
+        savingPin = true;
+        const submitter = event.submitter || pinForm.querySelector('button');
+        const notice = room.querySelector('.chat-status');
+        const body = new FormData(pinForm);
+        body.set('action', submitter.value);
+        submitter.disabled = true;
+        try {
+            const response = await fetch(pinForm.getAttribute('action'), {
+                method: 'POST', body, headers: {Accept: 'application/json'},
+            });
+            if (response.redirected) throw new Error('Your session has expired. Please sign in again.');
+            if (!response.ok) {
+                const details = await response.json().catch(() => ({}));
+                throw new Error(details.error || `Could not update the pin (HTTP ${response.status}). Please try again.`);
+            }
+            const result = await response.json();
+            const pageResponse = await fetch(room.dataset.chatUrl);
+            if (!pageResponse.ok || pageResponse.redirected) throw new Error('Pin saved, but the pinned messages could not refresh. Please reload.');
+            const page = new DOMParser().parseFromString(await pageResponse.text(), 'text/html');
+            const updated = page.querySelector('.club-chat-pins');
+            if (!updated) throw new Error('Pin saved, but the pinned messages could not refresh. Please reload.');
+            // Capture positions immediately before the DOM change, including nested page scrollers.
+            const positions = [];
+            for (let parent = room.parentElement; parent; parent = parent.parentElement) {
+                positions.push([parent, parent.scrollLeft, parent.scrollTop]);
+            }
+            const pageX = window.scrollX, pageY = window.scrollY;
+            const chatTop = stream.scrollTop;
+            const pins = room.querySelector('.club-chat-pins');
+            const pinLeft = pins.querySelector('.club-chat-pins-list').scrollLeft;
+            pins.replaceWith(updated);
+            updated.querySelector('.club-chat-pins-list').scrollLeft = pinLeft;
+            stream.querySelectorAll(`[data-id="${result.id}"]`).forEach(message => {
+                message.classList.toggle('is-pinned', result.is_pinned);
+                const button = message.querySelector('.chat-pin-form button');
+                if (button) {
+                    button.value = result.is_pinned ? 'unpin' : 'pin';
+                    button.title = result.is_pinned ? 'Unpin message' : 'Pin message';
+                    button.setAttribute('aria-label', button.title);
+                }
+            });
+            notice.textContent = '';
+            stream.scrollTop = chatTop;
+            for (const [element, left, top] of positions) element.scrollTo({left, top, behavior: 'instant'});
+            window.scrollTo({left: pageX, top: pageY, behavior: 'instant'});
+        } catch (error) { notice.textContent = error.message; }
+        finally { savingPin = false; submitter.disabled = false; }
+    });
+    function revealMessage(message) {
+        selectMessage(null);
+        message.classList.add('selected');
+        const messageRect = message.getBoundingClientRect();
+        const streamRect = stream.getBoundingClientRect();
+        stream.scrollTo({
+            top: stream.scrollTop + messageRect.top - streamRect.top - stream.clientTop
+                - (stream.clientHeight - messageRect.height) / 2,
+            behavior: 'smooth',
+        });
+        message.focus({preventScroll: true});
+    }
+    let loadingHistory = false;
+    async function goToOriginal(preview) {
+        const id = preview.dataset.id;
+        let original = stream.querySelector(`[data-id="${id}"]`);
+        if (original) { revealMessage(original); return; }
+        if (loadingHistory) return;
+        loadingHistory = true;
+        const notice = room.querySelector('.chat-status');
+        notice.textContent = 'Loading earlier messages…';
+        try {
+            // Fetch earlier pages into this fixed-height stream; never navigate the club page.
+            while (!original) {
+                const first = stream.querySelector('[data-id]');
+                const url = first && Number(first.dataset.id) > Number(id)
+                    ? `${room.dataset.chatUrl}&before=${first.dataset.id}`
+                    : `${room.dataset.chatUrl}&message=${encodeURIComponent(id)}`;
+                const response = await fetch(url);
+                if (!response.ok || response.redirected) throw new Error('Unable to load this message. Check your club membership.');
+                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const messages = Array.from(page.querySelectorAll('.club-chat-stream .club-chat-message'));
+                const fresh = messages.filter(item => !stream.querySelector(`[data-id="${item.dataset.id}"]`));
+                if (!fresh.length) throw new Error('This message is no longer available.');
+                for (const message of fresh) {
+                    const next = Array.from(stream.querySelectorAll('[data-id]')).find(item => Number(item.dataset.id) > Number(message.dataset.id));
+                    stream.insertBefore(message, next || null);
+                }
+                original = stream.querySelector(`[data-id="${id}"]`);
+            }
+            notice.textContent = '';
+            revealMessage(original);
+        } catch (error) { notice.textContent = error.message; }
+        finally { loadingHistory = false; }
+    }
     function selectMessage(message) {
         const selected = message?.classList.contains('selected');
         room.querySelectorAll('.club-chat-message.selected').forEach(item => item.classList.remove('selected'));
         if (message && !selected) message.classList.add('selected');
     }
     document.addEventListener('click', event => {
-        if (event.target.closest('.chat-pin-form, .chat-reactions')) return;
+        if (event.target.closest('.chat-pin-form')) return;
+        const preview = event.target.closest('.club-chat-pins-list .club-chat-message');
+        if (preview) { goToOriginal(preview); return; }
+        if (event.target.closest('.chat-reactions')) return;
         selectMessage(event.target.closest('.club-chat-message'));
     });
     room.addEventListener('keydown', event => {
         if (event.key === 'Escape') selectMessage(null);
         if (['Enter', ' '].includes(event.key) && event.target.matches('.club-chat-message')) {
             event.preventDefault();
-            selectMessage(event.target);
+            if (event.target.closest('.club-chat-pins-list')) goToOriginal(event.target);
+            else selectMessage(event.target);
         }
     });
+    const target = stream.querySelector(`[data-id="${room.dataset.targetMessage}"]`);
+    if (target) requestAnimationFrame(() => revealMessage(target));
     if (!form) return; // History still supports selecting messages and pin forms.
     const input = form.querySelector('[name=content]');
     const button = form.querySelector('button');
@@ -82,18 +187,25 @@
         const section = room.querySelector('.club-chat-pins');
         const list = section.querySelector('.club-chat-pins-list');
         const pinnedIds = new Set(data.pinned_messages.map(m => m.id));
+        const scrollLeft = list.scrollLeft;
         list.replaceChildren();
         section.hidden = !pinnedIds.size;
         for (const message of data.pinned_messages) {
             const item = messageBubble(message);
+            item.setAttribute('aria-label', `Message from ${message.sender}. Go to original message.`);
+            item.querySelectorAll('.chat-reaction').forEach(button => { button.tabIndex = -1; });
             if (data.can_pin) {
                 item.tabIndex = 0;
                 item.appendChild(pinForm(message, true));
             }
             list.appendChild(item);
         }
+        list.scrollLeft = scrollLeft;
         stream.querySelectorAll('[data-id]').forEach(bubble => {
             const id = Number(bubble.dataset.id);
+            bubble.classList.toggle('is-pinned', pinnedIds.has(id));
+            const pinUrl = pinUrls.get(id) || bubble.querySelector('.chat-pin-form')?.getAttribute('action');
+            if (pinUrl) pinUrls.set(id, pinUrl);
             bubble.querySelector('.chat-pin-form')?.remove();
             if (data.can_pin) {
                 bubble.tabIndex = 0;
@@ -108,7 +220,13 @@
     function messageBubble(message) {
         const bubble = document.createElement('article');
         bubble.dataset.id = message.id;
-        bubble.className = 'club-chat-message' + (message.sent ? ' own' : '');
+        bubble.className = 'club-chat-message' + (message.sent ? ' own' : '') + (message.is_pinned ? ' is-pinned' : '');
+        const indicator = document.createElement('span');
+        indicator.className = 'chat-pin-indicator';
+        indicator.title = 'Pinned message';
+        indicator.setAttribute('aria-label', 'Pinned message');
+        indicator.appendChild(document.getElementById('chat-pin-icon').content.cloneNode(true));
+        bubble.appendChild(indicator);
         bubble.tabIndex = 0;
         bubble.setAttribute('aria-label', `Message from ${message.sender}. Select to react.`);
         const avatar = document.createElement('span');

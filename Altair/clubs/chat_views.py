@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.timezone import localtime, localdate
+from django.utils.timezone import localtime, localdate, now
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
@@ -94,6 +94,10 @@ def chat(request, slug):
                 return JsonResponse({"error": "Enter a message between 1 and 2,000 characters."}, status=400)
         try:
             before = cursor(request.GET.get("before", 0))
+            target_id = cursor(request.GET.get("message", 0))
+            if target_id:
+                target = get_object_or_404(club.chat_messages, pk=target_id)
+                before = target.pk + 1
         except ValueError as error:
             return JsonResponse({"error": str(error)}, status=400)
         history = club.chat_messages.select_related("sender__profile", "club").prefetch_related("reactions")
@@ -106,12 +110,12 @@ def chat(request, slug):
         "club": club, "form": form, "chat_messages": rows,
         "tab": "chat", "member_count": club.memberships.count(),
         "can_pin": member.is_admin, "membership": member,
-        "pinned_messages": club.chat_messages.filter(is_pinned=True).select_related("sender__profile", "club").prefetch_related("reactions"),
+        "pinned_messages": club.chat_messages.filter(is_pinned=True).order_by("-created_at", "-pk").select_related("sender__profile", "club").prefetch_related("reactions"),
         "display_messages": grouped_messages(rows, request.user),
-        "display_pins": [serialize(m, request.user) for m in club.chat_messages.filter(is_pinned=True).select_related("sender__profile", "club").prefetch_related("reactions")],
+        "display_pins": [serialize(m, request.user) for m in club.chat_messages.filter(is_pinned=True).order_by("-created_at", "-pk").select_related("sender__profile", "club").prefetch_related("reactions")],
         "initial_messages": [serialize(m, request.user) for m in rows],
         "older_cursor": rows[0].pk if rows and has_older else None,
-        "history_page": bool(before),
+        "history_page": bool(before), "target_message_id": target_id,
     }, status=400 if request.method == "POST" else 200)
 
 
@@ -129,7 +133,7 @@ def poll(request, slug):
     rows = list(club.chat_messages.filter(pk__gt=after).select_related("sender__profile", "club").prefetch_related("reactions")[:PAGE_SIZE + 1])
     return JsonResponse({"messages": [serialize(m, request.user) for m in rows[:PAGE_SIZE]],
                          "can_pin": member.is_admin,
-                         "pinned_messages": [serialize(m, request.user) for m in club.chat_messages.filter(is_pinned=True).select_related("sender__profile", "club").prefetch_related("reactions")],
+                         "pinned_messages": [serialize(m, request.user) for m in club.chat_messages.filter(is_pinned=True).order_by("-created_at", "-pk").select_related("sender__profile", "club").prefetch_related("reactions")],
                          "has_more": len(rows) > PAGE_SIZE})
 
 
@@ -164,8 +168,14 @@ def pin(request, slug, pk):
         action = request.POST.get("action")
         if action not in ("pin", "unpin"):
             return JsonResponse({"error": "Choose pin or unpin."}, status=400)
+        if action == "pin" and not message.is_pinned:
+            message.pinned_at = now()
+        elif action == "unpin":
+            message.pinned_at = None
         message.is_pinned = action == "pin"
-        message.save(update_fields=["is_pinned"])
+        message.save(update_fields=["is_pinned", "pinned_at"])
+    if request.headers.get("Accept") == "application/json":
+        return JsonResponse({"id": message.pk, "is_pinned": message.is_pinned})
     return redirect(f"{club.get_absolute_url()}?tab=chat")
 
 

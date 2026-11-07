@@ -65,3 +65,30 @@ button[value="unpin"] .pin-strike { display: block; }
 /* Leave room for external reactions without changing the bubble's dimensions. */
 .club-chat-stream .club-chat-message:has(.has-reactions) + .continuation,
 .club-chat-stream .club-chat-message.selected + .continuation { margin-top: -20px; }
+
+/* Persistent pin marker and horizontally scrolling, compact pinned previews. */
+.chat-pin-indicator { display: none; position: absolute; top: 7px; right: 7px; color: #69788d; }
+.is-pinned > .chat-pin-indicator { display: inline-flex; }
+.is-pinned { padding-right: 30px; }
+.club-chat-pins-list { flex-direction: row; align-items: stretch; gap: 12px; max-height: none; overflow-x: auto; overflow-y: hidden; padding: 16px 2px 42px; scroll-snap-type: x proximity; }
+.club-chat-pins-list .club-chat-message { flex: 0 0 auto; width: max-content; min-width: 0; max-width: calc((100% - 36px) / 4); box-sizing: border-box; align-self: stretch; align-items: flex-start; margin: 0; padding: 16px 12px; border-radius: 16px; scroll-snap-align: start; }
+.club-chat-pins-list .chat-avatar { display: none; }
+.club-chat-pins-list .chat-bubble-body { width: 100%; }
+.club-chat-pins-list .chat-message-meta { padding-right: 14px; }
+.club-chat-pins-list .chat-message-meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.club-chat-pins-list .chat-message-meta time { font-size: .7rem; }
+.club-chat-pins-list .chat-bubble-body > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
+
+/* Admins can unpin directly from a pinned preview without selecting it first. */
+.club-chat-pins-list .chat-pin-form { display: block; }
+.club-chat-pins-list .club-chat-message:has(> .chat-pin-form) > .chat-pin-indicator { display: none; }
+.club-chat-pins-list button[value="unpin"] .pin-strike { display: none; }
+
+/* Pinned previews navigate to the original; their reactions are display-only. */
+.club-chat-pins-list .chat-reaction { pointer-events: none; }
+.club-chat-pins-list .club-chat-message.selected .chat-reaction:not(.has-reactions) { display: none; }
+
+/* History changes and message jumps must not anchor the surrounding club page. */
+.club-chat-stream { overflow-anchor: none; overscroll-behavior: contain; }
+
+.club-chat { overflow-anchor: none; }
