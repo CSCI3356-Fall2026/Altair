@@ -17,3 +17,10 @@ class AnnouncementForm(forms.ModelForm):
         model = ClubAnnouncement
         fields = ["title", "body"]
         widgets = {"body": forms.Textarea(attrs={"rows": 6})}
+
+
+class ClubMessageForm(forms.Form):
+    content = forms.CharField(max_length=2000, widget=forms.TextInput(attrs={
+        "placeholder": "Message your club…", "autocomplete": "off",
+        "aria-label": "Message your club",
+    }))

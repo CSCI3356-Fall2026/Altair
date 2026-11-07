@@ -1,10 +1,13 @@
 from django.urls import path
-from . import views
+from . import views, chat_views
 
 app_name = "clubs"
 urlpatterns = [
     path("", views.hub, name="hub"),
     path("create/", views.create, name="create"),
+    path("<slug:slug>/chat/", chat_views.chat, name="chat"),
+    path("<slug:slug>/chat/poll/", chat_views.poll, name="chat_poll"),
+    path("<slug:slug>/chat/read/", chat_views.mark_read, name="chat_read"),
     path("<slug:slug>/", views.detail, name="detail"),
     path("<slug:slug>/membership/<str:action>/", views.membership_action, name="membership_action"),
     path("<slug:slug>/manage/", views.manage, name="manage"),

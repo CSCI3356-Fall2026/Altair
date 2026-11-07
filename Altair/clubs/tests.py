@@ -116,7 +116,7 @@ class ClubsTests(TestCase):
                     if user == self.member and tab == "announcements":
                         self.assertContains(response, "Private announcement content")
         self.login(self.member)
-        self.assertContains(self.client.get(self.url("detail")), "Club chat · Coming soon")
+        self.assertContains(self.client.get(self.url("detail")), self.url("chat"))
         self.assertNotContains(self.client.get(self.url("detail")), "Manage club")
 
     def test_member_cannot_manage_via_direct_endpoints(self):

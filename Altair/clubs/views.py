@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Q, F
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -30,7 +30,11 @@ def student_required(view):
 @student_required
 def hub(request):
     tab = "find" if request.GET.get("tab") == "find" else "mine"
-    memberships = request.user.club_memberships.select_related("club").order_by("club__name")
+    memberships = request.user.club_memberships.select_related("club").annotate(
+        chat_unread=Count("club__chat_messages", filter=(
+            Q(club__chat_messages__pk__gt=F("last_read_message_id")) &
+            ~Q(club__chat_messages__sender=request.user)
+        ))).order_by("club__name")
     clubs = Club.objects.annotate(member_count=Count("memberships", distinct=True)).order_by("name")
     query = request.GET.get("q", "").strip()
     category = request.GET.get("category", "")
@@ -89,6 +93,7 @@ def detail(request, slug):
     upcoming = visible_events.filter(start_time__gte=timezone.now())
     return render(request, "clubs/detail.html", {
         "club": club, "membership": member, "tab": tab,
+        "chat_unread": club.chat_messages.filter(pk__gt=member.last_read_message_id).exclude(sender=request.user).count() if member else 0,
         "pending": club.join_requests.filter(applicant=request.user, status="pending").exists(),
         "leaders": leaders, "member_count": club.memberships.count(),
         "events": upcoming.select_related("club"),

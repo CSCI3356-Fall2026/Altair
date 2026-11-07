@@ -35,9 +35,9 @@
         </div>
         <div class="heading-actions">
             {% if membership %}
-                <button class="button secondary" disabled>
-                    Club chat · Coming soon
-                </button>
+                <a class="button secondary" href="{% url 'clubs:chat' club.slug %}">
+                    Club chat{% if chat_unread %} · {{ chat_unread }} unread{% endif %}
+                </a>
                 <details class="membership-menu">
                     <summary class="button secondary">
                         Joined ✓

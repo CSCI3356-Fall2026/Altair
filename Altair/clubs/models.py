@@ -60,6 +60,7 @@ class ClubMembership(models.Model):
     title = models.CharField(max_length=100, blank=True)
     show_on_profile = models.BooleanField(default=True)
     joined_at = models.DateTimeField(auto_now_add=True)
+    last_read_message_id = models.PositiveBigIntegerField(default=0)
 
     class Meta:
         ordering = ["joined_at", "pk"]
@@ -115,3 +116,14 @@ class ClubAnnouncement(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class ClubMessage(models.Model):
+    club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="chat_messages")
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    content = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["pk"]
+        indexes = [models.Index(fields=["club", "id"], name="club_chat_cursor_idx")]

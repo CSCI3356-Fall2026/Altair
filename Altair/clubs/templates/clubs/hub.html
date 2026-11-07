@@ -125,6 +125,7 @@
                             {{ member.club.name }}
                         </a>
                     </h2>
+                    <a href="{% url 'clubs:chat' member.club.slug %}">Club chat{% if member.chat_unread %} · {{ member.chat_unread }} unread{% endif %}</a>
                     {% if member.title %}
                         <p>
                             {{ member.title }}
