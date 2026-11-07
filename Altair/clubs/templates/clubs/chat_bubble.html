@@ -1,4 +1,4 @@
-<article data-id="{{ message.id }}" class="club-chat-message{% if message.sent %} own{% endif %}" tabindex="0" aria-label="Message from {{ message.sender }}. Select to react.">
+<article data-id="{{ message.id }}" class="club-chat-message{% if message.sent %} own{% endif %}{% if message.continuation %} continuation{% endif %}" tabindex="0" aria-label="Message from {{ message.sender }}. Select to react.">
     <span class="chat-avatar" aria-hidden="true">{% if message.avatar_url %}<img src="{{ message.avatar_url }}" alt="">{% else %}{{ message.initials }}{% endif %}</span>
     <div class="chat-bubble-body">
         <div class="chat-message-meta"><strong>{{ message.sender }}</strong><time datetime="{{ message.datetime }}">{{ message.time }}</time></div>

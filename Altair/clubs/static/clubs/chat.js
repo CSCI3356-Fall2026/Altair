@@ -23,6 +23,7 @@
     const button = form.querySelector('button');
     const status = room.querySelector('.chat-status');
     const initial = JSON.parse(document.getElementById('club-chat-initial').textContent);
+    let previousMessage = initial.length ? initial[initial.length - 1] : null;
     let lastId = initial.length ? initial[initial.length - 1].id : 0;
     let acknowledged = 0;
     let locked = false;
@@ -145,7 +146,13 @@
         if (message.id <= lastId) return;
         stream.querySelector('.chat-empty')?.remove();
         pinUrls.set(message.id, message.pin_url);
-        stream.appendChild(messageBubble(message));
+        const bubble = messageBubble(message);
+        const elapsed = previousMessage ? Date.parse(message.datetime) - Date.parse(previousMessage.datetime) : -1;
+        if (message.sender_id != null && previousMessage?.sender_id === message.sender_id && elapsed >= 0 && elapsed <= 120000) {
+            bubble.classList.add('continuation');
+        }
+        stream.appendChild(bubble);
+        previousMessage = message;
         lastId = message.id;
     }
 

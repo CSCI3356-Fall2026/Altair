@@ -246,3 +246,24 @@ class ClubChatTests(TestCase):
         response = self.client.get(self.url('detail'), {'tab': 'chat'})
         self.assertContains(response, 'Become a member')
         self.assertNotContains(response, 'Within the club page')
+
+    def test_consecutive_messages_group_only_within_two_minutes(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .chat_views import grouped_messages
+        start = timezone.now()
+        rows = []
+        for sender, seconds in [(self.alice, 0), (self.alice, 120), (self.alice, 241),
+                                (self.bob, 242), (self.alice, 243), (self.alice, 244)]:
+            message = self.message(sender)
+            message.created_at = start + timedelta(seconds=seconds)
+            message.save(update_fields=['created_at'])
+            rows.append(message)
+        grouped = grouped_messages(rows, self.bob)
+        self.assertEqual([m['continuation'] for m in grouped], [False, True, False, False, False, True])
+        # A history page starts with full identity even if earlier messages are not loaded.
+        self.assertFalse(grouped_messages(rows[1:], self.bob)[0]['continuation'])
+        page = self.client.get(self.url('detail'), {'tab': 'chat'})
+        self.assertEqual(sum(m['continuation'] for m in page.context['display_messages']), 2)
+        poll = self.client.get(self.url('chat_poll'), {'after': rows[-2].pk}).json()
+        self.assertEqual(poll['messages'][0]['sender_id'], self.alice.pk)

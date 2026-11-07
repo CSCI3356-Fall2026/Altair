@@ -46,12 +46,28 @@ def serialize(message, user):
         "reactions": reaction_summary(message, user),
         "is_pinned": message.is_pinned,
         "pin_url": reverse("clubs:chat_pin", args=[message.club.slug, message.pk]),
+        "sender_id": message.sender_id,
         "sender": name, "avatar_url": picture.url if picture else "",
         "initials": "".join(word[0] for word in name.split()[:2]).upper(),
         "datetime": message.created_at.isoformat(),
         "sent": message.sender_id == user.pk,
         "time": time_label,
     }
+
+
+def grouped_messages(rows, user):
+    result = []
+    previous = None
+    for message in rows:
+        data = serialize(message, user)
+        data["continuation"] = bool(
+            previous and message.sender_id is not None
+            and message.sender_id == previous.sender_id
+            and 0 <= (message.created_at - previous.created_at).total_seconds() <= 120
+        )
+        result.append(data)
+        previous = message
+    return result
 
 
 def denied():
@@ -91,7 +107,7 @@ def chat(request, slug):
         "tab": "chat", "member_count": club.memberships.count(),
         "can_pin": member.is_admin, "membership": member,
         "pinned_messages": club.chat_messages.filter(is_pinned=True).select_related("sender__profile", "club").prefetch_related("reactions"),
-        "display_messages": [serialize(m, request.user) for m in rows],
+        "display_messages": grouped_messages(rows, request.user),
         "display_pins": [serialize(m, request.user) for m in club.chat_messages.filter(is_pinned=True).select_related("sender__profile", "club").prefetch_related("reactions")],
         "initial_messages": [serialize(m, request.user) for m in rows],
         "older_cursor": rows[0].pk if rows and has_older else None,
