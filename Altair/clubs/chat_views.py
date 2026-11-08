@@ -38,8 +38,12 @@ def serialize(message, user):
     picture = profile.profile_picture if profile else None
     timestamp = localtime(message.created_at)
     time_label = timestamp.strftime("%I:%M %p").lstrip("0")
-    if timestamp.date() != localdate():
-        time_label = timestamp.strftime("%b %d, %Y") + " · " + time_label
+    today = localdate()
+    if timestamp.date() != today:
+        date_label = f"{timestamp:%b} {timestamp.day}"
+        if timestamp.year != today.year:
+            date_label += f" {timestamp.year}"
+        time_label = date_label + " · " + time_label
     return {
         "id": message.pk, "content": message.content,
         "reaction_url": reverse("clubs:chat_react", args=[message.club.slug, message.pk]),
