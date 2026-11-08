@@ -4,7 +4,7 @@
 {% block title %}{{ display_name }}{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'users/profile_detail.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'users/profile_detail.css' %}?v=4">
 {% endblock %}
 
 {% block sidebar %}
@@ -43,6 +43,13 @@
             {% endif %}
         </header>
 
+        {% if restricted %}
+        <section class="profile-card information-card private-profile" aria-labelledby="profile-name">
+            <h2 id="profile-name">{{ display_name }}</h2>
+            <p class="academic-details">Class of {{ profile.class_year }} · {{ profile.major_1 }}{% if profile.major_2 %} &amp; {{ profile.major_2 }}{% endif %}</p>
+            <p class="profile-privacy-notice">This account is only viewable to connections.</p>
+        </section>
+        {% else %}
         <section class="profile-banner" aria-label="Profile photos">
             {% if profile.profile_banner %}
                 <img class="banner-image"
@@ -117,4 +124,5 @@
                 </ul>
             </section>
         </div>
+        {% endif %}
 {% endblock %}

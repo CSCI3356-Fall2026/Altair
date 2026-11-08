@@ -92,3 +92,11 @@ class ProfileForm(forms.ModelForm):
         memberships = ClubMembership.objects.filter(user_id=self.instance.user_id)
         memberships.filter(pk__in=selected).update(show_on_profile=True)
         memberships.exclude(pk__in=selected).update(show_on_profile=False)
+
+
+class ProfilePrivacyForm(forms.ModelForm):
+    class Meta:
+        model = Profile
+        fields = ["visibility"]
+        labels = {"visibility": "Who can view your profile?"}
+        widgets = {"visibility": forms.Select(attrs={"aria-describedby": "visibility-help"})}

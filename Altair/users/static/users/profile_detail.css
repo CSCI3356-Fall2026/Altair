@@ -250,3 +250,6 @@ h1 {
 .profile-connected { color: #36724d; background: #edf6ef; border-radius: 20px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
 button.edit-button { border: 0; font-family: inherit; cursor: pointer; }
 button.edit-button:disabled { cursor: default; opacity: .65; }
+
+.private-profile { margin-top: 32px; }
+.profile-privacy-notice { margin-top: 24px; padding: 18px; background: #f5f2f3; border-radius: 12px; color: #62585b; }

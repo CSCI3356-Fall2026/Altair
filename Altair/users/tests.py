@@ -133,3 +133,76 @@ class ProfileConnectionActionsTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 403)
         self.client.logout()
         self.assertEqual(self.client.get(url).status_code, 302)
+
+
+class ProfilePrivacyTests(TestCase):
+    def setUp(self):
+        from .models import InterestTag
+        self.owner = User.objects.create_user(username='privateowner', first_name='Private', last_name='Student')
+        self.viewer = User.objects.create_user(username='visitor')
+        for user in (self.owner, self.viewer):
+            user.profile.class_year = 2028
+            user.profile.major_1 = 'Mathematics'
+            user.profile.save()
+        profile = self.owner.profile
+        profile.visibility = 'connections'
+        profile.bio = 'Hidden biography example'
+        profile.profile_picture = 'profile_pictures/private-photo.jpg'
+        profile.profile_banner = 'profile_banners/private-banner.jpg'
+        profile.save()
+        profile.interests.add(InterestTag.objects.create(name='Secret hobby'))
+        ClubMembership.objects.create(user=self.owner, club=Club.objects.create(name='Hidden club'))
+        self.url = reverse('student_profile', args=[self.owner.pk])
+        self.client.force_login(self.viewer)
+
+    def test_private_profile_redacts_content_for_nonconnections_and_pending_requests(self):
+        from messaging.models import Connection
+        for pending in (False, True):
+            if pending:
+                Connection.objects.create(requester=self.viewer, receiver=self.owner)
+            page = self.client.get(self.url)
+            self.assertEqual(page.status_code, 200)
+            for visible in ('Private Student', '2028', 'Mathematics', 'This account is only viewable to connections.'):
+                self.assertContains(page, visible)
+            for hidden in ('Hidden biography example', 'private-photo.jpg', 'private-banner.jpg', 'Secret hobby', 'Hidden club'):
+                self.assertNotContains(page, hidden)
+            self.assertContains(page, 'Request Sent' if pending else 'Connect Now')
+            self.assertEqual(page.context['profile_clubs'], [])
+
+    def test_owner_and_connections_see_full_profile_and_removal_revokes_access(self):
+        from messaging.models import Connection
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(self.url), 'Hidden biography example')
+        self.client.force_login(self.viewer)
+        for requester, receiver in ((self.owner, self.viewer), (self.viewer, self.owner)):
+            connection = Connection.objects.create(requester=requester, receiver=receiver, status='ACCEPTED')
+            page = self.client.get(self.url)
+            self.assertContains(page, 'Hidden biography example')
+            self.assertContains(page, 'private-photo.jpg')
+            self.assertContains(page, 'Hidden club')
+            connection.delete()
+            self.assertNotContains(self.client.get(self.url), 'Hidden biography example')
+
+    def test_settings_persist_validate_and_only_update_current_user(self):
+        self.client.force_login(self.owner)
+        settings = reverse('account_settings')
+        self.assertContains(self.client.get(settings), 'Only connections can view profile')
+        response = self.client.post(settings, {'visibility': 'all', 'user': self.viewer.pk})
+        self.assertRedirects(response, settings)
+        self.owner.profile.refresh_from_db()
+        self.assertEqual(self.owner.profile.visibility, 'all')
+        self.assertEqual(self.client.post(settings, {'visibility': 'invalid'}).status_code, 400)
+        self.owner.profile.refresh_from_db()
+        self.assertEqual(self.owner.profile.visibility, 'all')
+        self.client.force_login(self.viewer)
+        self.assertContains(self.client.get(self.url), 'Hidden biography example')
+        self.assertEqual(self.viewer.profile.visibility, 'all')
+
+    def test_privacy_post_requires_csrf_and_login(self):
+        from django.test import Client
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.owner)
+        self.assertEqual(client.post(reverse('account_settings'), {'visibility': 'all'}).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+        self.assertEqual(self.client.post(reverse('account_settings'), {'visibility': 'all'}).status_code, 302)

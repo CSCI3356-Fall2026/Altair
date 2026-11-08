@@ -133,3 +133,5 @@ button:focus-visible {
         padding: 22px;
     }
 }
+.save-privacy-button { background: #a00034; color: white; border: 0; border-radius: 24px; padding: 10px 20px; font: inherit; font-weight: 600; cursor: pointer; margin-top: 18px; }
+.save-privacy-button:focus-visible { outline: 3px solid #bd9632; outline-offset: 3px; }

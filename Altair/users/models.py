@@ -22,6 +22,12 @@ class InterestTag(models.Model):
 # Access identity information through profile.user.get_full_name() or profile.user.email
 
 class Profile(models.Model):
+    class Visibility(models.TextChoices):
+        ALL = "all", "All students can view profile"
+        CONNECTIONS = "connections", "Only connections can view profile"
+
+    visibility = models.CharField(max_length=12, choices=Visibility.choices, default=Visibility.ALL)
+
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,

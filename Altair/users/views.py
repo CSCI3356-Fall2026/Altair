@@ -9,7 +9,7 @@ from django.core.exceptions import ValidationError
 from clubs.models import Club
 from clubs.services import protect_last_admin
 
-from .forms import ProfileForm
+from .forms import ProfileForm, ProfilePrivacyForm
 from .models import Profile
 
 @login_required
@@ -64,14 +64,19 @@ def profile_view(request, user_id=None):
             pending = connections.filter(status="PENDING").first()
             if pending:
                 relationship = "sent" if pending.requester_id == request.user.pk else "received"
+    restricted = (
+        profile.visibility == Profile.Visibility.CONNECTIONS
+        and profile.user_id != request.user.pk
+        and relationship != "connected"
+    )
     return render(
         request,
         "users/profile_detail.html",
         {
-            "profile": profile, "relationship": relationship,
+            "profile": profile, "relationship": relationship, "restricted": restricted,
             "profile_clubs": profile.user.club_memberships.filter(
                 show_on_profile=True
-            ).select_related("club"),
+            ).select_related("club") if not restricted else [],
             "is_owner": profile.user_id == request.user.pk,
             "display_name": (profile.user.get_full_name() or profile.user.username),
             "heading_name": (profile.user.first_name or profile.user.username),
@@ -80,7 +85,13 @@ def profile_view(request, user_id=None):
 
 @login_required
 def account_settings(request):
-    return render(request, "users/account_settings.html")
+    profile, _ = Profile.objects.get_or_create(user=request.user)
+    form = ProfilePrivacyForm(request.POST if request.method == "POST" else None, instance=profile)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return redirect("account_settings")
+    return render(request, "users/account_settings.html", {"privacy_form": form},
+                  status=400 if request.method == "POST" else 200)
 
 @login_required
 @require_POST
@@ -89,7 +100,7 @@ def delete_account(request):
         return render(
             request, 
             "users/account_settings.html", 
-            {"delete_error": "Type 'DELETE' to confirm account deletion."},
+            {"delete_error": "Type 'DELETE' to confirm account deletion.", "privacy_form": ProfilePrivacyForm(instance=request.user.profile)},
                       status=400,
         )
     
@@ -104,6 +115,7 @@ def delete_account(request):
                 protect_last_admin(member)
         except ValidationError:
             return render(request, "users/account_settings.html", {
+                "privacy_form": ProfilePrivacyForm(instance=request.user.profile),
                 "delete_error": f"You are the last admin of {club.name}. Appoint another admin or delete the club first.",
             }, status=400)
         # Club events survive their creator's account; personal events do not.

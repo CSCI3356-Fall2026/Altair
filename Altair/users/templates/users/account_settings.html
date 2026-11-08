@@ -4,7 +4,7 @@
 {% block title %}Account settings{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'users/account_settings.css' %}">
+    <link rel="stylesheet" href="{% static 'users/account_settings.css' %}?v=2">
 {% endblock %}
 
 {% block sidebar %}
@@ -23,28 +23,21 @@
         <section class="settings-card" aria-labelledby="privacy-heading">
             <h2 id="privacy-heading">Privacy</h2>
 
-            <div class="setting-row">
-                <div>
-                    <h3>Profile visibility</h3>
-                    <p class="muted" id="visibility-help">
-                        Control whether students outside your connections
-                        can view your profile.
-                    </p>
-                    <p class="coming-soon">
-                        Coming soon. This setting does not change visibility yet.
-                    </p>
+            <form method="post" action="{% url 'account_settings' %}">
+                {% csrf_token %}
+                <div class="setting-row">
+                    <div>
+                        <h3>Profile visibility</h3>
+                        <p class="muted" id="visibility-help">Your name, class year, and major remain visible so other students can request to connect.</p>
+                    </div>
+                    <div>
+                        {{ privacy_form.visibility.label_tag }}
+                        {{ privacy_form.visibility }}
+                        {{ privacy_form.visibility.errors }}
+                    </div>
                 </div>
-
-                <div>
-                    <label for="profile-visibility">Who can view your profile?</label>
-                    <select id="profile-visibility"
-                            aria-describedby="visibility-help"
-                            disabled>
-                        <option>All signed-in students</option>
-                        <option>Connections only</option>
-                    </select>
-                </div>
-            </div>
+                <button class="save-privacy-button" type="submit">Save privacy settings</button>
+            </form>
         </section>
 
         <!-- Add future settings sections here. -->
