@@ -3,6 +3,7 @@ from . import views
 
 urlpatterns = [
     path("", views.inbox, name="inbox"),
+    path("with/<int:user_id>/", views.message_connection, name="message_connection"),
     path("connect/<int:receiver_id>/", views.send_connection_request, name="send_connection_request"),
     path("request/<int:connection_id>/respond/", views.respond_connection_request, name="respond_connection_request"),
     path("request/<int:connection_id>/cancel/", views.cancel_connection_request, name="cancel_connection_request"),

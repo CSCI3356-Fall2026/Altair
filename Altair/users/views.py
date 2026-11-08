@@ -2,6 +2,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import logout
 from django.db import transaction
+from django.db.models import Q
+from messaging.models import Connection
 from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 from clubs.models import Club
@@ -50,11 +52,23 @@ def profile_view(request, user_id=None):
         from django.http import Http404
         raise Http404("Profile unavailable.")
     
+    relationship = None
+    if profile.user_id != request.user.pk:
+        connections = Connection.objects.filter(
+            Q(requester=request.user, receiver=profile.user) |
+            Q(requester=profile.user, receiver=request.user)
+        )
+        if connections.filter(status="ACCEPTED").exists():
+            relationship = "connected"
+        else:
+            pending = connections.filter(status="PENDING").first()
+            if pending:
+                relationship = "sent" if pending.requester_id == request.user.pk else "received"
     return render(
         request,
         "users/profile_detail.html",
         {
-            "profile": profile, 
+            "profile": profile, "relationship": relationship,
             "profile_clubs": profile.user.club_memberships.filter(
                 show_on_profile=True
             ).select_related("club"),

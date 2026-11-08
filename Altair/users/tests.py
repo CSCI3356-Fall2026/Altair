@@ -83,3 +83,53 @@ class ProfileClubVisibilityTests(TestCase):
         self.assertTrue(response.context["is_onboarding"])
         self.assertContains(response, 'name="profile_clubs"')
         self.assertRedirects(self.save_choices([self.hidden.pk]), reverse("home"))
+
+
+class ProfileConnectionActionsTests(TestCase):
+    def setUp(self):
+        from messaging.models import Connection
+        self.Connection = Connection
+        self.viewer = User.objects.create_user(username='viewer')
+        self.target = User.objects.create_user(username='target')
+        for user in (self.viewer, self.target):
+            user.profile.class_year = 2028
+            user.profile.major_1 = 'Computer Science'
+            user.profile.save()
+        self.client.force_login(self.viewer)
+        self.profile_url = reverse('student_profile', args=[self.target.pk])
+
+    def test_owner_and_unconnected_actions(self):
+        self.assertContains(self.client.get(reverse('profile')), 'Edit Profile')
+        response = self.client.get(self.profile_url)
+        self.assertContains(response, 'Connect Now')
+        self.assertNotContains(response, 'Edit Profile')
+        self.assertNotContains(response, 'profile-connected')
+        response = self.client.post(reverse('send_connection_request', args=[self.target.pk]), {'from_profile': '1'})
+        self.assertRedirects(response, self.profile_url)
+        self.assertEqual(self.Connection.objects.get().status, 'PENDING')
+        self.assertContains(self.client.get(self.profile_url), 'Request Sent')
+        self.client.force_login(self.target)
+        self.assertContains(self.client.get(reverse('student_profile', args=[self.viewer.pk])), 'Respond to Request')
+
+    def test_connected_profile_links_to_same_conversation(self):
+        from messaging.models import Conversation
+        self.Connection.objects.create(requester=self.target, receiver=self.viewer, status='ACCEPTED')
+        response = self.client.get(self.profile_url)
+        url = reverse('message_connection', args=[self.target.pk])
+        self.assertContains(response, url)
+        self.assertContains(response, 'profile-connected')
+        self.assertNotContains(response, 'Connect Now')
+        for _ in range(2):
+            response = self.client.get(url)
+            conversation = Conversation.objects.get()
+            self.assertRedirects(response, reverse('conversation_detail', args=[conversation.pk]))
+            self.assertEqual(set(conversation.participants.all()), {self.viewer, self.target})
+
+    def test_message_action_rechecks_connection(self):
+        url = reverse('message_connection', args=[self.target.pk])
+        self.assertEqual(self.client.get(url).status_code, 403)
+        connection = self.Connection.objects.create(requester=self.viewer, receiver=self.target, status='ACCEPTED')
+        connection.delete()
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)

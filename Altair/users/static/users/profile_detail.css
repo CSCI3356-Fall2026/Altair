@@ -245,3 +245,8 @@ h1 {
 .organization-name small {display:block;color:var(--muted);font-size:14px;font-weight:400;margin-top:3px;}
 .organization-icon img {width:100%;height:100%;object-fit:cover;border-radius:inherit;}
 .organization-link:focus-visible {outline:2px solid var(--maroon);outline-offset:4px;}
+
+.profile-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.profile-connected { color: #36724d; background: #edf6ef; border-radius: 20px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+button.edit-button { border: 0; font-family: inherit; cursor: pointer; }
+button.edit-button:disabled { cursor: default; opacity: .65; }

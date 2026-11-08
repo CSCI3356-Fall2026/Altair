@@ -113,6 +113,8 @@ def send_connection_request(request, receiver_id):
             conn.status = "PENDING"
             conn.save()
             messages.success(request, f"Connection request sent to {receiver.get_full_name() or receiver.username}!")
+            if request.POST.get("from_profile") == "1":
+                return redirect("student_profile", user_id=receiver.pk)
             return redirect("inbox")
     else:
         form = ConnectionRequestForm()
@@ -273,3 +275,12 @@ def conversation_poll(request, conversation_id):
         ],
         "read_ids": list(read_ids),
     })
+
+
+@login_required
+def message_connection(request, user_id):
+    other_user = get_object_or_404(User, pk=user_id, is_active=True)
+    if not Connection.are_connected(request.user, other_user):
+        return HttpResponseForbidden("Direct messages require an accepted connection.")
+    conversation = Conversation.get_or_create_for_users(request.user, other_user)
+    return redirect("conversation_detail", conversation_id=conversation.pk)
