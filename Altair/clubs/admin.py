@@ -3,7 +3,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
-from .models import Club, ClubAnnouncement, ClubJoinRequest, ClubMembership
+from .models import Club, ClubAnnouncement, ClubJoinRequest, ClubMembership, ClubMessage
 
 
 class ClubAdminForm(forms.ModelForm):
@@ -62,3 +62,20 @@ class JoinRequestAdmin(admin.ModelAdmin):
 
 
 admin.site.register(ClubAnnouncement)
+
+
+@admin.register(ClubMessage)
+class ClubMessageAdmin(admin.ModelAdmin):
+    list_display = ["id", "club", "sender", "message_preview", "created_at", "is_pinned"]
+    list_filter = ["club", "is_pinned", "created_at"]
+    search_fields = ["content", "club__name", "sender__username", "sender__first_name", "sender__last_name"]
+    list_select_related = ["club", "sender"]
+    ordering = ["-created_at", "-pk"]
+    readonly_fields = ["club", "sender", "content", "created_at", "is_pinned", "pinned_at"]
+
+    @admin.display(description="Message")
+    def message_preview(self, obj):
+        return obj.content if len(obj.content) <= 100 else obj.content[:97] + "…"
+
+    def has_add_permission(self, request):
+        return False
