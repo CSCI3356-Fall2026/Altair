@@ -38,7 +38,7 @@ class ProfileClubVisibilityTests(TestCase):
         self.assertEqual(set(field.queryset), {self.visible, self.hidden})
         self.assertEqual(response.context["form"].initial["profile_clubs"], [self.visible.pk])
         self.assertContains(response, "Visible Society · President")
-        self.assertContains(response, 'class="manage-clubs-button"')
+        self.assertContains(response, 'manage-clubs-button')
 
     def test_saving_selection_preserves_memberships_roles_and_other_users(self):
         self.assertRedirects(self.save_choices([self.hidden.pk]), reverse("profile"))

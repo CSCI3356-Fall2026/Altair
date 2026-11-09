@@ -9,7 +9,6 @@
 .club-chat-form input { flex: 1; min-width: 0; }
 .chat-status { min-height: 1.5em; }
 
-.club-chat h1 { font-weight: 700; }
 .club-chat-pins { border-bottom: 1px solid #dce2eb; margin-bottom: 16px; padding-bottom: 16px; }
 .club-chat-pins h2 { font-size: 1rem; font-weight: 700; }
 .club-chat-pins-list { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }

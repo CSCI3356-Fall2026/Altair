@@ -4,7 +4,7 @@
 {% block title %}Account settings{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'users/account_settings.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'users/account_settings.css' %}?v=3">
 {% endblock %}
 
 {% block sidebar %}
@@ -14,11 +14,13 @@
 {% block content_class %}settings-page{% endblock %}
 
 {% block content %}
-    <header>
+    <header class="page-header">
+        <div>
             <p class="eyebrow">Altair / Settings</p>
             <h1>Account settings</h1>
             <p class="muted">Manage your privacy and account.</p>
-        </header>
+        </div>
+    </header>
 
         <section class="settings-card" aria-labelledby="privacy-heading">
             <h2 id="privacy-heading">Privacy</h2>
@@ -36,7 +38,7 @@
                         {{ privacy_form.visibility.errors }}
                     </div>
                 </div>
-                <button class="save-privacy-button" type="submit">Save privacy settings</button>
+                <button class="btn-primary save-privacy-button" type="submit">Save privacy settings</button>
             </form>
         </section>
 
@@ -80,7 +82,7 @@
                         </p>
                     {% endif %}
 
-                    <button class="delete-button" type="submit">
+                    <button class="btn-danger delete-button" type="submit">
                         Permanently delete account
                     </button>
                 </form>

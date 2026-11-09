@@ -4,7 +4,7 @@
 {% block title %}{{ display_name }}{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'users/profile_detail.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'users/profile_detail.css' %}?v=5">
 {% endblock %}
 
 {% block sidebar %}
@@ -14,31 +14,31 @@
 {% block content_class %}profile-page{% endblock %}
 
 {% block content %}
-    <header class="profile-header">
+    <header class="page-header profile-header">
             <div>
                 <p class="eyebrow">Altair / Student profile</p>
                 <h1>{{ heading_name }}'s Profile</h1>
             </div>
 
             {% if is_owner %}
-                <a class="edit-button" href="{% url 'profile_edit' %}">
+                <a class="btn-primary edit-button" href="{% url 'profile_edit' %}">
                     <span aria-hidden="true">✎</span>
                     Edit Profile
                 </a>
             {% elif relationship == 'connected' %}
-                <a class="edit-button" href="{% url 'message_connection' profile.user_id %}">
+                <a class="btn-primary edit-button" href="{% url 'message_connection' profile.user_id %}">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z M22 2 11 13"/></svg>
                     Message
                 </a>
             {% elif relationship == 'sent' %}
-                <button class="edit-button" disabled>Request Sent</button>
+                <button class="btn-primary edit-button" disabled>Request Sent</button>
             {% elif relationship == 'received' %}
-                <a class="edit-button" href="{% url 'inbox' %}#requests">Respond to Request</a>
+                <a class="btn-primary edit-button" href="{% url 'inbox' %}#requests">Respond to Request</a>
             {% else %}
                 <form method="post" action="{% url 'send_connection_request' profile.user_id %}">
                     {% csrf_token %}
                     <input type="hidden" name="from_profile" value="1">
-                    <button type="submit" class="edit-button">Connect Now</button>
+                    <button type="submit" class="btn-primary edit-button">Connect Now</button>
                 </form>
             {% endif %}
         </header>

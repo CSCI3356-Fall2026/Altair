@@ -14,7 +14,7 @@
         <form method="post" enctype="multipart/form-data" class="club-form">
             {% csrf_token %}
             {% include "clubs/form_fields.html" %}
-            <button class="button" type="submit">
+            <button class="btn-primary" type="submit">
                 {% if heading == 'Create a club' %}
                     Create club
                 {% else %}

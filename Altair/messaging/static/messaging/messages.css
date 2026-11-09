@@ -1,4 +1,4 @@
-/* Messaging & Connections. Colors come from the shared app palette in users/app.css. */
+/* Messaging & Connections. Tokens, typography, buttons and inputs come from users/app.css. */
 
 /* ---------- Layout ---------- */
 .msg-layout {
@@ -26,9 +26,8 @@
 .msg-card {
     background: white;
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: var(--radius-card);
     padding: 22px 24px;
-    box-shadow: 0 2px 10px rgba(37, 31, 33, 0.04);
 }
 
 .msg-section-head {
@@ -132,13 +131,7 @@ a.person-name:hover { color: var(--maroon); text-decoration: underline; }
 
 .status-connected { color: #1e7a46; }
 
-/* ---------- Buttons (extends the shared .btn-primary / .btn-outline / .btn-danger) ---------- */
-.btn-sm { padding: 6px 12px; font-size: 13px; }
-
-.btn-primary,
-.btn-outline,
-.btn-danger { line-height: 1.2; }
-
+/* ---------- Buttons ---------- */
 .link-button {
     padding: 0;
     border: none;
@@ -154,7 +147,7 @@ a.person-name:hover { color: var(--maroon); text-decoration: underline; }
 .link-button:hover { text-decoration: underline; }
 
 .link-danger { color: var(--muted); }
-.link-danger:hover { color: #b42318; }
+.link-danger:hover { color: var(--danger); }
 
 /* ---------- Conversations ---------- */
 .conv-row {
@@ -259,19 +252,12 @@ a.person-name:hover { color: var(--maroon); text-decoration: underline; }
 .search-form input {
     flex: 1;
     min-width: 0;
-    padding: 9px 12px;
-    border: 1px solid #d6cfd2;
-    border-radius: 8px;
-    font: inherit;
     font-size: 14px;
 }
 
-.search-form input:focus,
-.chat-input-form input:focus,
-textarea.form-control:focus {
-    outline: none;
-    border-color: var(--maroon);
-    box-shadow: 0 0 0 3px rgba(160, 0, 52, 0.12);
+.clear-link {
+    color: var(--maroon);
+    font-weight: 600;
 }
 
 .search-summary {
@@ -385,10 +371,6 @@ textarea.form-control:focus {
 .chat-input-form input {
     flex: 1;
     min-width: 0;
-    padding: 11px 14px;
-    border: 1px solid #d6cfd2;
-    border-radius: 10px;
-    font: inherit;
     font-size: 15px;
 }
 
@@ -400,7 +382,7 @@ textarea.form-control:focus {
 }
 
 /* ---------- Forms (request note, remove confirmation) ---------- */
-.form-card { padding: 26px 28px; }
+.form-card { max-width: 620px; padding: 26px 28px; }
 
 .form-title {
     margin-top: 22px;
@@ -419,13 +401,8 @@ textarea.form-control {
     display: block;
     width: 100%;
     min-height: 110px;
-    padding: 12px 14px;
-    border: 1px solid #d6cfd2;
-    border-radius: 10px;
-    font: inherit;
     font-size: 15px;
     line-height: 1.5;
-    color: var(--text);
     resize: vertical;
 }
 
@@ -439,12 +416,13 @@ textarea.form-control {
 }
 
 .char-counter { flex: none; font-variant-numeric: tabular-nums; }
-.char-counter.is-near-limit { color: #b42318; font-weight: 700; }
+.char-counter.is-near-limit { color: var(--danger); font-weight: 700; }
 
-.field-error { margin-top: 6px; color: #b42318; font-size: 13px; }
+.field-error { margin-top: 6px; color: var(--danger); font-size: 13px; }
 
 .form-actions {
     display: flex;
+    justify-content: flex-end;
     gap: 10px;
     margin-top: 22px;
 }
@@ -464,9 +442,3 @@ textarea.form-control {
 }
 
 .consequences li { margin: 6px 0; }
-
-/* ---------- Flash messages (django.contrib.messages) ---------- */
-.message-notice { padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: 8px; background: #e3f4ea; color: #1e5b37; }
-.message-notice--info { background: #e7f1ff; color: #084298; }
-.message-notice--warning { background: #fff3cd; color: #664d03; }
-.message-notice--error { background: #f8d7da; color: #842029; }
