@@ -21,7 +21,7 @@
     {% if not history_page %}
     <form method="post" action="{% url 'clubs:chat' club.slug %}" class="club-chat-form">
         {% csrf_token %}{{ form.content.errors }}{{ form.content }}
-        <button class="button" type="submit">Send</button>
+        <button class="btn-primary" type="submit">Send</button>
     </form>
     {% endif %}
 </section>

@@ -1,6 +1,6 @@
 {% extends "clubs/base.html" %}
 {% block content %}
-    <header class="page-heading clubs-hub-heading">
+    <header class="page-header clubs-hub-heading">
         <div>
             <p class="eyebrow">
                 ALTAIR / CLUBS
@@ -12,7 +12,7 @@
                 Your communities, on campus and beyond.
             </p>
         </div>
-        <a class="button" href="{% url 'clubs:create' %}">
+        <a class="btn-primary" href="{% url 'clubs:create' %}">
             + Create club
         </a>
     </header>
@@ -61,7 +61,7 @@
                 <input type="checkbox" name="verified" value="1" {% if verified %}checked{% endif %}>
                 OSI verified
             </label>
-            <button class="button" type="submit">
+            <button class="btn-primary" type="submit">
                 Search
             </button>
             <a href="?tab=find">
@@ -148,7 +148,7 @@
                     <p>
                         Join a club to see it here and on your profile.
                     </p>
-                    <a class="button" href="?tab=find">
+                    <a class="btn-primary" href="?tab=find">
                         Find clubs
                     </a>
                 </div>

@@ -1,74 +1,21 @@
-:root {
-    --maroon: #a00034;
-    --gold: #b38a28;
-    --background: #faf8f6;
-    --text: #251f21;
-    --muted: #82787d;
-    --border: #ebe6e8;
-}
+/* Profile view. Tokens, typography and buttons come from users/app.css. */
 
-* {
-    box-sizing: border-box;
-}
-
-.profile-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    margin-bottom: 32px;
-}
-
-.eyebrow,
 .profile-card h3 {
     color: var(--gold);
+    font-family: var(--font-sans);
     font-size: 13px;
     font-weight: 700;
     text-transform: uppercase;
 }
 
-.eyebrow {
-    margin: 0 0 4px;
-}
-
-h1,
 .information-card h2 {
-    font-family: Georgia, "Times New Roman", serif;
     line-height: 1.15;
-}
-
-h1 {
-    margin: 0;
-    font-size: 32px;
-}
-
-.edit-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 22px;
-    border-radius: 30px;
-    background: var(--maroon);
-    color: white;
-    font-size: 14px;
-    font-weight: 700;
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.edit-button:hover {
-    background: #780027;
-}
-
-.edit-button:focus-visible {
-    outline: 3px solid var(--gold);
-    outline-offset: 4px;
 }
 
 .profile-banner {
     position: relative;
     height: 260px;
-    border-radius: 22px;
+    border-radius: var(--radius-card);
     background: linear-gradient(120deg, #d8c8bb, #a2948d);
 }
 
@@ -114,7 +61,7 @@ h1 {
     min-width: 0;
     padding: 32px;
     border: 1px solid var(--border);
-    border-radius: 22px;
+    border-radius: var(--radius-card);
     background: white;
     overflow-wrap: anywhere;
 }
@@ -212,15 +159,6 @@ h1 {
 
 @media (max-width: 600px) {
 
-    .profile-header {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    h1 {
-        font-size: 26px;
-    }
-
     .profile-banner {
         height: 190px;
     }
@@ -248,8 +186,6 @@ h1 {
 
 .profile-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .profile-connected { color: #36724d; background: #edf6ef; border-radius: 20px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
-button.edit-button { border: 0; font-family: inherit; cursor: pointer; }
-button.edit-button:disabled { cursor: default; opacity: .65; }
 
 .private-profile { margin-top: 32px; }
 .profile-privacy-notice { margin-top: 24px; padding: 18px; background: #f5f2f3; border-radius: 12px; color: #62585b; }

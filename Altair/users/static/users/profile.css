@@ -1,16 +1,4 @@
-:root {
-    --maroon: #a00034;
-    --maroon-dark: #780027;
-    --gold: #a88423;
-    --background: #faf8f6;
-    --text: #251f21;
-    --muted: #766d72;
-    --border: #ebe6e8;
-}
-
-* {
-    box-sizing: border-box;
-}
+/* Profile edit / onboarding. Tokens, typography, buttons, cards and inputs come from users/app.css. */
 
 .topbar {
     display: flex;
@@ -18,12 +6,6 @@
     gap: 20px;
     padding-bottom: 22px;
     border-bottom: 1px solid var(--border);
-}
-
-.eyebrow {
-    color: var(--gold);
-    font: 700 13px Arial, sans-serif;
-    text-transform: uppercase;
 }
 
 .verified {
@@ -64,22 +46,6 @@
 
 .verified-icon {
     flex-shrink: 0;
-}
-
-h1,
-h2,
-h3 {
-    font-family: Georgia, "Times New Roman", serif;
-    line-height: 1.15;
-    margin: 0;
-}
-
-h1 {
-    font-size: clamp(32px, 3vw, 46px);
-}
-
-h2 {
-    font-size: 28px;
 }
 
 p {
@@ -157,12 +123,6 @@ p {
     min-width: 0;
 }
 
-.card {
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 19px;
-}
-
 .essentials {
     padding: 28px 36px 32px;
 }
@@ -197,12 +157,6 @@ input:not([type="checkbox"]),
 select,
 textarea {
     width: 100%;
-    padding: 15px 17px;
-    border: 1px solid #d9d1d5;
-    border-radius: 9px;
-    background: white;
-    color: var(--text);
-    font: inherit;
 }
 
 input[readonly] {
@@ -212,10 +166,6 @@ input[readonly] {
 textarea {
     resize: vertical;
     min-height: 108px;
-}
-
-::placeholder {
-    color: var(--muted);
 }
 
 small {
@@ -264,10 +214,6 @@ fieldset {
     cursor: pointer;
 }
 
-input[type="checkbox"] {
-    accent-color: var(--maroon);
-}
-
 .tag-choice:has(input:checked) {
     background: #f4dce4;
     outline: 1px solid var(--maroon);
@@ -301,25 +247,6 @@ input[type="checkbox"] {
     cursor: pointer;
 }
 
-.manage-clubs-button {
-    display: inline-block;
-    padding: 12px 18px;
-    border-radius: 8px;
-    background: var(--maroon);
-    color: white;
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.manage-clubs-button:hover {
-    background: var(--maroon-dark);
-}
-
-.manage-clubs-button:focus-visible {
-    outline: 2px solid var(--maroon);
-    outline-offset: 3px;
-}
-
 .photo-field {
     margin-top: 24px;
 }
@@ -329,19 +256,13 @@ input[type="checkbox"] {
 }
 
 .save-button {
-    display: block;
+    display: flex;
     width: 100%;
-    border: 0;
-    border-radius: 9px;
     margin-top: 8px;
     padding: 18px;
-    background: var(--maroon);
-    color: white;
-    font: 700 17px Arial, sans-serif;
-    cursor: pointer;
+    font-size: 17px;
 }
 
-.save-button:hover,
 .organizations summary:hover {
     background: var(--maroon-dark);
 }
@@ -413,11 +334,7 @@ input[type="checkbox"] {
 
 #interest-search {
     width: 100%;
-    padding: 10px 12px;
     margin-bottom: 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font: inherit;
 }
 
 #interest-options {
@@ -468,7 +385,6 @@ input[type="checkbox"] {
     display: none;
 }
 
-#interest-search:focus-visible,
 #interest-options .tag-choice:focus-within {
     outline: 2px solid var(--maroon);
     outline-offset: -2px;
@@ -478,7 +394,6 @@ input[type="checkbox"] {
 
 .preview-card {
     padding: 28px;
-    border-radius: 16px;
 }
 
 .preview-cover {

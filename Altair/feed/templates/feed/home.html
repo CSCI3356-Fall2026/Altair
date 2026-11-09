@@ -4,7 +4,7 @@
 {% block title %}Home{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'feed/home.css' %}?v=5">
+    <link rel="stylesheet" href="{% static 'feed/home.css' %}?v=6">
 {% endblock %}
 
 {% block sidebar %}
@@ -14,13 +14,15 @@
 {% block content_class %}home-page{% endblock %}
 
 {% block content %}
-<header>
+<header class="page-header">
+    <div>
         <p class="eyebrow">Altair / Home</p>
         <h1>Home</h1>
-        <p class="welcome">
+        <p class="muted">
             Welcome, {{ request.user.first_name|default:request.user.username }}.
         </p>
-    </header>
+    </div>
+</header>
 
 <section class="home-calendar-section" aria-labelledby="calendar-heading">
     <div class="home-section-heading calendar-heading-row">
@@ -105,14 +107,14 @@
                     <div class="event-actions">
                         {% if event.home_rsvp_status == 'going' %}
                             <span class="event-status">You're going</span>
-                            <a href="{% url 'event_detail' event.pk %}" class="home-button secondary">View details</a>
+                            <a href="{% url 'event_detail' event.pk %}" class="btn-outline btn-sm">View details</a>
                         {% elif event.home_rsvp_status == 'waitlist' %}
                             <span class="event-status">On waitlist</span>
-                            <a href="{% url 'event_detail' event.pk %}" class="home-button secondary">View details</a>
+                            <a href="{% url 'event_detail' event.pk %}" class="btn-outline btn-sm">View details</a>
                         {% else %}
                             <form method="post" action="{% url 'event_rsvp' event.pk %}">
                                 {% csrf_token %}
-                                <button class="home-button" type="submit">{% if event.is_full %}Join waitlist{% else %}RSVP{% endif %}</button>
+                                <button class="btn-primary btn-sm" type="submit">{% if event.is_full %}Join waitlist{% else %}RSVP{% endif %}</button>
                             </form>
                         {% endif %}
                     </div>
@@ -143,7 +145,7 @@
                     {% else %}
                         <form method="post" action="{% url 'clubs:membership_action' club.slug 'join' %}">
                             {% csrf_token %}
-                            <button class="home-button club-button" type="submit">{% if club.join_policy == 'open' %}Join{% else %}Request to join{% endif %}</button>
+                            <button class="btn-primary btn-sm club-button" type="submit">{% if club.join_policy == 'open' %}Join{% else %}Request to join{% endif %}</button>
                         </form>
                     {% endif %}
                 </div>

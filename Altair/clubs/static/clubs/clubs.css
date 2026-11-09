@@ -1,24 +1,15 @@
+/* Clubs. Tokens, typography, buttons, inputs and notices come from users/app.css. */
 .clubs-page{
     --content-width:1300px
 }
-.clubs-page a{
+.clubs-page a:not([class*="btn-"]){
     color:var(--maroon);
     text-decoration:none
 }
-.clubs-page a:hover{
+.clubs-page a:not([class*="btn-"]):hover{
     text-decoration:underline
 }
-.clubs-page h1{
-    font-family:Georgia,serif;
-    font-weight:500;
-    font-size:clamp(30px,3vw,44px);
-    line-height:1.15;
-    margin:8px 0 12px
-}
 .clubs-page h2{
-    font-family:Georgia,serif;
-    font-size:25px;
-    font-weight:500;
     margin:0 0 12px
 }
 .clubs-page h3{
@@ -27,61 +18,16 @@
 .clubs-page p{
     margin:8px 0 16px
 }
-.muted{
-    color:var(--muted)
-}
-.clubs-page .eyebrow{
-    font-size:12px;
-    font-weight:700;
-    letter-spacing:1.5px;
-    color:var(--gold)
-}
-.page-heading,.club-heading,.club-identity,.heading-actions,.section-heading,.card-actions,.card-top,.manage-row{
+.club-heading,.club-identity,.heading-actions,.section-heading,.card-actions,.card-top,.manage-row{
     display:flex;
     align-items:center;
     gap:16px
 }
-.page-heading,.club-heading,.section-heading,.card-actions,.card-top,.manage-row{
+.club-heading,.section-heading,.card-actions,.card-top,.manage-row{
     justify-content:space-between
-}
-.page-heading{
-    margin-bottom:28px
 }
 .heading-actions{
     flex-wrap:wrap
-}
-.button{
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    padding:11px 17px;
-    border:1px solid transparent;
-    border-radius:12px;
-    background:var(--maroon);
-    font:inherit;
-    font-size:14px;
-    font-weight:600;
-    cursor:pointer;
-    white-space:nowrap
-}
-.clubs-page a.button,.clubs-page button.button{
-    color:white;
-    text-decoration:none
-}
-.clubs-page .secondary{
-    color:var(--text)!important;
-    background:white;
-    border-color:var(--border)
-}
-.clubs-page .danger{
-    color:var(--maroon-dark)!important;
-    background:#fbebee;
-    border-color:#eed1d8
-}
-.button:disabled{
-    opacity:.6;
-    cursor:not-allowed;
-    white-space:normal
 }
 .club-tabs{
     display:flex;
@@ -103,7 +49,7 @@
 .panel{
     background:white;
     border:1px solid var(--border);
-    border-radius:22px;
+    border-radius:var(--radius-card);
     padding:26px
 }
 .club-grid,.event-grid{
@@ -171,16 +117,7 @@
     display:block;
     max-width:100%;
     width:100%;
-    padding:11px;
-    border:1px solid #dcd4d8;
-    border-radius:9px;
-    background:white;
-    color:var(--text);
-    font:inherit;
     margin-top:6px
-}
-.clubs-page input[type=checkbox]{
-    accent-color:var(--maroon)
 }
 .filters label:first-of-type{
     flex:1;
@@ -200,14 +137,10 @@
     text-align:center;
     grid-column:1/-1
 }
-.back-link{
-    display:inline-block;
-    margin-bottom:20px
-}
 .club-cover{
     height:175px;
     background:linear-gradient(120deg,#eedfe3,#f6efdf);
-    border-radius:22px 22px 0 0;
+    border-radius:var(--radius-card) var(--radius-card) 0 0;
     overflow:hidden
 }
 .club-cover img{
@@ -300,21 +233,8 @@
     grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));
     gap:0 24px
 }
-.notice{
-    border:1px solid #e8d7b1;
-    background:#fcf7eb;
-    color:#755922;
-    border-radius:14px;
-    padding:15px 20px;
-    margin-bottom:20px
-}
-.notice.error,.error,.errorlist{
+.error,.errorlist{
     color:#980f31
-}
-.notice.success{
-    background:#f0f8f1;
-    border-color:#cde4d0;
-    color:#315c39
 }
 .form-panel{
     max-width:850px
@@ -345,12 +265,8 @@
     font-size: 14px;
 }
 
-#club-interest-search {
+#club-interest-search{
     width: 100%;
-    padding: 10px 12px;
-    border: 1px solid #d6cfd2;
-    border-radius: 8px;
-    font: inherit;
 }
 
 #club-interest-options {
@@ -376,9 +292,6 @@
     display: none;
 }
 
-.club-interest-choice input {
-    accent-color: var(--maroon);
-}
 
 .club-interest-choice:has(input:checked) {
     background: #f4dce4;
@@ -394,7 +307,7 @@
     font-size:12px;
     color:var(--muted)
 }
-.club-form .button{
+.club-form .btn-primary{
     margin-top:16px
 }
 .member-controls,.member-edit{
@@ -448,10 +361,6 @@
     margin-bottom:20px;
     flex-wrap:wrap
 }
-.clubs-page :focus-visible{
-    outline:3px solid var(--gold);
-    outline-offset:3px
-}
 @media(max-width:1050px){
     .about-layout{
         grid-template-columns:1fr
@@ -461,9 +370,6 @@
     }
     .club-heading .heading-actions{
         padding-top:0
-    }
-    .page-heading{
-        flex-wrap:wrap
     }
     .club-identity{
         gap:12px
@@ -504,13 +410,6 @@
     .club-heading .heading-actions{
         gap:10px
     }
-}
-.clubs-page .clubs-hub-heading h1 {
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 34px;
-    font-weight: 700;
-    line-height: 1.2;
-    margin: 4px 0 0;
 }
 .club-title-row {
     display: flex;

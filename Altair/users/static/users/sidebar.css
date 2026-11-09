@@ -1,5 +1,5 @@
 /* Shared app sidebar (users/templates/users/sidebar.html).
-   Pages pair this with `.page { margin-left: 140px; }`. */
+   .app-main in users/app.css offsets content by --sidebar-width. */
 
 .sidebar {
     position: fixed;
@@ -8,7 +8,7 @@
     background: white;
     border-right: 1px solid var(--border);
     padding: 30px 16px;
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.5;
 }
@@ -19,7 +19,7 @@
     width: 46px;
     height: 46px;
     border-radius: 13px;
-    background: #a00034;
+    background: var(--maroon);
     color: white;
     text-decoration: none;
     font-weight: 700;
@@ -30,7 +30,7 @@
     display: block;
     padding: 8px 12px;
     border-radius: 8px;
-    color: #766d72;
+    color: var(--muted);
     text-decoration: none;
     font-weight: 600;
 }
@@ -56,7 +56,7 @@
 }
 
 .side-nav a.active {
-    background: #a00034;
+    background: var(--maroon);
     color: white;
 }
 
@@ -70,10 +70,10 @@
 .side-sign-out button {
     width: 100%;
     padding: 8px 12px;
-    border: 1px solid #ebe6e8;
+    border: 1px solid var(--border);
     border-radius: 8px;
     background: white;
-    color: #766d72;
+    color: var(--muted);
     font: inherit;
     font-weight: 600;
     text-align: left;
@@ -81,13 +81,13 @@
 }
 
 .side-sign-out button:hover {
-    border-color: #a00034;
-    color: #a00034;
+    border-color: var(--maroon);
+    color: var(--maroon);
 }
 
 .sidebar .side-nav a,
 .sidebar .side-sign-out button {
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: var(--font-sans);
     font-size: 15px;
     font-weight: 600;
     line-height: 1.5;

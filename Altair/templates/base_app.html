@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Altair | {% block title %}Home{% endblock %}</title>
 
-    <link rel="stylesheet" href="{% static 'users/app.css' %}">
-    <link rel="stylesheet" href="{% static 'users/sidebar.css' %}">
+    <link rel="stylesheet" href="{% static 'users/app.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'users/sidebar.css' %}?v=2">
     {% block extra_css %}{% endblock %}
 </head>
 <body{% if is_onboarding %} class="onboarding"{% endif %}>
@@ -19,7 +19,11 @@
 
     <main class="app-main">
         <div class="app-content {% block content_class %}{% endblock %}">
-            {% block before_content %}{% endblock %}
+            {% block before_content %}
+                {% for message in messages %}
+                    <div class="notice {{ message.tags }}" role="status">{{ message }}</div>
+                {% endfor %}
+            {% endblock %}
             {% block content %}{% endblock %}
         </div>
     </main>

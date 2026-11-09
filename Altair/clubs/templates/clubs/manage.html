@@ -9,7 +9,7 @@
         ←
         {{ club.name }}
     </a>
-    <header class="page-heading">
+    <header class="page-header">
         <div>
             <p class="eyebrow">
                 CLUB MANAGEMENT
@@ -38,10 +38,10 @@
                 </span>
                 <form method="post" action="{% url 'clubs:review_request' club.slug application.pk %}" class="heading-actions">
                     {% csrf_token %}
-                    <button class="button" name="action" value="approve">
+                    <button class="btn-primary" name="action" value="approve">
                         Accept
                     </button>
-                    <button class="button secondary" name="action" value="decline">
+                    <button class="btn-outline" name="action" value="decline">
                         Decline
                     </button>
                 </form>
@@ -81,7 +81,7 @@
                                     {% endfor %}
                                 </select>
                             </label>
-                            <button class="button secondary" type="submit">
+                            <button class="btn-outline" type="submit">
                                 Save member
                             </button>
                         </form>
@@ -89,7 +89,7 @@
                     {% if member.removable %}
                         <form method="post" action="{% url 'clubs:member_action' club.slug member.pk %}" onsubmit="return confirm('Remove this member from the club?');">
                             {% csrf_token %}
-                            <button class="button danger" name="action" value="remove">
+                            <button class="btn-danger" name="action" value="remove">
                                 Remove
                             </button>
                         </form>
@@ -105,7 +105,7 @@
         <form method="post" enctype="multipart/form-data" class="club-form">
             {% csrf_token %}
             {% include "clubs/form_fields.html" %}
-            <button class="button" type="submit">
+            <button class="btn-primary" type="submit">
                 Save club details
             </button>
         </form>
@@ -121,7 +121,7 @@
             <p>
                 This permanently removes the club, its announcements, events, and memberships.
             </p>
-            <a class="button danger" href="{% url 'clubs:delete' club.slug %}">
+            <a class="btn-danger" href="{% url 'clubs:delete' club.slug %}">
                 Delete club…
             </a>
         </section>

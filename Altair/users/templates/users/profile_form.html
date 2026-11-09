@@ -10,7 +10,7 @@
 {% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'users/profile.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'users/profile.css' %}?v=5">
 {% endblock %}
 
 {% block sidebar %}
@@ -183,7 +183,7 @@
                             {% endfor %}
                             {{ form.profile_clubs.errors }}
                         </fieldset>
-                        {% if not is_onboarding %}<a class="manage-clubs-button" href="{% url 'clubs:hub' %}">Manage my clubs →</a>{% else %}<p>Find clubs after completing your profile.</p>{% endif %}
+                        {% if not is_onboarding %}<a class="btn-primary manage-clubs-button" href="{% url 'clubs:hub' %}">Manage my clubs →</a>{% else %}<p>Find clubs after completing your profile.</p>{% endif %}
                     </section>
 
                     <div class="field photo-field">
@@ -205,7 +205,7 @@
                         <small>A wide image works best for your profile banner.</small>
                     </div>
                 </div>
-                <button class="save-button" type="submit">
+                <button class="btn-primary save-button" type="submit">
                     {% if is_onboarding %}
                         Save profile and explore Altair
                     {% else %}

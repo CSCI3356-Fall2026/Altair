@@ -1,15 +1,15 @@
 {% if club.viewer_membership %}
-    <a class="button secondary" href="{{ club.get_absolute_url }}">
+    <a class="btn-outline" href="{{ club.get_absolute_url }}">
         Joined ✓
     </a>
 {% elif club.pending %}
-    <a class="button secondary" href="{{ club.get_absolute_url }}">
+    <a class="btn-outline" href="{{ club.get_absolute_url }}">
         Request pending
     </a>
 {% else %}
     <form method="post" action="{% url 'clubs:membership_action' club.slug 'join' %}">
         {% csrf_token %}
-        <button class="button" type="submit">
+        <button class="btn-primary" type="submit">
             {% if club.join_policy == 'open' %}
                 Join club
             {% else %}
