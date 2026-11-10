@@ -1,0 +1,15 @@
+{% extends "base_app.html" %}
+{% load static %}
+
+{% block title %}Marketplace{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'marketplace/marketplace.css' %}?v=1">
+    <script src="{% static 'users/form_drafts.js' %}" defer></script>
+{% endblock %}
+
+{% block sidebar %}
+    {% include "users/sidebar.html" with active="marketplace" %}
+{% endblock %}
+
+{% block content_class %}page{% endblock %}

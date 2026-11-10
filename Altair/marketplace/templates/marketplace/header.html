@@ -1,0 +1,14 @@
+{# Marketplace title and sub-tabs. Include with: {% include "marketplace/header.html" %} (uses `tab`). #}
+<header class="page-header market-header">
+    <div>
+        <span class="eyebrow">Altair / Marketplace</span>
+        <h1>Marketplace</h1>
+        <p class="muted">Buy or sell with other students.</p>
+    </div>
+</header>
+
+<nav class="subtabs" aria-label="Marketplace">
+    <a href="{% url 'marketplace:list' %}" class="subtab{% if tab == 'listings' %} active{% endif %}"{% if tab == 'listings' %} aria-current="page"{% endif %}>Listings</a>
+    <a href="{% url 'marketplace:mine' %}" class="subtab{% if tab == 'mine' %} active{% endif %}"{% if tab == 'mine' %} aria-current="page"{% endif %}>Your listings</a>
+    <a href="{% url 'marketplace:create' %}" class="subtab{% if tab == 'post' %} active{% endif %}"{% if tab == 'post' %} aria-current="page"{% endif %}>Post an item</a>
+</nav>

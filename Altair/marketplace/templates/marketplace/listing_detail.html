@@ -1,0 +1,161 @@
+{% extends "marketplace/base.html" %}
+
+{% block title %}{{ listing.title }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'marketplace:list' %}" class="back-link">&larr; All listings</a>
+{% if clear_draft %}<span data-clear-draft="{{ clear_draft }}" hidden></span>{% endif %}
+
+<div class="detail-grid">
+    <article class="card listing-detail">
+        {% include "marketplace/photo.html" with listing=listing cls="detail-photo" %}
+        <div class="listing-body">
+            <div class="price-row">
+                <p class="price price-lg">{{ listing.price_label }}</p>
+                {% include "marketplace/status_pill.html" %}
+            </div>
+            <h1 class="item-title item-title-lg">{{ listing.title }}</h1>
+            <span class="condition">Condition: {{ listing.get_condition_display }}</span>
+            {% if listing.tag_list %}
+                <div class="market-tags">
+                    {% for tag in listing.tag_list %}
+                        <a class="market-tag" href="{% url 'marketplace:list' %}?tag={{ tag|urlencode }}">{{ tag }}</a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            <p class="listing-desc">{{ listing.description|linebreaksbr }}</p>
+
+            <div class="seller">
+                {% include "marketplace/avatar.html" with person=listing.seller %}
+                <div>
+                    <a class="seller-name" href="{% url 'student_profile' listing.seller.pk %}">{{ listing.seller.get_full_name|default:listing.seller.email }}</a>
+                    <div class="seller-sub">
+                        {% with profile=listing.seller.profile %}{{ profile.class_year }}{% if profile.major_1 %} · {{ profile.major_1 }}{% endif %}{% endwith %}
+                    </div>
+                    <div class="seller-sub">
+                        {% if rating_count %}<span class="star-on">★</span> {{ rating_avg }} · {{ rating_count }} rating{{ rating_count|pluralize }}{% else %}No seller ratings yet{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if not is_seller and listing.status != "sold" %}
+                {% if connection == "ACCEPTED" %}
+                    <a class="btn-primary btn-block" href="{% url 'marketplace:message' listing.pk %}">Message {{ listing.seller.first_name|default:"the seller" }}</a>
+                    <p class="note">Messaging opens your regular DM with {{ listing.seller.first_name|default:"the seller" }}. Marketplace inquiries live alongside your other chats, not in a separate inbox.</p>
+                {% elif connection == "PENDING" %}
+                    <button class="btn-primary btn-block" type="button" disabled>Connection request pending</button>
+                    <p class="note">Once you're connected you can message {{ listing.seller.first_name|default:"the seller" }} from your regular DMs.</p>
+                {% else %}
+                    <a class="btn-primary btn-block" href="{% url 'marketplace:message' listing.pk %}">Connect with {{ listing.seller.first_name|default:"the seller" }} to message</a>
+                    <p class="note">Direct messages on Altair are between connections. Send a request, then ask about the item in your regular DMs.</p>
+                {% endif %}
+            {% endif %}
+
+            {% if is_seller and listing.status != "sold" %}
+                <div class="owner-actions">
+                    <a class="btn-outline" href="{% url 'marketplace:edit' listing.pk %}">Edit listing</a>
+                    <form method="post" action="{% url 'marketplace:delete' listing.pk %}"
+                          onsubmit="return confirm('Remove this listing from the Marketplace?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-danger">Delete</button>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    </article>
+
+    <aside class="card exchange-panel">
+        <h2 class="section-heading">Exchange</h2>
+
+        {% if listing.status == "active" %}
+            {% if is_seller %}
+                <p class="muted">Agreed on a buyer? Reserve the item for them so it's off the market while you meet up.</p>
+                {% if buyer_choices %}
+                    <form method="post" action="{% url 'marketplace:reserve' listing.pk %}" class="reserve-form">
+                        {% csrf_token %}
+                        <label for="buyer">Buyer</label>
+                        <select id="buyer" name="buyer" required>
+                            <option value="">Choose a connection</option>
+                            {% for person in buyer_choices %}
+                                <option value="{{ person.pk }}">{{ person.get_full_name|default:person.email }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn-primary">Reserve item</button>
+                    </form>
+                {% else %}
+                    <p class="note">Buyers need to be one of your connections. Accept their connection request in <a href="{% url 'inbox' %}">Messages</a> first.</p>
+                {% endif %}
+            {% else %}
+                <p class="muted">Still available. Message the seller to set up a time and place to meet.</p>
+            {% endif %}
+
+        {% elif is_seller or is_buyer %}
+            <div class="exchange">
+                <div class="exchange-top">
+                    <span class="check{% if listing.status != 'sold' %} check-pending{% endif %}" aria-hidden="true">{% if listing.status == "sold" %}✓{% else %}…{% endif %}</span>
+                    <div>
+                        <div class="exchange-title">{% if listing.status == "sold" %}Exchange complete{% else %}Reserved for {% if is_buyer %}you{% else %}{{ listing.buyer.get_full_name|default:listing.buyer.email|default:"a former student" }}{% endif %}{% endif %}</div>
+                        <div class="exchange-sub">{% if listing.status == "sold" %}Both of you have confirmed the handoff{% else %}Each of you confirms once the item changes hands{% endif %}</div>
+                    </div>
+                </div>
+                <div class="confirm-rows">
+                    <div class="crow"><span>Buyer confirmed</span>{% if listing.buyer_confirmed %}<span class="cstatus done">Done</span>{% else %}<span class="cstatus">Waiting</span>{% endif %}</div>
+                    <div class="crow"><span>Seller confirmed</span>{% if listing.seller_confirmed %}<span class="cstatus done">Done</span>{% else %}<span class="cstatus">Waiting</span>{% endif %}</div>
+                </div>
+
+                {% if listing.status == "reserved" %}
+                    <div class="exchange-actions">
+                        {% if is_seller and not listing.seller_confirmed or is_buyer and not listing.buyer_confirmed %}
+                            <form method="post" action="{% url 'marketplace:confirm' listing.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-primary">{% if is_seller %}I handed it off{% else %}I got the item{% endif %}</button>
+                            </form>
+                        {% else %}
+                            <p class="note">Waiting on the {% if is_seller %}buyer{% else %}seller{% endif %} to confirm.</p>
+                        {% endif %}
+                        {% if is_seller %}
+                            <form method="post" action="{% url 'marketplace:release' listing.pk %}"
+                                  onsubmit="return confirm('Cancel this reservation and put the item back on the Marketplace?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-outline">Cancel reservation</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                {% if listing.status == "sold" %}
+                    <div class="rating">
+                        {% if rating %}
+                            <p class="q">{% if is_buyer %}Your rating{% else %}{{ listing.buyer.first_name|default:"The buyer" }}'s rating{% endif %}</p>
+                            <div class="stars" aria-label="{{ rating.stars }} out of 5 stars">
+                                {% for n in "12345" %}<span class="{% if forloop.counter <= rating.stars %}star-on{% endif %}">★</span>{% endfor %}
+                            </div>
+                            {% if rating.note %}<p class="rating-note">“{{ rating.note }}”</p>{% endif %}
+                        {% elif rating_form %}
+                            <form method="post" action="{% url 'marketplace:rate' listing.pk %}">
+                                {% csrf_token %}
+                                <p class="q">Rate {{ listing.seller.get_full_name|default:listing.seller.email }} as a seller</p>
+                                <p class="q-sub">Was the item accurate to the listing?</p>
+                                <fieldset class="star-input">
+                                    <legend class="visually-hidden">Stars</legend>
+                                    {% for value, label in rating_form.fields.stars.choices %}
+                                        <input type="radio" name="stars" value="{{ value }}" id="star-{{ value }}" required>
+                                        <label for="star-{{ value }}" title="{{ label }}">★<span class="visually-hidden">{{ label }}</span></label>
+                                    {% endfor %}
+                                </fieldset>
+                                <input class="rnote" type="text" name="note" maxlength="300" placeholder="Add a note for their rating (optional)" aria-label="Rating note">
+                                <button type="submit" class="btn-primary">Submit rating</button>
+                            </form>
+                        {% else %}
+                            <p class="note">The buyer hasn't rated this exchange yet.</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+
+        {% else %}
+            <p class="muted">{% if listing.status == "sold" %}This item has been sold.{% else %}This item is reserved for another student. It'll show up again if the deal falls through.{% endif %}</p>
+        {% endif %}
+    </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{# Listing photo or a placeholder. Include with: {% include "marketplace/photo.html" with listing=listing cls="photo" %} #}
+{% if listing.photo %}
+    <img class="{{ cls }}" src="{{ listing.photo.url }}" alt="{{ listing.title }}">
+{% else %}
+    <div class="{{ cls }} photo-empty" aria-hidden="true">No photo</div>
+{% endif %}

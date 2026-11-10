@@ -38,6 +38,7 @@ urlpatterns = [
     path("events/", include("events.urls")),
     path("clubs/", include("clubs.urls")),
     path("messages/", include("messaging.urls")),
+    path("marketplace/", include("marketplace.urls")),
     path("admin/", admin.site.urls),
     path("accounts/", include("allauth.urls")),
     path(

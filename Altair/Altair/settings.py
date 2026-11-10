@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'events.apps.EventsConfig',
     'messaging.apps.MessagingConfig',
     'clubs.apps.ClubsConfig',
+    'marketplace.apps.MarketplaceConfig',
 ]
 
 MIDDLEWARE = [

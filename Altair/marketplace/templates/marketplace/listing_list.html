@@ -1,0 +1,60 @@
+{% extends "marketplace/base.html" %}
+
+{% block content %}
+{% include "marketplace/header.html" %}
+
+<form method="get" class="market-filters" role="search">
+    <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input type="search" name="q" value="{{ search }}" placeholder="Search listings" aria-label="Search listings">
+    </label>
+    <select name="condition" aria-label="Condition">
+        <option value="">Any condition</option>
+        {% for value, label in conditions %}
+            <option value="{{ value }}"{% if value == selected_condition %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    {% if selected_tag %}<input type="hidden" name="tag" value="{{ selected_tag }}">{% endif %}
+    <button type="submit" class="btn-primary">Search</button>
+    {% if search or selected_tag or selected_condition %}
+        <a href="{% url 'marketplace:list' %}" class="clear-link">Clear</a>
+    {% endif %}
+</form>
+
+<h2 class="section-heading">
+    {% if selected_tag %}Tagged “{{ selected_tag }}”{% else %}Current Listings{% endif %}
+</h2>
+
+<div class="listing-grid">
+    {% for listing in listings %}
+        <a href="{% url 'marketplace:detail' listing.pk %}" class="listing-card">
+            {% include "marketplace/photo.html" with listing=listing cls="listing-photo" %}
+            <div class="listing-body">
+                <div class="price-row">
+                    <p class="price">{{ listing.price_label }}</p>
+                    {% if listing.status != "active" %}{% include "marketplace/status_pill.html" %}{% endif %}
+                </div>
+                <h3 class="item-title">{{ listing.title }}</h3>
+                <span class="condition">Condition: {{ listing.get_condition_display }}</span>
+                {% if listing.tag_list %}
+                    <div class="market-tags">
+                        {% for tag in listing.tag_list %}<span class="market-tag">{{ tag }}</span>{% endfor %}
+                    </div>
+                {% endif %}
+                <p class="listing-seller">
+                    {% if listing.seller == request.user %}Your listing{% else %}{{ listing.seller.get_full_name|default:listing.seller.email }}{% endif %}
+                    · {{ listing.created_at|timesince }} ago
+                </p>
+            </div>
+        </a>
+    {% empty %}
+        <div class="empty">
+            {% if search or selected_tag or selected_condition %}
+                <p>No listings match that search.</p>
+            {% else %}
+                <p>Nothing for sale yet. <a href="{% url 'marketplace:create' %}">Post the first item!</a></p>
+            {% endif %}
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{# One row in Your listings. Include with: {% include "marketplace/mine_card.html" with listing=listing buying=False %} #}
+<a href="{% url 'marketplace:detail' listing.pk %}" class="mine-card">
+    {% include "marketplace/photo.html" with listing=listing cls="mine-thumb" %}
+    <div class="mine-info">
+        <p class="mine-title">{{ listing.title }}</p>
+        <p class="mine-price">{{ listing.price_label }}</p>
+        <div class="mine-meta">
+            {% include "marketplace/status_pill.html" %}
+            <span class="mine-sub">
+                {% if buying %}
+                    From {{ listing.seller.get_full_name|default:listing.seller.email }}
+                    {% if listing.status == "reserved" and not listing.buyer_confirmed %}· Confirm when you get it{% elif listing.status == "sold" and not listing.rating %}· Rate the seller{% endif %}
+                {% else %}
+                    Listed {{ listing.created_at|date:"n/j/Y" }}
+                    {% if listing.status == "reserved" %}· For {{ listing.buyer.get_full_name|default:listing.buyer.email|default:"a former student" }}{% if not listing.seller_confirmed %}, confirm the handoff{% endif %}{% endif %}
+                {% endif %}
+            </span>
+        </div>
+    </div>
+</a>

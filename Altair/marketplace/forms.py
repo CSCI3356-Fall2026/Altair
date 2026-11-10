@@ -1,0 +1,55 @@
+from django import forms
+
+from .models import MAX_TAGS, Listing, SellerRating
+
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+
+
+class ListingForm(forms.ModelForm):
+    class Meta:
+        model = Listing
+        fields = ["photo", "title", "price", "condition", "description", "tags"]
+        labels = {
+            "title": "Item",
+            "price": "Price ($)",
+            "tags": "Tags",
+        }
+        help_texts = {
+            "tags": f"Comma separated, up to {MAX_TAGS}.",
+            "price": "Enter 0 to give it away for free.",
+        }
+        widgets = {
+            "photo": forms.ClearableFileInput(attrs={"accept": "image/*"}),
+            "title": forms.TextInput(attrs={"placeholder": "e.g. TI-84 Plus graphing calculator"}),
+            "price": forms.NumberInput(attrs={"min": 0, "max": 10000, "step": "0.01", "placeholder": "0"}),
+            "description": forms.Textarea(attrs={"rows": 4, "placeholder": "What are you selling, and why?"}),
+            "tags": forms.TextInput(attrs={"placeholder": "e.g. Electronics, Calculators, STEM"}),
+        }
+
+    def clean_photo(self):
+        photo = self.cleaned_data.get("photo")
+        if photo and getattr(photo, "size", 0) > MAX_PHOTO_BYTES:
+            raise forms.ValidationError("Photos can be at most 5 MB.")
+        return photo
+
+    def clean_tags(self):
+        tags = []
+        for raw in self.cleaned_data["tags"].split(","):
+            tag = " ".join(raw.split())[:24]
+            if tag and tag.casefold() not in (t.casefold() for t in tags):
+                tags.append(tag)
+        if len(tags) > MAX_TAGS:
+            raise forms.ValidationError(f"Use at most {MAX_TAGS} tags.")
+        return ",".join(tags)
+
+
+class RatingForm(forms.ModelForm):
+    stars = forms.TypedChoiceField(choices=[(n, f"{n} star{'s' if n > 1 else ''}") for n in range(5, 0, -1)],
+                                   coerce=int, widget=forms.RadioSelect)
+
+    class Meta:
+        model = SellerRating
+        fields = ["stars", "note"]
+        widgets = {
+            "note": forms.TextInput(attrs={"placeholder": "Add a note for their rating (optional)"}),
+        }

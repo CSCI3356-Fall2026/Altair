@@ -5,6 +5,7 @@
         <a href="{% url 'home' %}"{% if active == "home" %} class="active" aria-current="page"{% endif %}>Home</a>
         <a href="{% url 'event_list' %}"{% if active == "events" %} class="active" aria-current="page"{% endif %}>Events</a>
         <a href="{% url 'clubs:hub' %}"{% if active == "clubs" %} class="active" aria-current="page"{% endif %}>Clubs</a>
+        <a href="{% url 'marketplace:list' %}"{% if active == "marketplace" %} class="active" aria-current="page"{% endif %}>Marketplace</a>
         <a href="{% url 'inbox' %}"{% if active == "messages" %} class="active" aria-current="page"{% endif %}>Messages{% if messaging_badge %} <span class="nav-badge" aria-label="{{ messaging_badge }} new">{{ messaging_badge }}</span>{% endif %}</a>
         <a href="{% url 'profile' %}"{% if active == "profile" %} class="active" aria-current="page"{% endif %}>Profile</a>
         <a href="{% url 'account_settings' %}"

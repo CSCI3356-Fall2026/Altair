@@ -1,0 +1,40 @@
+{% extends "marketplace/base.html" %}
+
+{% block title %}Your listings{% endblock %}
+
+{% block content %}
+{% include "marketplace/header.html" %}
+
+<div class="mine-grid">
+    <section>
+        <div class="section-head">
+            <h2 class="section-heading">Selling</h2>
+            <span class="muted">{% if rating_count %}<span class="star-on">★</span> {{ rating_avg }} seller rating · {{ rating_count }} review{{ rating_count|pluralize }}{% else %}No seller ratings yet{% endif %}</span>
+        </div>
+        <div class="mine-list">
+            {% for listing in selling %}
+                {% include "marketplace/mine_card.html" with listing=listing buying=False %}
+            {% empty %}
+                <div class="empty">
+                    <p>You haven't listed anything. <a href="{% url 'marketplace:create' %}">Post an item</a></p>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section>
+        <div class="section-head">
+            <h2 class="section-heading">Buying</h2>
+        </div>
+        <div class="mine-list">
+            {% for listing in buying %}
+                {% include "marketplace/mine_card.html" with listing=listing buying=True %}
+            {% empty %}
+                <div class="empty">
+                    <p>When a seller reserves an item for you, it shows up here.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

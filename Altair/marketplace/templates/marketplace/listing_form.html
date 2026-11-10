@@ -1,0 +1,68 @@
+{% extends "marketplace/base.html" %}
+
+{% block title %}{% if editing %}Edit listing{% else %}Post an item{% endif %}{% endblock %}
+
+{% block content %}
+{% if editing %}
+    <a href="{% url 'marketplace:detail' listing.pk %}" class="back-link">&larr; Back to listing</a>
+{% else %}
+    {% include "marketplace/header.html" %}
+{% endif %}
+
+<div class="card form-card">
+    <h2 class="section-heading">{% if editing %}Edit listing{% else %}Post an item{% endif %}</h2>
+
+    <form method="post" enctype="multipart/form-data" class="market-form"{% if not editing %} data-draft-key="listing-new"{% endif %}{% if form.errors %} data-has-errors{% endif %}>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        {% with photo=form.photo %}
+            <div class="field">
+                <label class="upload" for="{{ photo.id_for_label }}">
+                    <img class="upload-preview" alt=""{% if editing and listing.photo %} src="{{ listing.photo.url }}"{% else %} hidden{% endif %}>
+                    <span class="upload-title">{% if editing and listing.photo %}Change photo{% else %}Add a photo{% endif %}</span>
+                    <span class="upload-sub">Take one or choose from your library</span>
+                </label>
+                <input type="file" name="{{ photo.html_name }}" id="{{ photo.id_for_label }}" accept="image/*" class="visually-hidden">
+                {% if editing and listing.photo %}
+                    <label class="clear-photo"><input type="checkbox" name="{{ photo.html_name }}-clear"> Remove current photo</label>
+                {% endif %}
+                {% for error in photo.errors %}<p class="error">{{ error }}</p>{% endfor %}
+            </div>
+        {% endwith %}
+
+        {% for field in form %}
+            {% if field.name != "photo" %}
+                <div class="field" id="field-{{ field.name }}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                    {{ field }}
+                    {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+                    {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        <div class="form-actions">
+            {% if editing %}<a class="btn-outline" href="{% url 'marketplace:detail' listing.pk %}">Cancel</a>{% endif %}
+            <button type="submit" class="btn-primary">{% if editing %}Save changes{% else %}Post to Marketplace{% endif %}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Show the chosen photo in the upload box before posting
+    document.querySelectorAll(".market-form input[type=file]").forEach((input) => {
+        const box = document.querySelector(`label.upload[for="${input.id}"]`);
+        const preview = box.querySelector(".upload-preview");
+        input.addEventListener("change", () => {
+            const file = input.files[0];
+            if (!file) return;
+            preview.src = URL.createObjectURL(file);
+            preview.hidden = false;
+            box.querySelector(".upload-title").textContent = file.name;
+        });
+    });
+</script>
+{% endblock %}

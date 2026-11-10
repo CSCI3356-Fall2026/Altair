@@ -1,0 +1,714 @@
+/* Marketplace. Base typography, buttons, inputs, cards and tokens live in users/app.css. */
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.market-header {
+    margin-bottom: 0;
+}
+
+.section-heading {
+    font-size: 20px;
+    margin: 0 0 14px;
+}
+
+.section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin-bottom: 14px;
+}
+
+.section-head .section-heading {
+    margin: 0;
+}
+
+.section-head .muted {
+    margin: 0;
+    font-size: 13px;
+}
+
+.empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: var(--muted);
+    padding: 40px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-card);
+}
+
+.empty p {
+    margin: 0;
+}
+
+.empty a,
+.note a {
+    color: var(--maroon);
+    font-weight: 700;
+}
+
+/* ---------- Sub-tabs ---------- */
+.subtabs {
+    display: flex;
+    gap: 26px;
+    margin: 24px 0 28px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+}
+
+.subtab {
+    margin-bottom: -1px;
+    padding: 12px 2px;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.subtab:hover {
+    color: var(--maroon);
+}
+
+.subtab.active {
+    color: var(--maroon);
+    border-bottom-color: var(--maroon);
+}
+
+/* ---------- Search ---------- */
+.market-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.search {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 220px;
+    padding: 0 12px;
+    border: 1px solid var(--input-border);
+    border-radius: var(--radius-control);
+    background: white;
+}
+
+.search:focus-within {
+    border-color: var(--maroon);
+    box-shadow: var(--focus-ring);
+}
+
+.search svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+}
+
+.market-filters .search input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+    font-size: 14px;
+}
+
+.market-filters select {
+    font-size: 14px;
+}
+
+.clear-link {
+    color: var(--maroon);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* ---------- Listing cards ---------- */
+.listing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+}
+
+.listing-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    color: inherit;
+    text-decoration: none;
+}
+
+.listing-card:hover {
+    border-color: var(--maroon);
+}
+
+.listing-photo,
+.detail-photo {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    background: var(--border);
+}
+
+.photo-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.listing-body {
+    padding: 18px 20px 20px;
+}
+
+.price-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.price {
+    margin: 0;
+    color: var(--maroon);
+    font-family: var(--font-serif);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.price-lg {
+    font-size: 32px;
+}
+
+.item-title {
+    margin: 6px 0 10px;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.item-title-lg {
+    font-size: 20px;
+}
+
+.condition {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--tag-bg);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.market-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.market-tag {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #f6efdc;
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    text-transform: uppercase;
+}
+
+a.market-tag:hover {
+    background: #efe3c2;
+}
+
+.listing-seller {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* ---------- Status pills ---------- */
+.status-pill {
+    flex: none;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.status-active {
+    background: #fbebee;
+    color: var(--maroon);
+}
+
+.status-reserved {
+    background: #f6efdc;
+    color: var(--gold);
+}
+
+.status-sold {
+    background: var(--tag-bg);
+    color: var(--muted);
+}
+
+/* ---------- Detail ---------- */
+.detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+    gap: 24px;
+    align-items: start;
+}
+
+.listing-detail {
+    overflow: hidden;
+}
+
+.listing-desc {
+    margin: 16px 0;
+    color: var(--text);
+    font-size: 15px;
+}
+
+.seller {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.avatar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--maroon);
+    color: white;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    object-fit: cover;
+}
+
+.seller-name {
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.seller-name:hover {
+    color: var(--maroon);
+    text-decoration: underline;
+}
+
+.seller-sub {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.star-on {
+    color: var(--gold);
+}
+
+.btn-block {
+    width: 100%;
+    margin-top: 18px;
+}
+
+.note {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.owner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+}
+
+.owner-actions form {
+    margin: 0;
+}
+
+/* ---------- Exchange panel ---------- */
+.exchange-panel {
+    padding: 22px 24px;
+}
+
+.exchange-panel > .muted {
+    margin: 0;
+    font-size: 14px;
+}
+
+.reserve-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.reserve-form label {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.exchange {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.exchange-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--tag-bg);
+}
+
+.check {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--maroon);
+    color: white;
+    font-size: 12px;
+}
+
+.check-pending {
+    background: var(--gold);
+}
+
+.exchange-title {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.exchange-sub {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.confirm-rows {
+    padding: 4px 14px;
+}
+
+.crow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 0;
+    font-size: 14px;
+}
+
+.crow + .crow {
+    border-top: 1px solid var(--border);
+}
+
+.cstatus {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.cstatus.done {
+    color: var(--gold);
+}
+
+.exchange-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    border-top: 1px solid var(--border);
+}
+
+.exchange-actions form,
+.exchange-actions .note {
+    margin: 0;
+}
+
+.rating {
+    padding: 16px 14px;
+    border-top: 1px solid var(--border);
+}
+
+.q {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.q-sub {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.stars {
+    color: var(--border);
+    font-size: 22px;
+    letter-spacing: 4px;
+}
+
+.rating-note {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+/* Radios are 5..1 in the markup; row-reverse shows them 1..5 so "~" can light up lower stars */
+.star-input {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.star-input input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.star-input label {
+    color: var(--border);
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.star-input input:checked ~ label,
+.star-input label:hover,
+.star-input label:hover ~ label {
+    color: var(--gold);
+}
+
+.star-input input:focus-visible + label {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.rnote {
+    display: block;
+    width: 100%;
+    margin: 12px 0;
+    font-size: 14px;
+}
+
+/* ---------- Your listings ---------- */
+.mine-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: start;
+}
+
+.mine-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mine-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    color: inherit;
+    text-decoration: none;
+}
+
+.mine-card:hover {
+    border-color: var(--maroon);
+}
+
+.mine-thumb {
+    flex: none;
+    width: 68px;
+    height: 68px;
+    border-radius: 10px;
+    background: var(--border);
+    object-fit: cover;
+    font-size: 10px;
+}
+
+.mine-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.mine-title {
+    margin: 0;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mine-price {
+    margin: 2px 0 0;
+    color: var(--maroon);
+    font-family: var(--font-serif);
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.mine-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 6px;
+}
+
+.mine-sub {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* ---------- Post form ---------- */
+.form-card {
+    max-width: 620px;
+    padding: 24px 28px;
+}
+
+.field {
+    margin-bottom: 18px;
+}
+
+.field > label:not(.upload, .clear-photo) {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.field input:not([type="file"], [type="checkbox"]),
+.field select,
+.field textarea {
+    width: 100%;
+    font-size: 14px;
+}
+
+.help {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.error {
+    margin: 4px 0 0;
+    color: var(--maroon);
+    font-size: 13px;
+}
+
+.upload {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 28px;
+    border: 1.5px dashed var(--input-border);
+    border-radius: 12px;
+    background: var(--background);
+    text-align: center;
+    cursor: pointer;
+}
+
+.upload:hover,
+.field:focus-within .upload {
+    border-color: var(--maroon);
+}
+
+.upload-preview {
+    max-width: 100%;
+    max-height: 220px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.upload-title {
+    font-size: 14px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.upload-sub {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.clear-photo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+@media (max-width: 920px) {
+    .detail-grid,
+    .mine-grid {
+        grid-template-columns: 1fr;
+    }
+}
