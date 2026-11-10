@@ -72,6 +72,7 @@ def event_detail(request, pk):
     return render(request, "events/event_detail.html", {
         "event": event, "my_rsvp": event.rsvps.filter(user=request.user).first(),
         "can_manage": event.can_manage(request.user),
+        "clear_draft": request.session.pop("clear_draft", None),
     })
 
 
@@ -144,6 +145,7 @@ def event_create(request):
             event.host = request.user
             event.save()
             form.save_m2m()
+        request.session["clear_draft"] = "event-new"
         return redirect("event_detail", pk=event.pk)
     return render(request, "events/event_form.html", {"form": form})
 
