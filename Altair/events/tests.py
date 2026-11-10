@@ -243,3 +243,99 @@ class ClassYearVisibilityTests(TestCase):
 
         self.assertEqual(event.rsvps.get(user=senior).status, RSVP.GOING)
         self.assertEqual(event.rsvps.get(user=self.sophomore).status, RSVP.WAITLIST)
+
+
+class SignupSlotTests(TestCase):
+    def setUp(self):
+        self.host = make_student("host")
+        self.guest = make_student("guest")
+        self.event = Event.objects.create(host=self.host, title="Tailgate", description="x", location="Lot A",
+                                          start_time=timezone.now() + timedelta(days=2))
+
+    def test_host_adds_and_removes_items(self):
+        self.client.force_login(self.host)
+
+        self.client.post(reverse("slot_add", args=[self.event.pk]), {"item": "Cooler"})
+        slot = self.event.slots.get()
+        self.client.post(reverse("slot_remove", args=[self.event.pk, slot.pk]))
+
+        self.assertEqual(slot.item, "Cooler")
+        self.assertFalse(self.event.slots.exists())
+
+    def test_only_host_can_add_items(self):
+        self.client.force_login(self.guest)
+
+        response = self.client.post(reverse("slot_add", args=[self.event.pk]), {"item": "Cooler"})
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(self.event.slots.exists())
+
+    def test_must_rsvp_before_claiming(self):
+        slot = self.event.slots.create(item="Speaker")
+        self.client.force_login(self.guest)
+
+        self.client.post(reverse("slot_claim", args=[self.event.pk, slot.pk]))
+        slot.refresh_from_db()
+        self.assertIsNone(slot.claimed_by)
+
+        self.event.add_rsvp(self.guest)
+        self.client.post(reverse("slot_claim", args=[self.event.pk, slot.pk]))
+        slot.refresh_from_db()
+        self.assertEqual(slot.claimed_by, self.guest)
+
+    def test_cannot_take_an_item_someone_else_claimed(self):
+        other = make_student("other")
+        slot = self.event.slots.create(item="Cooler", claimed_by=other)
+        self.event.add_rsvp(self.guest)
+        self.client.force_login(self.guest)
+
+        self.client.post(reverse("slot_claim", args=[self.event.pk, slot.pk]))
+
+        slot.refresh_from_db()
+        self.assertEqual(slot.claimed_by, other)
+
+    def test_unclaim_and_cancelling_rsvp_free_the_item(self):
+        speaker = self.event.slots.create(item="Speaker", claimed_by=self.guest)
+        cooler = self.event.slots.create(item="Cooler", claimed_by=self.guest)
+        self.event.add_rsvp(self.guest)
+        self.client.force_login(self.guest)
+
+        self.client.post(reverse("slot_unclaim", args=[self.event.pk, speaker.pk]))
+        self.event.cancel_rsvp(self.guest)
+
+        speaker.refresh_from_db()
+        cooler.refresh_from_db()
+        self.assertIsNone(speaker.claimed_by)
+        self.assertIsNone(cooler.claimed_by)
+
+    def test_item_limit(self):
+        self.client.force_login(self.host)
+        for i in range(16):
+            self.client.post(reverse("slot_add", args=[self.event.pk]), {"item": f"Item {i}"})
+
+        self.assertEqual(self.event.slots.count(), 15)
+
+
+class EventDraftTests(TestCase):
+    def setUp(self):
+        self.student = make_student("student")
+        self.client.force_login(self.student)
+
+    def test_create_form_saves_drafts(self):
+        response = self.client.get(reverse("event_create"))
+
+        self.assertContains(response, 'data-draft-key="event-new"')
+        self.assertContains(response, "form_drafts.js")
+
+    def test_draft_is_cleared_after_posting(self):
+        start = (timezone.localtime() + timedelta(days=3)).replace(hour=15, minute=0).strftime("%Y-%m-%dT%H:%M")
+        response = self.client.post(reverse("event_create"), {
+            "title": "Study break", "category": "academic", "start_time": start,
+            "location": "Bapst", "description": "x",
+        }, follow=True)
+
+        self.assertContains(response, 'data-clear-draft="event-new"')
+
+        # Only the first page after posting clears it
+        detail = self.client.get(response.request["PATH_INFO"])
+        self.assertNotContains(detail, "data-clear-draft")
