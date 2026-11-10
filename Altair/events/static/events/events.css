@@ -341,3 +341,73 @@
     outline: 2px solid var(--maroon);
     outline-offset: 2px;
 }
+/* What to bring (sign-up slots) */
+
+.slots-card {
+    margin-top: 16px;
+}
+
+.slots-card h2 {
+    font-size: 20px;
+    margin-bottom: 4px;
+}
+
+.slot-list {
+    list-style: none;
+    padding: 0;
+    margin: 14px 0 0;
+}
+
+.slot {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+}
+
+.slot-item {
+    font-weight: 700;
+    min-width: 140px;
+}
+
+.slot-status {
+    flex: 1;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.slot-open {
+    color: var(--gold);
+    font-weight: 700;
+}
+
+.slot-claimed .slot-item {
+    color: var(--muted);
+}
+
+.slot-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.slot-remove {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.slot-add {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.slot-add input {
+    flex: 1;
+    max-width: 320px;
+}

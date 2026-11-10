@@ -13,9 +13,10 @@ from clubs.models import Club
 from clubs.services import require_manager
 from users.models import InterestTag, Profile
 from .forms import EventForm
-from .models import Event
+from .models import RSVP, Event, SignupSlot
 
 HAPPENING_NOW_HOURS = 2
+MAX_SLOTS_PER_EVENT = 15
 
 
 def profile_is_complete(user):
@@ -167,3 +168,55 @@ def event_edit(request, pk):
             messages.success(request, "Event updated.")
             return redirect("event_detail", pk=pk)
     return render(request, "events/event_form.html", {"form": form, "editing": True, "event": event})
+
+
+def viewable_event(request, pk):
+    return get_object_or_404(Event.objects.visible_to(request.user), pk=pk)
+
+
+@login_required
+@require_POST
+def slot_add(request, pk):
+    event = viewable_event(request, pk)
+    if not event.can_manage(request.user):
+        raise PermissionDenied
+    item = request.POST.get("item", "").strip()[:80]
+    if not item:
+        messages.error(request, "Type what you need people to bring.")
+    elif event.slots.count() >= MAX_SLOTS_PER_EVENT:
+        messages.error(request, f"Events can have up to {MAX_SLOTS_PER_EVENT} items.")
+    else:
+        event.slots.create(item=item)
+    return redirect("event_detail", pk=pk)
+
+
+@login_required
+@require_POST
+def slot_remove(request, pk, slot_id):
+    event = viewable_event(request, pk)
+    if not event.can_manage(request.user):
+        raise PermissionDenied
+    event.slots.filter(pk=slot_id).delete()
+    return redirect("event_detail", pk=pk)
+
+
+@login_required
+@require_POST
+def slot_claim(request, pk, slot_id):
+    event = viewable_event(request, pk)
+    if not event.rsvps.filter(user=request.user, status=RSVP.GOING).exists():
+        messages.error(request, "RSVP to the event before claiming something to bring.")
+        return redirect("event_detail", pk=pk)
+    # Only claims the slot if nobody else got it first
+    claimed = SignupSlot.objects.filter(pk=slot_id, event=event, claimed_by__isnull=True).update(claimed_by=request.user)
+    if not claimed:
+        messages.error(request, "Someone already claimed that item.")
+    return redirect("event_detail", pk=pk)
+
+
+@login_required
+@require_POST
+def slot_unclaim(request, pk, slot_id):
+    event = viewable_event(request, pk)
+    SignupSlot.objects.filter(pk=slot_id, event=event, claimed_by=request.user).update(claimed_by=None)
+    return redirect("event_detail", pk=pk)

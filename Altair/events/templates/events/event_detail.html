@@ -66,6 +66,57 @@
     {% endif %}
 </div>
 
+<div class="card slots-card">
+    <h2>What to bring</h2>
+    {% if event.slots.exists %}
+        <p class="muted">{% if my_rsvp.status == "going" %}Claim something you can bring.{% else %}RSVP to claim something to bring.{% endif %}</p>
+        <ul class="slot-list">
+            {% for slot in event.slots.all %}
+                <li class="slot{% if slot.claimed_by %} slot-claimed{% endif %}">
+                    <span class="slot-item">{{ slot.item }}</span>
+                    {% if slot.claimed_by %}
+                        <span class="slot-status">
+                            {% if slot.claimed_by == request.user %}You're bringing this{% else %}{{ slot.claimed_by.get_full_name|default:slot.claimed_by.email }} is bringing this{% endif %}
+                        </span>
+                    {% else %}
+                        <span class="slot-status slot-open">Still needed</span>
+                    {% endif %}
+
+                    <span class="slot-actions">
+                        {% if slot.claimed_by == request.user %}
+                            <form method="post" action="{% url 'slot_unclaim' event.pk slot.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-outline btn-sm">Unclaim</button>
+                            </form>
+                        {% elif not slot.claimed_by and my_rsvp.status == "going" %}
+                            <form method="post" action="{% url 'slot_claim' event.pk slot.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-primary btn-sm">I'll bring it</button>
+                            </form>
+                        {% endif %}
+                        {% if can_manage %}
+                            <form method="post" action="{% url 'slot_remove' event.pk slot.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="slot-remove" aria-label="Remove {{ slot.item }}">Remove</button>
+                            </form>
+                        {% endif %}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="muted">{% if can_manage %}Add anything you need people to bring, like a cooler or a speaker.{% else %}The host hasn't asked for anything yet.{% endif %}</p>
+    {% endif %}
+
+    {% if can_manage %}
+        <form method="post" action="{% url 'slot_add' event.pk %}" class="slot-add">
+            {% csrf_token %}
+            <input type="text" name="item" maxlength="80" placeholder="e.g. Cooler" aria-label="Item needed" required>
+            <button type="submit" class="btn-outline btn-sm">Add item</button>
+        </form>
+    {% endif %}
+</div>
+
 <div class="card attendee-card">
     <h2>Who's going</h2>
     {% for rsvp in event.going %}

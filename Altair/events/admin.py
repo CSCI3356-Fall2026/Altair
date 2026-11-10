@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import RSVP, Event
+from .models import RSVP, Event, SignupSlot
 
 
 @admin.register(Event)
@@ -14,3 +14,8 @@ class EventAdmin(admin.ModelAdmin):
 class RSVPAdmin(admin.ModelAdmin):
     list_display = ["event", "user", "status", "created_at"]
     list_filter = ["status"]
+
+
+@admin.register(SignupSlot)
+class SignupSlotAdmin(admin.ModelAdmin):
+    list_display = ["item", "event", "claimed_by"]

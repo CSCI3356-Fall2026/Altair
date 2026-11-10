@@ -109,6 +109,9 @@ class Event(models.Model):
         was_going = rsvp.status == RSVP.GOING
         rsvp.delete()
 
+        # Anything they said they'd bring is open again for someone else
+        self.slots.filter(claimed_by=user).update(claimed_by=None)
+
         # A spot opened up, so the first eligible person on the waitlist gets it
         if was_going:
             for waiting in self.waitlist().select_related("user"):
@@ -171,3 +174,24 @@ class RSVP(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.event} ({self.status})"
+
+
+class SignupSlot(models.Model):
+    """Something the host needs for the event, like a cooler, that an attendee can claim."""
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="slots")
+    item = models.CharField(max_length=80)
+    claimed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="claimed_slots",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.item} ({self.event})"
