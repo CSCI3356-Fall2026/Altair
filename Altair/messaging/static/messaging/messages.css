@@ -350,6 +350,102 @@ a.person-name:hover { color: var(--maroon); text-decoration: underline; }
 
 .chat-text { font-size: 15px; }
 
+/* ---------- Marketplace inquiries ---------- */
+.conv-about {
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #f6efdc;
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.inquiry-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--tag-bg);
+}
+
+.inquiry-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: white;
+    font-size: 13px;
+}
+
+.inquiry-chip a {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.inquiry-chip a:hover { color: var(--maroon); }
+.inquiry-chip form { margin: 0; }
+.inquiry-chip .link-button { color: var(--muted); }
+
+.inquiry-hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* The "Asking about [item]" card a buyer's inquiry adds to the thread */
+.chat-bubble.listing-bubble {
+    padding: 6px;
+}
+
+.listing-card-msg {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 8px 4px 4px;
+    border-radius: 12px;
+    background: white;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.listing-card-msg img,
+.listing-card-ph {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    border-radius: 8px;
+    background: var(--border);
+    object-fit: cover;
+}
+
+.listing-card-msg > span:last-child {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.listing-card-kicker {
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.listing-card-title { font-weight: 700; }
+
+.listing-card-price {
+    color: var(--maroon);
+    font-family: var(--font-serif);
+    font-weight: 700;
+}
+
+.listing-bubble .chat-meta { padding: 2px 6px 0; }
+
 .chat-meta {
     margin-top: 2px;
     font-size: 11px;

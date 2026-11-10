@@ -1,6 +1,5 @@
-from django.db.models import Q
-
 from .models import Connection, Message
+from .permissions import messageable_user_ids
 
 
 def messaging_badge(request):
@@ -11,14 +10,10 @@ def messaging_badge(request):
 
     pending_requests = Connection.objects.filter(receiver=user, status="PENDING").count()
 
-    # Unread messages only count while you're still connected to the sender
-    connected_ids = set()
-    for requester_id, receiver_id in Connection.objects.filter(
-        Q(requester=user) | Q(receiver=user), status="ACCEPTED"
-    ).values_list("requester_id", "receiver_id"):
-        connected_ids.add(receiver_id if requester_id == user.id else requester_id)
+    # Unread messages only count while you can still message the sender:
+    # a current connection, or a live marketplace inquiry
     unread_messages = Message.objects.filter(
-        conversation__participants=user, is_read=False, sender_id__in=connected_ids
+        conversation__participants=user, is_read=False, sender_id__in=messageable_user_ids(user)
     ).count()
 
     return {"messaging_badge": pending_requests + unread_messages}

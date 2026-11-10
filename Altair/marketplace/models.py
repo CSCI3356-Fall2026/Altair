@@ -87,6 +87,46 @@ class Listing(models.Model):
         return self.status == self.Status.SOLD
 
 
+class InquiryQuerySet(models.QuerySet):
+    def live(self):
+        """Inquiries that still let buyer and seller message: not closed, and the item is still on the market."""
+        return self.filter(is_closed=False, listing__status__in=[Listing.Status.ACTIVE, Listing.Status.RESERVED])
+
+    def between(self, user, other):
+        Q = models.Q
+        return self.filter(Q(buyer=user, listing__seller=other) | Q(buyer=other, listing__seller=user))
+
+    def involving(self, user):
+        return self.filter(models.Q(buyer=user) | models.Q(listing__seller=user))
+
+
+class Inquiry(models.Model):
+    """A buyer asking a seller about a listing. Lets them DM without being connected while the item is for sale."""
+
+    objects = InquiryQuerySet.as_manager()
+
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name="inquiries")
+    buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="inquiries")
+    conversation = models.ForeignKey("messaging.Conversation", on_delete=models.CASCADE, related_name="inquiries")
+    # The seller can close an inquiry to stop unwanted messages
+    is_closed = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        verbose_name_plural = "inquiries"
+        constraints = [
+            models.UniqueConstraint(fields=["listing", "buyer"], name="one_inquiry_per_buyer_per_listing"),
+        ]
+
+    def __str__(self):
+        return f"{self.buyer} asking about {self.listing}"
+
+    @property
+    def is_live(self):
+        return not self.is_closed and self.listing.status in (Listing.Status.ACTIVE, Listing.Status.RESERVED)
+
+
 class SellerRating(models.Model):
     """The buyer's rating of the seller after a completed exchange. One per listing."""
 

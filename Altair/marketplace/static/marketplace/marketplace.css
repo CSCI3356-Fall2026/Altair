@@ -543,6 +543,68 @@ a.market-tag:hover {
     font-size: 14px;
 }
 
+.interested {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.interested-heading {
+    margin: 0 0 10px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+}
+
+.interested-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.interested-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.interested-list .avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+}
+
+.interested-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.interested-list form {
+    margin: 0;
+}
+
+.link-close {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.link-close:hover {
+    color: var(--danger);
+}
+
 /* ---------- Your listings ---------- */
 .mine-grid {
     display: grid;

@@ -39,15 +39,14 @@
             </div>
 
             {% if not is_seller and listing.status != "sold" %}
-                {% if connection == "ACCEPTED" %}
-                    <a class="btn-primary btn-block" href="{% url 'marketplace:message' listing.pk %}">Message {{ listing.seller.first_name|default:"the seller" }}</a>
-                    <p class="note">Messaging opens your regular DM with {{ listing.seller.first_name|default:"the seller" }}. Marketplace inquiries live alongside your other chats, not in a separate inbox.</p>
-                {% elif connection == "PENDING" %}
-                    <button class="btn-primary btn-block" type="button" disabled>Connection request pending</button>
-                    <p class="note">Once you're connected you can message {{ listing.seller.first_name|default:"the seller" }} from your regular DMs.</p>
-                {% else %}
-                    <a class="btn-primary btn-block" href="{% url 'marketplace:message' listing.pk %}">Connect with {{ listing.seller.first_name|default:"the seller" }} to message</a>
-                    <p class="note">Direct messages on Altair are between connections. Send a request, then ask about the item in your regular DMs.</p>
+                {% if inquiry.is_closed %}
+                    <button class="btn-primary btn-block" type="button" disabled>The seller closed this inquiry</button>
+                {% elif inquiry or listing.status == "active" %}
+                    <form method="post" action="{% url 'marketplace:message' listing.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-primary btn-block">Message {{ listing.seller.first_name|default:"the seller" }}</button>
+                    </form>
+                    <p class="note">Messaging opens your regular DM with {{ listing.seller.first_name|default:"the seller" }}, even if you aren't connected. Marketplace inquiries live alongside your other chats and stay open until the item is off the market.</p>
                 {% endif %}
             {% endif %}
 
@@ -83,7 +82,7 @@
                         <button type="submit" class="btn-primary">Reserve item</button>
                     </form>
                 {% else %}
-                    <p class="note">Buyers need to be one of your connections. Accept their connection request in <a href="{% url 'inbox' %}">Messages</a> first.</p>
+                    <p class="note">Once someone messages you about this item, you can reserve it for them here.</p>
                 {% endif %}
             {% else %}
                 <p class="muted">Still available. Message the seller to set up a time and place to meet.</p>
@@ -153,7 +152,29 @@
                 {% endif %}
             </div>
 
-        {% else %}
+        {% endif %}
+
+        {% if interested %}
+            <div class="interested">
+                <h3 class="interested-heading">Asked about this item</h3>
+                <ul class="interested-list">
+                    {% for item in interested %}
+                        <li>
+                            {% include "marketplace/avatar.html" with person=item.buyer %}
+                            <span class="interested-name">{{ item.buyer.get_full_name|default:item.buyer.email }}</span>
+                            <a class="btn-outline btn-sm" href="{% url 'conversation_detail' item.conversation_id %}">Chat</a>
+                            <form method="post" action="{% url 'marketplace:close_inquiry' item.pk %}"
+                                  onsubmit="return confirm('Close this inquiry? Unless you are connected, you won\'t be able to message each other about this item anymore.');">
+                                {% csrf_token %}
+                                <button type="submit" class="link-close" aria-label="Close inquiry from {{ item.buyer.get_full_name|default:item.buyer.email }}">Close</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% if not is_seller and not is_buyer and listing.status != "active" %}
             <p class="muted">{% if listing.status == "sold" %}This item has been sold.{% else %}This item is reserved for another student. It'll show up again if the deal falls through.{% endif %}</p>
         {% endif %}
     </aside>

@@ -4,11 +4,13 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.dateformat import format as date_format
 from django.utils.timezone import localtime
 
 from .forms import ConnectionRequestForm, MessageForm
 from .models import Connection, Conversation, Message
+from .permissions import can_message, live_inquiries_by_conversation, messageable_user_ids
 from .templatetags.messaging_extras import day_label
 
 User = get_user_model()
@@ -51,14 +53,19 @@ def inbox(request):
             status = "RECEIVED" if conn.status == "PENDING" else conn.status
         connection_status_map[other_id] = status
 
-    # Only list threads with current connections; removed connections drop out of the inbox
+    # Only list threads you can still message in: connections, plus live marketplace inquiries.
+    # Removed connections and closed inquiries drop out of the inbox.
+    messageable_ids = messageable_user_ids(request.user)
+    inquiries_by_conv = live_inquiries_by_conversation(request.user)
     conversations = []
     conversation_by_user = {}
     for conv in request.user.conversations.prefetch_related("messages", "participants").order_by("-updated_at"):
         # Templates can't pass request.user to get_other_participant(), so resolve it here
         conv.other_user = conv.get_other_participant(request.user)
-        if connection_status_map.get(conv.other_user.id) != "ACCEPTED":
+        if conv.other_user is None or conv.other_user.id not in messageable_ids:
             continue
+        conv.is_connected = connection_status_map.get(conv.other_user.id) == "ACCEPTED"
+        conv.listings = [inquiry.listing for inquiry in inquiries_by_conv.get(conv.id, [])]
         thread = list(conv.messages.all())
         conv.last_message = thread[-1] if thread else None
         conv.unread_count = sum(
@@ -194,8 +201,12 @@ def conversation_detail(request, conversation_id):
         return HttpResponseForbidden("You are not a participant in this conversation.")
 
     other_user = conversation.get_other_participant(request.user)
-    if not Connection.are_connected(request.user, other_user):
-        messages.error(request, "Direct messaging is disabled because you are no longer connected.")
+    if not can_message(request.user, other_user):
+        if conversation.inquiries.exists():
+            messages.error(request, "This marketplace chat is closed because the item is off the market. "
+                                    "Connect with them to keep chatting.")
+        else:
+            messages.error(request, "Direct messaging is disabled because you are no longer connected.")
         return redirect("inbox")
 
     # Mark incoming unread messages as read
@@ -219,7 +230,7 @@ def conversation_detail(request, conversation_id):
         "autofocus": True,
     })
 
-    chat_messages = list(conversation.messages.all())
+    chat_messages = list(conversation.messages.select_related("listing"))
     my_messages = [m for m in chat_messages if m.sender_id == request.user.id]
     connection = Connection.objects.filter(
         Q(requester=request.user, receiver=other_user) | Q(requester=other_user, receiver=request.user),
@@ -232,7 +243,8 @@ def conversation_detail(request, conversation_id):
         "chat_messages": chat_messages,
         # Only the newest sent message carries a Sent/Read receipt
         "last_sent_id": my_messages[-1].id if my_messages else None,
-        "connected_since": connection.updated_at,
+        "connected_since": connection.updated_at if connection else None,
+        "inquiries": live_inquiries_by_conversation(request.user).get(conversation.id, []),
         "form": form,
     }
     return render(request, "messaging/conversation_detail.html", context)
@@ -247,8 +259,8 @@ def conversation_poll(request, conversation_id):
         return JsonResponse({"error": "You are not a participant in this conversation."}, status=403)
 
     other_user = conversation.get_other_participant(request.user)
-    if not Connection.are_connected(request.user, other_user):
-        return JsonResponse({"error": "Direct messaging is disabled because you are no longer connected."}, status=403)
+    if not can_message(request.user, other_user):
+        return JsonResponse({"error": "Messaging in this conversation is closed."}, status=403)
 
     conversation.messages.filter(is_read=False).exclude(sender=request.user).update(is_read=True)
 
@@ -257,7 +269,7 @@ def conversation_poll(request, conversation_id):
     except ValueError:
         after_id = 0
 
-    new_messages = conversation.messages.filter(id__gt=after_id)
+    new_messages = conversation.messages.filter(id__gt=after_id).select_related("listing")
     read_ids = conversation.messages.filter(sender=request.user, is_read=True).values_list("id", flat=True)
 
     return JsonResponse({
@@ -270,6 +282,7 @@ def conversation_poll(request, conversation_id):
                 "time": date_format(localtime(m.timestamp), "g:i a"),
                 "day": date_format(localtime(m.timestamp), "Y-m-d"),
                 "day_label": day_label(m.timestamp),
+                "listing": listing_card(m),
             }
             for m in new_messages
         ],
@@ -284,3 +297,16 @@ def message_connection(request, user_id):
         return HttpResponseForbidden("Direct messages require an accepted connection.")
     conversation = Conversation.get_or_create_for_users(request.user, other_user)
     return redirect("conversation_detail", conversation_id=conversation.pk)
+
+
+def listing_card(message):
+    """The "Asking about [item]" card data for a marketplace inquiry message, or None."""
+    if message.listing is None:
+        return None
+    listing = message.listing
+    return {
+        "title": listing.title,
+        "price": listing.price_label,
+        "url": reverse("marketplace:detail", args=[listing.pk]),
+        "photo": listing.photo.url if listing.photo else "",
+    }

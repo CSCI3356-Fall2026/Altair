@@ -7,10 +7,12 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
-from messaging.models import Connection
+from messaging.models import Connection, Conversation, Message
+from messaging.permissions import can_message
 from users.models import User
 
-from .models import Listing, SellerRating, seller_rating_summary
+from .models import Inquiry, Listing, SellerRating, seller_rating_summary
+from .views import MAX_NEW_INQUIRIES_PER_DAY
 
 MEDIA = tempfile.mkdtemp()
 
@@ -104,15 +106,6 @@ class ListingPageTests(TestCase):
         self.client.post(reverse("marketplace:delete", args=[self.listing.pk]))
         self.assertFalse(Listing.objects.filter(pk=self.listing.pk).exists())
 
-    def test_message_button_opens_dm_when_connected(self):
-        self.client.force_login(self.buyer)
-        url = reverse("marketplace:message", args=[self.listing.pk])
-        self.assertRedirects(self.client.get(url), reverse("send_connection_request", args=[self.seller.pk]),
-                             fetch_redirect_response=False)
-
-        connect(self.buyer, self.seller)
-        self.assertRedirects(self.client.get(url), reverse("message_connection", args=[self.seller.pk]),
-                             fetch_redirect_response=False)
 
 
 class ExchangeTests(TestCase):
@@ -193,3 +186,143 @@ class ExchangeTests(TestCase):
         self.post(self.seller, "confirm")
         self.client.force_login(self.buyer)
         self.assertContains(self.client.get(detail), "Rate Seller as a seller")
+
+
+class MarketplaceMessagingTests(TestCase):
+    """Buyers can DM a seller they aren't connected to, but only through a listing and only while it's for sale."""
+
+    def setUp(self):
+        self.seller = make_student("seller")
+        self.buyer = make_student("buyer")
+        self.listing = Listing.objects.create(seller=self.seller, title="TI-84 Plus", price=50, description="x")
+
+    def ask(self, user=None, listing=None):
+        self.client.force_login(user or self.buyer)
+        return self.client.post(reverse("marketplace:message", args=[(listing or self.listing).pk]))
+
+    def thread(self):
+        return Conversation.objects.filter(participants=self.buyer).filter(participants=self.seller).get()
+
+    def test_buyer_can_message_unconnected_seller(self):
+        response = self.ask()
+        conversation = self.thread()
+        self.assertRedirects(response, reverse("conversation_detail", args=[conversation.pk]))
+        self.assertTrue(can_message(self.buyer, self.seller))
+        self.assertTrue(can_message(self.seller, self.buyer))
+
+        card = conversation.messages.get()
+        self.assertEqual(card.listing, self.listing)
+        self.assertEqual(card.sender, self.buyer)
+
+        # Seller can open the thread and reply; it shows in both inboxes
+        self.client.force_login(self.seller)
+        detail = reverse("conversation_detail", args=[conversation.pk])
+        self.assertContains(self.client.get(detail), "Asking about")
+        self.client.post(detail, {"content": "Still available!"})
+        self.assertEqual(conversation.messages.count(), 2)
+        self.assertContains(self.client.get(reverse("inbox")), "About: TI-84 Plus")
+
+    def test_asking_again_reuses_the_thread_and_card(self):
+        self.ask()
+        self.ask()
+        self.assertEqual(Inquiry.objects.count(), 1)
+        self.assertEqual(Message.objects.count(), 1)
+
+    def test_second_listing_from_same_seller_adds_a_card_to_the_same_thread(self):
+        other = Listing.objects.create(seller=self.seller, title="Desk lamp", price=10, description="x")
+        self.ask()
+        self.ask(listing=other)
+        conversation = self.thread()
+        self.assertEqual(Conversation.objects.count(), 1)
+        self.assertEqual([m.listing for m in conversation.messages.all()], [self.listing, other])
+
+    def test_seller_cannot_start_a_chat_with_a_non_connection(self):
+        self.assertFalse(can_message(self.seller, self.buyer))
+        response = self.ask(user=self.seller)
+        self.assertRedirects(response, reverse("marketplace:detail", args=[self.listing.pk]))
+        self.assertFalse(Inquiry.objects.exists())
+        self.client.force_login(self.seller)
+        self.assertEqual(self.client.get(reverse("message_connection", args=[self.buyer.pk])).status_code, 403)
+
+    def test_chat_stays_open_while_reserved_and_locks_once_sold(self):
+        self.ask()
+        conversation = self.thread()
+        self.listing.reserve_for(self.buyer)
+        self.assertTrue(can_message(self.buyer, self.seller))
+
+        self.listing.confirm(self.buyer)
+        self.listing.confirm(self.seller)
+        self.assertFalse(can_message(self.buyer, self.seller))
+
+        self.client.force_login(self.buyer)
+        self.assertRedirects(self.client.get(reverse("conversation_detail", args=[conversation.pk])), reverse("inbox"))
+        self.assertEqual(self.client.get(reverse("conversation_poll", args=[conversation.pk])).status_code, 403)
+        self.assertNotContains(self.client.get(reverse("inbox")), "TI-84 Plus")
+
+    def test_deleting_the_listing_locks_the_chat_but_keeps_history(self):
+        self.ask()
+        conversation = self.thread()
+        self.listing.delete()
+        self.assertFalse(can_message(self.buyer, self.seller))
+        self.assertEqual(conversation.messages.count(), 1)
+
+    def test_connected_students_keep_chatting_after_the_sale(self):
+        connect(self.buyer, self.seller)
+        self.ask()
+        self.listing.reserve_for(self.buyer)
+        self.listing.confirm(self.buyer)
+        self.listing.confirm(self.seller)
+        self.assertTrue(can_message(self.buyer, self.seller))
+
+    def test_seller_can_close_an_inquiry(self):
+        self.ask()
+        inquiry = Inquiry.objects.get()
+        close_url = reverse("marketplace:close_inquiry", args=[inquiry.pk])
+
+        self.client.force_login(self.buyer)
+        self.assertEqual(self.client.post(close_url).status_code, 403)
+
+        self.client.force_login(self.seller)
+        self.client.post(close_url)
+        self.assertFalse(can_message(self.buyer, self.seller))
+
+        # Buyer can't reopen it by asking again
+        self.ask()
+        self.assertEqual(Message.objects.count(), 1)
+        self.assertContains(self.client.get(reverse("marketplace:detail", args=[self.listing.pk])),
+                            "The seller closed this inquiry")
+
+    def test_new_inquiries_are_rate_limited(self):
+        for n in range(MAX_NEW_INQUIRIES_PER_DAY):
+            seller = make_student(f"seller{n}")
+            self.ask(listing=Listing.objects.create(seller=seller, title=f"Item {n}", price=1, description="x"))
+        self.ask()
+        self.assertEqual(Inquiry.objects.filter(buyer=self.buyer).count(), MAX_NEW_INQUIRIES_PER_DAY)
+
+    def test_cannot_start_an_inquiry_on_a_reserved_item(self):
+        other = make_student("other")
+        self.listing.reserve_for(other)
+        self.ask()
+        self.assertFalse(Inquiry.objects.exists())
+
+    def test_seller_can_reserve_for_someone_who_asked(self):
+        self.ask()
+        self.client.force_login(self.seller)
+        detail = self.client.get(reverse("marketplace:detail", args=[self.listing.pk]))
+        self.assertContains(detail, "Asked about this item")
+        self.assertContains(detail, f'<option value="{self.buyer.pk}">')
+        self.client.post(reverse("marketplace:reserve", args=[self.listing.pk]), {"buyer": self.buyer.pk})
+        self.listing.refresh_from_db()
+        self.assertEqual(self.listing.buyer, self.buyer)
+
+    def test_unread_inquiry_counts_toward_sellers_badge(self):
+        self.ask()
+        self.client.force_login(self.seller)
+        response = self.client.get(reverse("marketplace:list"))
+        self.assertEqual(response.context["messaging_badge"], 1)
+
+    def test_poll_includes_listing_card(self):
+        self.ask()
+        self.client.force_login(self.seller)
+        data = self.client.get(reverse("conversation_poll", args=[self.thread().pk])).json()
+        self.assertEqual(data["messages"][0]["listing"]["title"], "TI-84 Plus")

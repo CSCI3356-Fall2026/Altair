@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -5,14 +7,18 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from messaging.models import Connection
+from messaging.models import Connection, Conversation, Message
 from users.models import Profile
 from .forms import ListingForm, RatingForm
-from .models import Listing, seller_rating_summary
+from .models import Inquiry, Listing, seller_rating_summary
 
 User = get_user_model()
+
+# Keeps the "message any seller" path from being used to spam lots of students
+MAX_NEW_INQUIRIES_PER_DAY = 10
 
 
 def profile_is_complete(user):
@@ -27,11 +33,10 @@ def connections_of(user):
     return User.objects.filter(pk__in=ids, is_active=True).order_by("first_name", "last_name", "email")
 
 
-def connection_status(user, other):
-    conn = Connection.objects.filter(
-        Q(requester=user, receiver=other) | Q(requester=other, receiver=user)
-    ).first()
-    return conn.status if conn else None
+def reserve_choices(listing):
+    """Who the seller can reserve for: their connections, plus anyone with an open inquiry on this item."""
+    asked = listing.inquiries.filter(is_closed=False).values_list("buyer_id", flat=True)
+    return (connections_of(listing.seller) | User.objects.filter(pk__in=asked, is_active=True)).distinct()
 
 
 @login_required
@@ -98,10 +103,13 @@ def listing_detail(request, pk):
         "rating_avg": avg, "rating_count": count, "rating": rating,
         "clear_draft": request.session.pop("clear_draft", None),
     }
-    if is_seller and listing.status == Listing.Status.ACTIVE:
-        context["buyer_choices"] = connections_of(request.user)
-    if not is_seller:
-        context["connection"] = connection_status(request.user, listing.seller)
+    if is_seller:
+        if listing.status == Listing.Status.ACTIVE:
+            context["buyer_choices"] = reserve_choices(listing)
+        if listing.status != Listing.Status.SOLD:
+            context["interested"] = listing.inquiries.filter(is_closed=False).select_related("buyer")
+    else:
+        context["inquiry"] = listing.inquiries.filter(buyer=request.user).first()
     if is_buyer and listing.status == Listing.Status.SOLD and rating is None:
         context["rating_form"] = RatingForm()
     return render(request, "marketplace/listing_detail.html", context)
@@ -158,9 +166,9 @@ def listing_reserve(request, pk):
         buyer_id = int(request.POST.get("buyer", ""))
     except ValueError:
         buyer_id = None
-    buyer = connections_of(request.user).filter(pk=buyer_id).first()
+    buyer = reserve_choices(listing).filter(pk=buyer_id).first()
     if buyer is None:
-        messages.error(request, "Pick one of your connections as the buyer.")
+        messages.error(request, "Pick someone who asked about the item, or one of your connections.")
         return redirect("marketplace:detail", pk=pk)
     listing.reserve_for(buyer)
     messages.success(request, f"Reserved for {buyer.get_full_name() or buyer.email}.")
@@ -214,11 +222,54 @@ def listing_rate(request, pk):
 
 
 @login_required
+@require_POST
 def listing_message(request, pk):
-    """Opens the regular DM with the seller, or the connection request page if not connected yet."""
-    listing = get_object_or_404(Listing, pk=pk)
-    if listing.seller_id == request.user.pk:
-        return redirect("marketplace:detail", pk=pk)
-    if Connection.are_connected(request.user, listing.seller):
-        return redirect("message_connection", user_id=listing.seller_id)
-    return redirect("send_connection_request", receiver_id=listing.seller_id)
+    """Opens the buyer's regular DM with the seller and adds an "Asking about [item]" card to it.
+
+    Works without a connection: the inquiry keeps the chat open until the item is off the market.
+    """
+    if not profile_is_complete(request.user):
+        return redirect("profile_edit")
+    with transaction.atomic():
+        listing = get_object_or_404(Listing.objects.select_for_update().select_related("seller"), pk=pk)
+        if listing.seller_id == request.user.pk or not listing.seller.is_active:
+            return redirect("marketplace:detail", pk=pk)
+
+        inquiry = listing.inquiries.filter(buyer=request.user).first()
+        if inquiry:
+            if inquiry.is_closed:
+                messages.error(request, "The seller closed this inquiry.")
+                return redirect("marketplace:detail", pk=pk)
+            if inquiry.is_live:
+                return redirect("conversation_detail", conversation_id=inquiry.conversation_id)
+
+        if listing.status != Listing.Status.ACTIVE:
+            messages.error(request, "This item is no longer available.")
+            return redirect("marketplace:detail", pk=pk)
+
+        recent = Inquiry.objects.filter(buyer=request.user, created_at__gte=timezone.now() - timedelta(days=1))
+        if recent.count() >= MAX_NEW_INQUIRIES_PER_DAY:
+            messages.error(request, f"You can message up to {MAX_NEW_INQUIRIES_PER_DAY} new sellers a day. Try again tomorrow.")
+            return redirect("marketplace:detail", pk=pk)
+
+        # Same thread as any other DM between the two, so marketplace chats live alongside the rest
+        conversation = Conversation.get_or_create_for_users(request.user, listing.seller, require_connection=False)
+        inquiry = Inquiry.objects.create(listing=listing, buyer=request.user, conversation=conversation)
+        Message.objects.create(conversation=conversation, sender=request.user, listing=listing,
+                               content=f"Asking about {listing.title}")
+        conversation.save()  # bumps updated_at so the thread moves to the top of both inboxes
+    return redirect("conversation_detail", conversation_id=inquiry.conversation_id)
+
+
+@login_required
+@require_POST
+def close_inquiry(request, inquiry_id):
+    """The seller stops a buyer's inquiry. Without a connection, that locks their chat."""
+    inquiry = get_object_or_404(Inquiry.objects.select_related("listing", "buyer"), pk=inquiry_id)
+    if inquiry.listing.seller_id != request.user.pk:
+        raise PermissionDenied
+    inquiry.is_closed = True
+    inquiry.save()
+    messages.success(request, f"Closed {inquiry.buyer.get_full_name() or inquiry.buyer.email}'s inquiry "
+                              f"about {inquiry.listing.title}.")
+    return redirect("marketplace:detail", pk=inquiry.listing_id)

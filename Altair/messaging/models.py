@@ -70,8 +70,9 @@ class Conversation(models.Model):
         ordering = ["-updated_at"]
 
     @classmethod
-    def get_or_create_for_users(cls, user1, user2):
-        if not Connection.are_connected(user1, user2):
+    def get_or_create_for_users(cls, user1, user2, require_connection=True):
+        # Marketplace inquiries pass require_connection=False; see messaging/permissions.py
+        if require_connection and not Connection.are_connected(user1, user2):
             raise ValidationError("Direct messages are restricted to accepted connections only.")
         
         conversations = cls.objects.filter(participants=user1).filter(participants=user2)
@@ -98,6 +99,10 @@ class Message(models.Model):
         settings.AUTH_USER_MODEL, related_name="sent_messages", on_delete=models.CASCADE
     )
     content = models.TextField(max_length=2000)
+    # Set on the "Asking about [item]" card a buyer's marketplace inquiry adds to the thread
+    listing = models.ForeignKey(
+        "marketplace.Listing", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     is_read = models.BooleanField(default=False)
     timestamp = models.DateTimeField(auto_now_add=True)
 

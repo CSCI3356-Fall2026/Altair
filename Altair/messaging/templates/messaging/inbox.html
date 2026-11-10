@@ -10,7 +10,7 @@
     <div>
         <span class="eyebrow">Altair / Messages</span>
         <h1>Messages &amp; Connections</h1>
-        <p class="muted">Chat with your connections and find BC students to connect with.</p>
+        <p class="muted">Chat with your connections and Marketplace sellers, and find BC students to connect with.</p>
     </div>
 </header>
 
@@ -28,7 +28,7 @@
                     <span class="avatar" aria-hidden="true">{{ conv.other_user|initials }}</span>
                     <span class="conv-body">
                         <span class="conv-top">
-                            <span class="conv-name">{{ conv.other_user.get_full_name|default:conv.other_user.username }}</span>
+                            <span class="conv-name">{{ conv.other_user.get_full_name|default:conv.other_user.username }}{% for listing in conv.listings %}{% if forloop.first %} <span class="conv-about">About: {{ listing.title }}{% if conv.listings|length > 1 %} +{{ conv.listings|length|add:"-1" }}{% endif %}</span>{% endif %}{% endfor %}</span>
                             {% if conv.last_message %}
                                 <time class="conv-time" datetime="{{ conv.last_message.timestamp|date:'c' }}" title="{{ conv.last_message.timestamp|date:'M j, g:i a' }}">{{ conv.last_message.timestamp|short_time }}</time>
                             {% endif %}
