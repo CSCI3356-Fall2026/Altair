@@ -62,13 +62,14 @@ class ListingPageTests(TestCase):
     def test_post_listing_with_photo_and_tags(self):
         self.client.force_login(self.seller)
         response = self.client.post(reverse("marketplace:create"), {
-            "title": "Desk lamp", "price": "10", "condition": "good",
+            "title": "Desk lamp", "category": "lighting", "price": "10", "condition": "good",
             "description": "Works great.", "tags": " Dorm ,  lighting, dorm,", "photo": tiny_png(),
         })
         listing = Listing.objects.get(title="Desk lamp")
         self.assertRedirects(response, reverse("marketplace:detail", args=[listing.pk]))
         self.assertEqual(listing.seller, self.seller)
         self.assertEqual(listing.tag_list, ["Dorm", "lighting"])
+        self.assertEqual(listing.category, "lighting")
         self.assertTrue(listing.photo.name.startswith("listing_photos/"))
 
     def test_too_many_tags_is_rejected(self):
@@ -326,3 +327,144 @@ class MarketplaceMessagingTests(TestCase):
         self.client.force_login(self.seller)
         data = self.client.get(reverse("conversation_poll", args=[self.thread().pk])).json()
         self.assertEqual(data["messages"][0]["listing"]["title"], "TI-84 Plus")
+
+    def reserve(self, buyer=None):
+        self.client.force_login(self.seller)
+        self.client.post(reverse("marketplace:reserve", args=[self.listing.pk]), {"buyer": (buyer or self.buyer).pk})
+
+    def test_reserving_posts_a_reserved_card_in_the_chat(self):
+        self.ask()
+        self.reserve()
+        card = self.thread().messages.last()
+        self.assertEqual((card.listing_event, card.sender, card.is_read), ("reserved", self.seller, False))
+
+        # Each side sees it from their own point of view
+        self.client.force_login(self.buyer)
+        self.assertContains(self.client.get(reverse("conversation_detail", args=[self.thread().pk])), "Reserved for you")
+        self.client.force_login(self.seller)
+        data = self.client.get(reverse("conversation_poll", args=[self.thread().pk])).json()
+        self.assertEqual(data["messages"][-1]["listing"]["kicker"], "Reserved for Buyer")
+
+    def test_cancelling_a_reservation_posts_a_card(self):
+        self.ask()
+        self.reserve()
+        self.client.post(reverse("marketplace:release", args=[self.listing.pk]))
+        events = list(self.thread().messages.values_list("listing_event", flat=True))
+        self.assertEqual(events, ["inquiry", "reserved", "released"])
+
+    def test_reserving_for_a_connection_who_never_asked_uses_their_dm(self):
+        connect(self.seller, self.buyer)
+        self.reserve()
+        self.assertEqual(self.thread().messages.get().listing_event, "reserved")
+
+    def test_other_buyers_hear_when_item_is_reserved_and_available_again(self):
+        other = make_student("other")
+        closed = make_student("closed")
+        self.ask()
+        self.ask(user=other)
+        self.ask(user=closed)
+        Inquiry.objects.filter(buyer=closed).update(is_closed=True)
+
+        def events_for(user):
+            thread = Conversation.objects.filter(participants=user).filter(participants=self.seller).get()
+            return list(thread.messages.values_list("listing_event", flat=True))
+
+        self.reserve()
+        self.assertEqual(events_for(other), ["inquiry", "reserved_other"])
+        self.assertEqual(events_for(self.buyer), ["inquiry", "reserved"])
+        self.assertEqual(events_for(closed), ["inquiry"])  # closed inquiries get nothing
+
+        self.client.force_login(other)
+        thread = Conversation.objects.filter(participants=other).filter(participants=self.seller).get()
+        self.assertContains(self.client.get(reverse("conversation_detail", args=[thread.pk])), "Reserved for someone else")
+
+        self.client.force_login(self.seller)
+        self.client.post(reverse("marketplace:release", args=[self.listing.pk]))
+        self.assertEqual(events_for(other), ["inquiry", "reserved_other", "available"])
+        self.assertEqual(events_for(self.buyer), ["inquiry", "reserved", "released"])
+
+
+class CategoryTests(TestCase):
+    def test_every_mapped_interest_exists(self):
+        import json
+        from pathlib import Path
+        from .categories import CATEGORY_INTERESTS, CATEGORY_LABELS
+
+        fixture = Path(__file__).resolve().parent.parent / "users" / "fixtures" / "interest_tags.json"
+        names = {row["fields"]["name"] for row in json.loads(fixture.read_text())}
+        for category, interests in CATEGORY_INTERESTS.items():
+            self.assertIn(category, CATEGORY_LABELS)
+            self.assertEqual(set(interests) - names, set(), category)
+
+    def test_category_is_required_when_posting(self):
+        self.client.force_login(make_student("seller"))
+        response = self.client.post(reverse("marketplace:create"), {
+            "title": "Lamp", "price": "10", "condition": "good", "description": "x",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("category", response.context["form"].errors)
+
+    def test_browse_by_category(self):
+        seller = make_student("seller")
+        Listing.objects.create(seller=seller, title="TI-84", price=50, description="x", category="calculators")
+        Listing.objects.create(seller=seller, title="Futon", price=40, description="x", category="furniture")
+        self.client.force_login(make_student("buyer"))
+        response = self.client.get(reverse("marketplace:list"), {"category": "calculators"})
+        self.assertEqual([l.title for l in response.context["listings"]], ["TI-84"])
+        # Unknown categories are ignored rather than emptying the page
+        response = self.client.get(reverse("marketplace:list"), {"category": "nope"})
+        self.assertEqual(len(response.context["listings"]), 2)
+
+
+class RecommendationTests(TestCase):
+    def setUp(self):
+        from users.models import InterestTag
+
+        self.student = make_student("student")
+        self.seller = make_student("seller")
+        self.student.profile.interests.add(InterestTag.objects.create(name="Skiing"))
+
+    def listing(self, title, category="other", seller=None, **kwargs):
+        return Listing.objects.create(seller=seller or self.seller, title=title, price=10, description="x",
+                                      category=category, **kwargs)
+
+    def picks(self):
+        from .recommendations import recommended_listings
+        return [l.title for l in recommended_listings(self.student)]
+
+    def test_ranks_asked_categories_then_interests_then_connections_then_newest(self):
+        friend = make_student("friend")
+        connect(self.student, friend)
+        asked = self.listing("Old calculator", "calculators")
+        conversation = Conversation.objects.create()
+        Inquiry.objects.create(listing=asked, buyer=self.student, conversation=conversation)
+
+        self.listing("Futon")
+        self.listing("Friend's mug", seller=friend)
+        self.listing("Skis", "winter_sports")
+        self.listing("TI-84", "calculators")
+        self.listing("Newest thing")
+
+        self.assertEqual(self.picks(), ["TI-84", "Skis", "Friend's mug", "Newest thing"])
+
+    def test_excludes_own_unavailable_asked_and_closed_sellers(self):
+        rude = make_student("rude")
+        self.listing("Mine", seller=self.student)
+        self.listing("Reserved", status=Listing.Status.RESERVED)
+        self.listing("Sold", status=Listing.Status.SOLD)
+        asked = self.listing("Already asked")
+        Inquiry.objects.create(listing=asked, buyer=self.student, conversation=Conversation.objects.create())
+        closed = self.listing("Closed on me", seller=rude)
+        Inquiry.objects.create(listing=closed, buyer=self.student, conversation=Conversation.objects.create(),
+                               is_closed=True)
+        self.listing("Other from rude seller", seller=rude)
+        self.listing("Fine")
+
+        self.assertEqual(self.picks(), ["Fine"])
+
+    def test_home_page_shows_items(self):
+        self.listing("Skis", "winter_sports")
+        self.client.force_login(self.student)
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "Items You Might Like")
+        self.assertContains(response, "Skis")

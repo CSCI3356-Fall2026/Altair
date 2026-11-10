@@ -3,6 +3,8 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from .categories import CATEGORY_CHOICES
+
 MAX_TAGS = 5
 
 
@@ -24,6 +26,7 @@ class Listing(models.Model):
                                 validators=[MinValueValidator(0), MaxValueValidator(10000)])
     description = models.TextField(max_length=1000)
     condition = models.CharField(max_length=10, choices=Condition, default=Condition.GOOD)
+    category = models.CharField(max_length=30, choices=CATEGORY_CHOICES, default="other")
     # Comma-separated, e.g. "Electronics,Calculators,STEM"
     tags = models.CharField(max_length=150, blank=True)
     photo = models.ImageField(upload_to="listing_photos/", blank=True)

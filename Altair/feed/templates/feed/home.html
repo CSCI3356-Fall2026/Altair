@@ -4,7 +4,7 @@
 {% block title %}Home{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'feed/home.css' %}?v=6">
+    <link rel="stylesheet" href="{% static 'feed/home.css' %}?v=7">
 {% endblock %}
 
 {% block sidebar %}
@@ -122,6 +122,29 @@
             </article>
         {% empty %}
             <div class="home-empty">No upcoming events yet. <a href="{% url 'event_create' %}">Create an event</a> to get things started.</div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="home-block" aria-labelledby="items-heading">
+    <div class="home-section-heading">
+        <div><h2 id="items-heading">Items You Might Like</h2><p>For sale on the Marketplace</p></div>
+        <a class="section-link" href="{% url 'marketplace:list' %}">See all</a>
+    </div>
+    <div class="home-item-grid">
+        {% for listing in recommended_items %}
+            <a class="home-item-card" href="{% url 'marketplace:detail' listing.pk %}">
+                <div class="item-art">
+                    {% if listing.photo %}<img src="{{ listing.photo.url }}" alt="">{% else %}<span aria-hidden="true">No photo</span>{% endif %}
+                </div>
+                <div class="item-body">
+                    <p class="item-price">{{ listing.price_label }}</p>
+                    <h3>{{ listing.title }}</h3>
+                    <span class="item-category-label">{{ listing.get_category_display }}</span>
+                </div>
+            </a>
+        {% empty %}
+            <div class="home-empty">Nothing for sale right now. <a href="{% url 'marketplace:create' %}">Post an item</a> to get things started.</div>
         {% endfor %}
     </div>
 </section>

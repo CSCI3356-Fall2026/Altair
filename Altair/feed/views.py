@@ -10,6 +10,7 @@ from django.utils import timezone
 from events.models import Event, RSVP
 from users.models import Profile
 from clubs.models import Club, ClubMembership, ClubJoinRequest
+from marketplace.recommendations import recommended_listings
 
 
 def _selected_month(value, today):
@@ -141,4 +142,5 @@ def home(request):
         "previous_month": prev_first.strftime("%Y-%m"),
         "next_month": next_first.strftime("%Y-%m"),
         "clubs": clubs,
+        "recommended_items": recommended_listings(request.user, limit=4),
     })

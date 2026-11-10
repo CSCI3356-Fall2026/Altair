@@ -91,6 +91,15 @@ class Conversation(models.Model):
         return f"Conversation ({usernames})"
 
 
+class ListingEvent(models.TextChoices):
+    INQUIRY = "inquiry", "Asking about"
+    RESERVED = "reserved", "Reserved"
+    RELEASED = "released", "Reservation cancelled"
+    # Sent to everyone else who asked about the item
+    RESERVED_OTHER = "reserved_other", "Reserved for someone else"
+    AVAILABLE = "available", "Available again"
+
+
 class Message(models.Model):
     conversation = models.ForeignKey(
         Conversation, related_name="messages", on_delete=models.CASCADE
@@ -99,10 +108,11 @@ class Message(models.Model):
         settings.AUTH_USER_MODEL, related_name="sent_messages", on_delete=models.CASCADE
     )
     content = models.TextField(max_length=2000)
-    # Set on the "Asking about [item]" card a buyer's marketplace inquiry adds to the thread
+    # Marketplace cards: a listing plus what happened to it ("Asking about", "Reserved", ...)
     listing = models.ForeignKey(
         "marketplace.Listing", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    listing_event = models.CharField(max_length=20, choices=ListingEvent, blank=True)
     is_read = models.BooleanField(default=False)
     timestamp = models.DateTimeField(auto_now_add=True)
 
@@ -113,6 +123,10 @@ class Message(models.Model):
         super().clean()
         if self.sender not in self.conversation.participants.all():
             raise ValidationError("Sender is not a participant in this conversation.")
+
+    @property
+    def is_listing_card(self):
+        return bool(self.listing_event)
 
     def __str__(self):
         return f"Message from {self.sender} at {self.timestamp.strftime('%Y-%m-%d %H:%M')}"

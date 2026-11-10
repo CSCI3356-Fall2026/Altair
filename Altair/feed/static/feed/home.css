@@ -85,3 +85,16 @@
 }
 
 .calendar-popover-list { max-height: 235px; overflow-y: auto; }
+
+/* Items You Might Like (Marketplace) */
+.home-item-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.home-item-card { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-card); background: #fff; overflow: hidden; color: inherit; text-decoration: none; }
+.home-item-card:hover { border-color: var(--maroon); }
+.item-art { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; background: var(--border); color: var(--muted); font-size: 13px; }
+.item-art img { width: 100%; height: 100%; object-fit: cover; }
+.item-body { padding: 12px 14px 14px; }
+.item-price { margin: 0; color: var(--maroon); font: 700 20px/1.1 Georgia, serif; }
+.home-item-card h3 { margin: 4px 0 6px; font: 700 15px/1.3 Arial, Helvetica, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-category-label { color: var(--gold); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.home-item-grid .home-empty { grid-column: 1 / -1; }
+@media (max-width: 800px) { .home-item-grid { grid-template-columns: 1fr 1fr; } }

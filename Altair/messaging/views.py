@@ -231,6 +231,8 @@ def conversation_detail(request, conversation_id):
     })
 
     chat_messages = list(conversation.messages.select_related("listing"))
+    for m in chat_messages:
+        m.card_kicker = card_kicker(m, request.user, other_user)
     my_messages = [m for m in chat_messages if m.sender_id == request.user.id]
     connection = Connection.objects.filter(
         Q(requester=request.user, receiver=other_user) | Q(requester=other_user, receiver=request.user),
@@ -282,7 +284,7 @@ def conversation_poll(request, conversation_id):
                 "time": date_format(localtime(m.timestamp), "g:i a"),
                 "day": date_format(localtime(m.timestamp), "Y-m-d"),
                 "day_label": day_label(m.timestamp),
-                "listing": listing_card(m),
+                "listing": listing_card(m, request.user, other_user),
             }
             for m in new_messages
         ],
@@ -299,12 +301,23 @@ def message_connection(request, user_id):
     return redirect("conversation_detail", conversation_id=conversation.pk)
 
 
-def listing_card(message):
-    """The "Asking about [item]" card data for a marketplace inquiry message, or None."""
-    if message.listing is None:
+def card_kicker(message, viewer, other_user):
+    """The label on a marketplace card, from the viewer's side: "Reserved for you", "Asking about", ..."""
+    if message.listing_event == "reserved":
+        if message.sender_id == viewer.pk:
+            return f"Reserved for {other_user.first_name or other_user.username}"
+        return "Reserved for you"
+    return message.get_listing_event_display()
+
+
+def listing_card(message, viewer, other_user):
+    """Card data for a marketplace message ("Asking about", "Reserved", ...), or None for plain text."""
+    if not message.listing_event or message.listing is None:
         return None
     listing = message.listing
     return {
+        "event": message.listing_event,
+        "kicker": card_kicker(message, viewer, other_user),
         "title": listing.title,
         "price": listing.price_label,
         "url": reverse("marketplace:detail", args=[listing.pk]),

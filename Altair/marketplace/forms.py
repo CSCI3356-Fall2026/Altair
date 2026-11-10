@@ -1,5 +1,6 @@
 from django import forms
 
+from .categories import CATEGORY_GROUPS
 from .models import MAX_TAGS, Listing, SellerRating
 
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
@@ -8,14 +9,15 @@ MAX_PHOTO_BYTES = 5 * 1024 * 1024
 class ListingForm(forms.ModelForm):
     class Meta:
         model = Listing
-        fields = ["photo", "title", "price", "condition", "description", "tags"]
+        fields = ["photo", "title", "category", "price", "condition", "description", "tags"]
         labels = {
             "title": "Item",
             "price": "Price ($)",
             "tags": "Tags",
+            "category": "Category",
         }
         help_texts = {
-            "tags": f"Comma separated, up to {MAX_TAGS}.",
+            "tags": f"Optional extra keywords, comma separated, up to {MAX_TAGS}.",
             "price": "Enter 0 to give it away for free.",
         }
         widgets = {
@@ -23,8 +25,15 @@ class ListingForm(forms.ModelForm):
             "title": forms.TextInput(attrs={"placeholder": "e.g. TI-84 Plus graphing calculator"}),
             "price": forms.NumberInput(attrs={"min": 0, "max": 10000, "step": "0.01", "placeholder": "0"}),
             "description": forms.Textarea(attrs={"rows": 4, "placeholder": "What are you selling, and why?"}),
-            "tags": forms.TextInput(attrs={"placeholder": "e.g. Electronics, Calculators, STEM"}),
+            "tags": forms.TextInput(attrs={"placeholder": "e.g. TI-84, graphing, STEM"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Make students pick a category instead of silently defaulting to "Other"
+        self.fields["category"].choices = [("", "Choose a category")] + CATEGORY_GROUPS
+        if not self.instance.pk:
+            self.fields["category"].initial = ""
 
     def clean_photo(self):
         photo = self.cleaned_data.get("photo")

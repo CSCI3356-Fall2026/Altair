@@ -438,6 +438,25 @@ a.person-name:hover { color: var(--maroon); text-decoration: underline; }
 
 .listing-card-title { font-weight: 700; }
 
+/* Reserved: gold edge so it reads as a status change, not a new question */
+.listing-card-reserved { box-shadow: inset 3px 0 0 var(--gold); }
+.listing-card-released .listing-card-kicker,
+.listing-card-reserved_other .listing-card-kicker { color: var(--muted); }
+.listing-card-released img,
+.listing-card-released .listing-card-ph,
+.listing-card-reserved_other img,
+.listing-card-reserved_other .listing-card-ph { opacity: 0.6; }
+
+.chip-status {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #f6efdc;
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
 .listing-card-price {
     color: var(--maroon);
     font-family: var(--font-serif);

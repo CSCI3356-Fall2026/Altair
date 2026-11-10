@@ -206,6 +206,24 @@
     font-size: 32px;
 }
 
+.item-category {
+    display: block;
+    margin: 8px 0 0;
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    text-transform: uppercase;
+}
+
+a.item-category:hover {
+    text-decoration: underline;
+}
+
+.item-category + .item-title {
+    margin-top: 2px;
+}
+
 .item-title {
     margin: 6px 0 10px;
     font-family: var(--font-sans);

@@ -14,6 +14,7 @@
                 <p class="price price-lg">{{ listing.price_label }}</p>
                 {% include "marketplace/status_pill.html" %}
             </div>
+            <a class="item-category" href="{% url 'marketplace:list' %}?category={{ listing.category }}">{{ listing.get_category_display }}</a>
             <h1 class="item-title item-title-lg">{{ listing.title }}</h1>
             <span class="condition">Condition: {{ listing.get_condition_display }}</span>
             {% if listing.tag_list %}

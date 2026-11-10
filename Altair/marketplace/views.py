@@ -10,8 +10,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from messaging.models import Connection, Conversation, Message
+from messaging.models import Connection, Conversation, ListingEvent, Message
+from messaging.permissions import can_message
 from users.models import Profile
+from .categories import CATEGORY_GROUPS, CATEGORY_LABELS
 from .forms import ListingForm, RatingForm
 from .models import Inquiry, Listing, seller_rating_summary
 
@@ -33,6 +35,32 @@ def connections_of(user):
     return User.objects.filter(pk__in=ids, is_active=True).order_by("first_name", "last_name", "email")
 
 
+def post_listing_card(listing, buyer, event, content):
+    """Adds a marketplace card (e.g. "Reserved") to the seller's DM with the buyer, if they can message."""
+    if buyer is None or not can_message(listing.seller, buyer):
+        return
+    inquiry = listing.inquiries.filter(buyer=buyer).first()
+    if inquiry:
+        conversation = inquiry.conversation
+    else:
+        conversation = Conversation.get_or_create_for_users(listing.seller, buyer)
+    Message.objects.create(conversation=conversation, sender=listing.seller, listing=listing,
+                           listing_event=event, content=content)
+    conversation.save()  # bumps updated_at so the thread moves to the top of both inboxes
+
+
+def notify_other_inquirers(listing, buyer, event, content):
+    """Tells everyone else still asking about the item that it was reserved, or is available again."""
+    others = (listing.inquiries.filter(is_closed=False).exclude(buyer=buyer)
+              .select_related("buyer", "conversation"))
+    for inquiry in others:
+        if not can_message(listing.seller, inquiry.buyer):
+            continue
+        Message.objects.create(conversation=inquiry.conversation, sender=listing.seller, listing=listing,
+                               listing_event=event, content=content)
+        inquiry.conversation.save()
+
+
 def reserve_choices(listing):
     """Who the seller can reserve for: their connections, plus anyone with an open inquiry on this item."""
     asked = listing.inquiries.filter(is_closed=False).values_list("buyer_id", flat=True)
@@ -47,6 +75,11 @@ def listing_list(request):
     search = request.GET.get("q", "").strip()
     tag = request.GET.get("tag", "").strip()
     condition = request.GET.get("condition", "")
+    category = request.GET.get("category", "")
+    if category in CATEGORY_LABELS:
+        listings = listings.filter(category=category)
+    else:
+        category = ""
     if search:
         listings = listings.filter(
             Q(title__icontains=search) | Q(description__icontains=search) | Q(tags__icontains=search))
@@ -59,6 +92,8 @@ def listing_list(request):
     return render(request, "marketplace/listing_list.html", {
         "listings": listings, "search": search, "selected_tag": tag, "selected_condition": condition,
         "conditions": Listing.Condition.choices, "tab": "listings",
+        "category_groups": CATEGORY_GROUPS, "selected_category": category,
+        "selected_category_label": CATEGORY_LABELS.get(category, ""),
     })
 
 
@@ -171,6 +206,10 @@ def listing_reserve(request, pk):
         messages.error(request, "Pick someone who asked about the item, or one of your connections.")
         return redirect("marketplace:detail", pk=pk)
     listing.reserve_for(buyer)
+    post_listing_card(listing, buyer, ListingEvent.RESERVED,
+                      f"Reserved {listing.title} for {buyer.get_full_name() or buyer.email}")
+    notify_other_inquirers(listing, buyer, ListingEvent.RESERVED_OTHER,
+                           f"{listing.title} was reserved for someone else")
     messages.success(request, f"Reserved for {buyer.get_full_name() or buyer.email}.")
     return redirect("marketplace:detail", pk=pk)
 
@@ -181,7 +220,11 @@ def listing_reserve(request, pk):
 def listing_release(request, pk):
     listing = seller_listing(request, pk)
     if listing.status == Listing.Status.RESERVED:
+        buyer = listing.buyer
         listing.release()
+        post_listing_card(listing, buyer, ListingEvent.RELEASED,
+                          f"Cancelled the reservation for {listing.title}")
+        notify_other_inquirers(listing, buyer, ListingEvent.AVAILABLE, f"{listing.title} is available again")
         messages.success(request, "The item is back on the Marketplace.")
     return redirect("marketplace:detail", pk=pk)
 
@@ -256,7 +299,7 @@ def listing_message(request, pk):
         conversation = Conversation.get_or_create_for_users(request.user, listing.seller, require_connection=False)
         inquiry = Inquiry.objects.create(listing=listing, buyer=request.user, conversation=conversation)
         Message.objects.create(conversation=conversation, sender=request.user, listing=listing,
-                               content=f"Asking about {listing.title}")
+                               listing_event=ListingEvent.INQUIRY, content=f"Asking about {listing.title}")
         conversation.save()  # bumps updated_at so the thread moves to the top of both inboxes
     return redirect("conversation_detail", conversation_id=inquiry.conversation_id)
 

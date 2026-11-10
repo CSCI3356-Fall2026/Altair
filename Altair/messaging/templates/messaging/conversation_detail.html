@@ -28,6 +28,7 @@
             {% for inquiry in inquiries %}
                 <div class="inquiry-chip">
                     <a href="{% url 'marketplace:detail' inquiry.listing.pk %}">Asking about <strong>{{ inquiry.listing.title }}</strong> &middot; {{ inquiry.listing.price_label }}</a>
+                    {% if inquiry.listing.status == "reserved" %}<span class="chip-status">{% if inquiry.listing.buyer_id == user.id %}Reserved for you{% elif inquiry.listing.buyer_id == other_user.id %}Reserved for {{ other_user.first_name|default:other_user.username }}{% else %}Reserved{% endif %}</span>{% endif %}
                     {% if inquiry.listing.seller_id == user.id %}
                         <form method="post" action="{% url 'marketplace:close_inquiry' inquiry.pk %}"
                               onsubmit="return confirm('Close this inquiry? {% if connected_since %}You\'ll stay connected.{% else %}You won\'t be able to message each other about this item anymore.{% endif %}');">
@@ -46,11 +47,11 @@
             {% ifchanged msg.timestamp|date:"Y-m-d" %}
                 <div class="day-divider" data-day="{{ msg.timestamp|date:'Y-m-d' }}"><span>{{ msg.timestamp|day_label }}</span></div>
             {% endifchanged %}
-            <div class="chat-bubble {% if msg.sender_id == user.id %}sent{% else %}received{% endif %}{% if msg.listing %} listing-bubble{% endif %}" data-id="{{ msg.id }}">
-                {% if msg.listing %}
-                    <a class="listing-card-msg" href="{% url 'marketplace:detail' msg.listing.pk %}">
+            <div class="chat-bubble {% if msg.sender_id == user.id %}sent{% else %}received{% endif %}{% if msg.is_listing_card and msg.listing %} listing-bubble{% endif %}" data-id="{{ msg.id }}">
+                {% if msg.is_listing_card and msg.listing %}
+                    <a class="listing-card-msg listing-card-{{ msg.listing_event }}" href="{% url 'marketplace:detail' msg.listing.pk %}">
                         {% if msg.listing.photo %}<img src="{{ msg.listing.photo.url }}" alt="">{% else %}<span class="listing-card-ph" aria-hidden="true"></span>{% endif %}
-                        <span><span class="listing-card-kicker">Asking about</span><span class="listing-card-title">{{ msg.listing.title }}</span><span class="listing-card-price">{{ msg.listing.price_label }}</span></span>
+                        <span><span class="listing-card-kicker">{{ msg.card_kicker }}</span><span class="listing-card-title">{{ msg.listing.title }}</span><span class="listing-card-price">{{ msg.listing.price_label }}</span></span>
                     </a>
                 {% else %}
                     <div class="chat-text">{{ msg.content }}</div>
@@ -98,7 +99,7 @@
     // The "Asking about [item]" card a marketplace inquiry adds to the thread
     function renderListingCard(listing) {
         const card = document.createElement("a");
-        card.className = "listing-card-msg";
+        card.className = "listing-card-msg listing-card-" + listing.event;
         card.href = listing.url;
         if (listing.photo) {
             const img = document.createElement("img");
@@ -111,7 +112,7 @@
             card.appendChild(ph);
         }
         const text = document.createElement("span");
-        for (const [cls, value] of [["listing-card-kicker", "Asking about"], ["listing-card-title", listing.title], ["listing-card-price", listing.price]]) {
+        for (const [cls, value] of [["listing-card-kicker", listing.kicker], ["listing-card-title", listing.title], ["listing-card-price", listing.price]]) {
             const part = document.createElement("span");
             part.className = cls;
             part.textContent = value;

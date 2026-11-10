@@ -8,6 +8,16 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
         <input type="search" name="q" value="{{ search }}" placeholder="Search listings" aria-label="Search listings">
     </label>
+    <select name="category" aria-label="Category">
+        <option value="">All categories</option>
+        {% for group, options in category_groups %}
+            <optgroup label="{{ group }}">
+                {% for value, label in options %}
+                    <option value="{{ value }}"{% if value == selected_category %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </optgroup>
+        {% endfor %}
+    </select>
     <select name="condition" aria-label="Condition">
         <option value="">Any condition</option>
         {% for value, label in conditions %}
@@ -16,13 +26,13 @@
     </select>
     {% if selected_tag %}<input type="hidden" name="tag" value="{{ selected_tag }}">{% endif %}
     <button type="submit" class="btn-primary">Search</button>
-    {% if search or selected_tag or selected_condition %}
+    {% if search or selected_tag or selected_condition or selected_category %}
         <a href="{% url 'marketplace:list' %}" class="clear-link">Clear</a>
     {% endif %}
 </form>
 
 <h2 class="section-heading">
-    {% if selected_tag %}Tagged “{{ selected_tag }}”{% else %}Current Listings{% endif %}
+    {% if selected_tag %}Tagged “{{ selected_tag }}”{% elif selected_category %}{{ selected_category_label }}{% else %}Current Listings{% endif %}
 </h2>
 
 <div class="listing-grid">
@@ -34,6 +44,7 @@
                     <p class="price">{{ listing.price_label }}</p>
                     {% if listing.status != "active" %}{% include "marketplace/status_pill.html" %}{% endif %}
                 </div>
+                <p class="item-category">{{ listing.get_category_display }}</p>
                 <h3 class="item-title">{{ listing.title }}</h3>
                 <span class="condition">Condition: {{ listing.get_condition_display }}</span>
                 {% if listing.tag_list %}
@@ -49,7 +60,7 @@
         </a>
     {% empty %}
         <div class="empty">
-            {% if search or selected_tag or selected_condition %}
+            {% if search or selected_tag or selected_condition or selected_category %}
                 <p>No listings match that search.</p>
             {% else %}
                 <p>Nothing for sale yet. <a href="{% url 'marketplace:create' %}">Post the first item!</a></p>
