@@ -265,3 +265,28 @@ class MessagingModelTestCase(TestCase):
         self.client.login(username="student_a", password="password123")
         response = self.client.get(reverse("conversation_detail", kwargs={"conversation_id": conv.id}))
         self.assertContains(response, 'class="read-receipt"', count=1)
+
+    def test_chat_uses_club_bubbles_grouping_quick_follow_ups(self):
+        from datetime import timedelta
+
+        Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="ACCEPTED")
+        conv = Conversation.get_or_create_for_users(self.user_a, self.user_b)
+        first = Message.objects.create(conversation=conv, sender=self.user_a, content="First")
+        quick = Message.objects.create(conversation=conv, sender=self.user_a, content="Quick follow-up")
+        late = Message.objects.create(conversation=conv, sender=self.user_a, content="Much later")
+        Message.objects.filter(pk=late.pk).update(timestamp=first.timestamp + timedelta(minutes=10))
+        Message.objects.create(conversation=conv, sender=self.user_b, content="Reply")
+
+        self.client.login(username="student_a", password="password123")
+        response = self.client.get(reverse("conversation_detail", kwargs={"conversation_id": conv.id}))
+        grouped = {m.content: m.continuation for m in response.context["chat_messages"]}
+        self.assertEqual(grouped, {"First": False, "Quick follow-up": True, "Much later": False, "Reply": False})
+        self.assertContains(response, 'class="club-chat-message own continuation"', count=1)
+
+        data = self.client.get(reverse("conversation_poll", kwargs={"conversation_id": conv.id})).json()
+        first_json = data["messages"][0]
+        self.assertEqual(first_json["sender_id"], self.user_a.pk)
+        self.assertEqual(first_json["sender"], self.user_a.get_full_name() or self.user_a.username)
+        self.assertTrue(first_json["initials"])
+        self.assertIn("datetime", first_json)
+        self.assertEqual(quick.pk, data["messages"][1]["id"])

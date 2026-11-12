@@ -1,7 +1,13 @@
 {% extends "messaging/base.html" %}
-{% load messaging_extras %}
+{% load messaging_extras static %}
 
 {% block title %}Chat with {{ other_user.get_full_name|default:other_user.username }}{% endblock %}
+
+{% block extra_css %}
+    {{ block.super }}
+    {# DMs share the club chat's bubble styles so both chats look the same #}
+    <link rel="stylesheet" href="{% static 'clubs/chat.css' %}">
+{% endblock %}
 
 {% block content %}
 <a href="{% url 'inbox' %}" class="back-link">&larr; All messages</a>
@@ -42,30 +48,32 @@
         </div>
     {% endif %}
 
-    <div class="chat-stream" id="chat-stream" data-poll-url="{% url 'conversation_poll' conversation.id %}" aria-live="polite">
+    <div class="chat-stream club-chat-stream" id="chat-stream" data-poll-url="{% url 'conversation_poll' conversation.id %}" aria-live="polite">
         {% for msg in chat_messages %}
             {% ifchanged msg.timestamp|date:"Y-m-d" %}
                 <div class="day-divider" data-day="{{ msg.timestamp|date:'Y-m-d' }}"><span>{{ msg.timestamp|day_label }}</span></div>
             {% endifchanged %}
-            <div class="chat-bubble {% if msg.sender_id == user.id %}sent{% else %}received{% endif %}{% if msg.is_listing_card and msg.listing %} listing-bubble{% endif %}" data-id="{{ msg.id }}">
-                {% if msg.is_listing_card and msg.listing %}
-                    <a class="listing-card-msg listing-card-{{ msg.listing_event }}" href="{% url 'marketplace:detail' msg.listing.pk %}">
-                        {% if msg.listing.photo %}<img src="{{ msg.listing.photo.url }}" alt="">{% else %}<span class="listing-card-ph" aria-hidden="true"></span>{% endif %}
-                        <span><span class="listing-card-kicker">{{ msg.card_kicker }}</span><span class="listing-card-title">{{ msg.listing.title }}</span><span class="listing-card-price">{{ msg.listing.price_label }}</span></span>
-                    </a>
-                {% else %}
-                    <div class="chat-text">{{ msg.content }}</div>
-                {% endif %}
-                <div class="chat-meta">
-                    {{ msg.timestamp|date:"g:i a" }}{% if msg.id == last_sent_id %}<span class="read-receipt">&middot; {% if msg.is_read %}Read{% else %}Sent{% endif %}</span>{% endif %}
+            <article class="club-chat-message{% if msg.sender_id == user.id %} own{% endif %}{% if msg.continuation %} continuation{% endif %}" data-id="{{ msg.id }}" data-sender-id="{{ msg.sender_id }}" data-datetime="{{ msg.timestamp|date:'c' }}"{% if msg.is_listing_card %} data-listing="true"{% endif %}>
+                <span class="chat-avatar" aria-hidden="true">{% if msg.identity.avatar_url %}<img src="{{ msg.identity.avatar_url }}" alt="">{% else %}{{ msg.identity.initials }}{% endif %}</span>
+                <div class="chat-bubble-body">
+                    <div class="chat-message-meta"><strong>{{ msg.identity.sender }}</strong><time datetime="{{ msg.timestamp|date:'c' }}">{{ msg.timestamp|date:"g:i A" }}</time></div>
+                    {% if msg.is_listing_card and msg.listing %}
+                        <a class="listing-card-msg listing-card-{{ msg.listing_event }}" href="{% url 'marketplace:detail' msg.listing.pk %}">
+                            {% if msg.listing.photo %}<img src="{{ msg.listing.photo.url }}" alt="">{% else %}<span class="listing-card-ph" aria-hidden="true"></span>{% endif %}
+                            <span><span class="listing-card-kicker">{{ msg.card_kicker }}</span><span class="listing-card-title">{{ msg.listing.title }}</span><span class="listing-card-price">{{ msg.listing.price_label }}</span></span>
+                        </a>
+                    {% else %}
+                        <p>{{ msg.content }}</p>
+                    {% endif %}
                 </div>
-            </div>
+                {% if msg.id == last_sent_id %}<span class="read-receipt">{% if msg.is_read %}Read{% else %}Sent{% endif %}</span>{% endif %}
+            </article>
         {% empty %}
             <p id="chat-empty" class="empty-inline chat-empty">You're connected with {{ other_user.first_name|default:other_user.username }}. Say hello!</p>
         {% endfor %}
     </div>
 
-    <form method="post" class="chat-input-form">
+    <form method="post" class="chat-input-form club-chat-form">
         {% csrf_token %}
         {{ form.content }}
         <button type="submit" class="btn-primary">Send</button>
@@ -79,7 +87,13 @@
     const chatForm = document.querySelector(".chat-input-form");
     const chatInput = chatForm.querySelector("input[name=content]");
     const pollUrl = stream.dataset.pollUrl;
-    let lastId = Math.max(0, ...Array.from(stream.querySelectorAll(".chat-bubble"), (b) => Number(b.dataset.id)));
+    const bubbles = stream.querySelectorAll(".club-chat-message");
+    let lastId = Math.max(0, ...Array.from(bubbles, (b) => Number(b.dataset.id)));
+    // The newest bubble on the page, so a polled message can tuck under it like the club chat does
+    const newest = bubbles[bubbles.length - 1];
+    let previousMessage = newest
+        ? { sender_id: Number(newest.dataset.senderId), datetime: newest.dataset.datetime, listing: newest.dataset.listing === "true" }
+        : null;
     let lastDay = Array.from(stream.querySelectorAll(".day-divider")).map((d) => d.dataset.day).pop() || "";
 
     function scrollToBottom() {
@@ -122,33 +136,58 @@
         return card;
     }
 
+    // Same markup as a club chat bubble (clubs/chat.js), minus pins and reactions
     function renderMessage(m) {
-        const bubble = document.createElement("div");
-        bubble.className = "chat-bubble " + (m.sent ? "sent" : "received");
+        const bubble = document.createElement("article");
+        bubble.className = "club-chat-message" + (m.sent ? " own" : "");
         bubble.dataset.id = m.id;
 
-        const body = m.listing ? renderListingCard(m.listing) : document.createElement("div");
-        if (m.listing) {
-            bubble.classList.add("listing-bubble");
+        const avatar = document.createElement("span");
+        avatar.className = "chat-avatar";
+        avatar.setAttribute("aria-hidden", "true");
+        if (m.avatar_url) {
+            const img = document.createElement("img");
+            img.src = m.avatar_url;
+            img.alt = "";
+            avatar.appendChild(img);
         } else {
-            body.className = "chat-text";
-            body.textContent = m.content;
+            avatar.textContent = m.initials;
         }
 
         const meta = document.createElement("div");
-        meta.className = "chat-meta";
-        meta.textContent = m.time;
+        meta.className = "chat-message-meta";
+        const sender = document.createElement("strong");
+        sender.textContent = m.sender;
+        const time = document.createElement("time");
+        time.dateTime = m.datetime;
+        time.textContent = m.time;
+        meta.append(sender, time);
+
+        const content = m.listing ? renderListingCard(m.listing) : document.createElement("p");
+        if (!m.listing) content.textContent = m.content;
+
+        const body = document.createElement("div");
+        body.className = "chat-bubble-body";
+        body.append(meta, content);
+        bubble.append(avatar, body);
+
         if (m.sent) {
             // The receipt moves to the newest sent message
             stream.querySelectorAll(".read-receipt").forEach((r) => r.remove());
             const receipt = document.createElement("span");
             receipt.className = "read-receipt";
-            receipt.textContent = "· " + (m.is_read ? "Read" : "Sent");
-            meta.appendChild(receipt);
+            receipt.textContent = m.is_read ? "Read" : "Sent";
+            bubble.appendChild(receipt);
         }
-
-        bubble.append(body, meta);
         return bubble;
+    }
+
+    // Mirrors continues() in messaging/views.py
+    function continuesPrevious(m, newDay) {
+        if (!previousMessage || newDay || m.listing || previousMessage.listing) return false;
+        if (previousMessage.sender_id !== m.sender_id) return false;
+        const elapsed = Date.parse(m.datetime) - Date.parse(previousMessage.datetime);
+        return elapsed >= 0 && elapsed <= 120000;
     }
 
     function lockChat() {
@@ -169,19 +208,23 @@
         for (const m of data.messages) {
             if (m.id <= lastId) continue;
             document.getElementById("chat-empty")?.remove();
-            if (m.day !== lastDay) {
+            const newDay = m.day !== lastDay;
+            if (newDay) {
                 stream.appendChild(renderDivider(m));
                 lastDay = m.day;
             }
-            stream.appendChild(renderMessage(m));
+            const bubble = renderMessage(m);
+            if (continuesPrevious(m, newDay)) bubble.classList.add("continuation");
+            stream.appendChild(bubble);
+            previousMessage = { sender_id: m.sender_id, datetime: m.datetime, listing: Boolean(m.listing) };
             lastId = m.id;
             appended = true;
         }
         if (appended) scrollToBottom();
 
         for (const id of data.read_ids) {
-            const receipt = stream.querySelector(`.chat-bubble[data-id="${id}"] .read-receipt`);
-            if (receipt) receipt.textContent = "· Read";
+            const receipt = stream.querySelector(`.club-chat-message[data-id="${id}"] .read-receipt`);
+            if (receipt) receipt.textContent = "Read";
         }
     }
 

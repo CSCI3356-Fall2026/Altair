@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -193,6 +195,34 @@ def remove_connection(request, user_id):
     )
 
 
+# Same grouping window as club chat: back-to-back messages from one sender share a bubble identity
+GROUP_WINDOW = timedelta(seconds=120)
+
+
+def chat_identity(user):
+    """Name, avatar and initials shown on a chat bubble, matching the club chat."""
+    name = user.get_full_name() or user.username
+    profile = getattr(user, "profile", None)
+    picture = profile.profile_picture if profile else None
+    return {
+        "sender": name,
+        "avatar_url": picture.url if picture else "",
+        "initials": "".join(word[0] for word in name.split()[:2]).upper(),
+    }
+
+
+def continues(message, previous):
+    """True when the message tucks under the previous bubble instead of repeating avatar and name."""
+    if previous is None or message.sender_id != previous.sender_id:
+        return False
+    if message.is_listing_card or previous.is_listing_card:
+        return False
+    # A day divider sits between messages on different days, so never group across one
+    if localtime(message.timestamp).date() != localtime(previous.timestamp).date():
+        return False
+    return timedelta(0) <= message.timestamp - previous.timestamp <= GROUP_WINDOW
+
+
 @login_required
 def conversation_detail(request, conversation_id):
     conversation = get_object_or_404(Conversation, id=conversation_id)
@@ -231,8 +261,13 @@ def conversation_detail(request, conversation_id):
     })
 
     chat_messages = list(conversation.messages.select_related("listing"))
+    identities = {u.pk: chat_identity(u) for u in (request.user, other_user)}
+    previous = None
     for m in chat_messages:
         m.card_kicker = card_kicker(m, request.user, other_user)
+        m.identity = identities[m.sender_id]
+        m.continuation = continues(m, previous)
+        previous = m
     my_messages = [m for m in chat_messages if m.sender_id == request.user.id]
     connection = Connection.objects.filter(
         Q(requester=request.user, receiver=other_user) | Q(requester=other_user, receiver=request.user),
@@ -272,6 +307,7 @@ def conversation_poll(request, conversation_id):
         after_id = 0
 
     new_messages = conversation.messages.filter(id__gt=after_id).select_related("listing")
+    identities = {u.pk: chat_identity(u) for u in (request.user, other_user)}
     read_ids = conversation.messages.filter(sender=request.user, is_read=True).values_list("id", flat=True)
 
     return JsonResponse({
@@ -280,8 +316,11 @@ def conversation_poll(request, conversation_id):
                 "id": m.id,
                 "content": m.content,
                 "sent": m.sender_id == request.user.id,
+                "sender_id": m.sender_id,
+                **identities[m.sender_id],
                 "is_read": m.is_read,
-                "time": date_format(localtime(m.timestamp), "g:i a"),
+                "datetime": m.timestamp.isoformat(),
+                "time": date_format(localtime(m.timestamp), "g:i A"),
                 "day": date_format(localtime(m.timestamp), "Y-m-d"),
                 "day_label": day_label(m.timestamp),
                 "listing": listing_card(m, request.user, other_user),
