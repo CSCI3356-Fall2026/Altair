@@ -370,3 +370,29 @@ class EventDraftTests(TestCase):
         response = self.client.get(reverse("event_create"))
 
         self.assertNotContains(response, "Study break")
+
+
+class SignedOutDraftTests(TestCase):
+    def test_typing_kept_when_login_expires(self):
+        student = make_student("student")
+        # Not logged in: like a login that expired while the form was open
+        response = self.client.post(reverse("event_create"), {"title": "Study break", "location": "Bapst"})
+
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Event.objects.exists())
+
+        self.client.force_login(student)
+        response = self.client.get(reverse("event_create"))
+
+        self.assertContains(response, "signed out before you finished")
+        self.assertContains(response, 'value="Study break"')
+        self.assertEqual(EventDraft.objects.get(user=student).data["location"], ["Bapst"])
+
+    def test_signed_out_visit_without_typing_saves_nothing(self):
+        student = make_student("student")
+        self.client.get(reverse("event_create"))
+
+        self.client.force_login(student)
+        self.client.get(reverse("event_create"))
+
+        self.assertFalse(EventDraft.objects.exists())
