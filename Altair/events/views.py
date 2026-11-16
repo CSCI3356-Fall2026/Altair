@@ -13,10 +13,27 @@ from clubs.models import Club
 from clubs.services import require_manager
 from users.models import InterestTag, Profile
 from .forms import EventForm
-from .models import RSVP, Event, SignupSlot
+from .models import RSVP, Event, EventDraft, SignupSlot
 
 HAPPENING_NOW_HOURS = 2
 MAX_SLOTS_PER_EVENT = 15
+
+
+def typed_values(post):
+    """What the student typed in a form, as {field name: [values]}, ready to store."""
+    return {name: values for name, values in post.lists() if name not in ("csrfmiddlewaretoken", "action")}
+
+
+def draft_initial(form, data):
+    """Turns stored values back into starting values for the form's boxes."""
+    initial = {}
+    for name, values in data.items():
+        field = form.fields.get(name)
+        if field is None or not values:
+            continue
+        # Checkbox lists keep every value; single boxes take the one value
+        initial[name] = values if getattr(field.widget, "allow_multiple_selected", False) else values[0]
+    return initial
 
 
 def profile_is_complete(user):
@@ -72,7 +89,6 @@ def event_detail(request, pk):
     return render(request, "events/event_detail.html", {
         "event": event, "my_rsvp": event.rsvps.filter(user=request.user).first(),
         "can_manage": event.can_manage(request.user),
-        "clear_draft": request.session.pop("clear_draft", None),
     })
 
 
@@ -135,6 +151,16 @@ def event_create(request):
         club = get_object_or_404(Club, pk=club_id)
         require_manager(club, request.user)
         initial["club"] = club
+
+    action = request.POST.get("action")
+    if request.method == "POST" and action == "save_draft":
+        EventDraft.objects.update_or_create(user=request.user, defaults={"data": typed_values(request.POST)})
+        messages.success(request, "Draft saved. Come back to Post an Event any time to finish it.")
+        return redirect("event_create")
+    if request.method == "POST" and action == "discard_draft":
+        EventDraft.objects.filter(user=request.user).delete()
+        return redirect("event_create")
+
     form = EventForm(request.POST if request.method == "POST" else None, user=request.user, initial=initial)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
@@ -145,9 +171,15 @@ def event_create(request):
             event.host = request.user
             event.save()
             form.save_m2m()
-        request.session["clear_draft"] = "event-new"
+        EventDraft.objects.filter(user=request.user).delete()
         return redirect("event_detail", pk=event.pk)
-    return render(request, "events/event_form.html", {"form": form})
+
+    draft = None
+    if request.method == "GET":
+        draft = EventDraft.objects.filter(user=request.user).first()
+        if draft:
+            form.initial.update(draft_initial(form, draft.data))
+    return render(request, "events/event_form.html", {"form": form, "draft": draft})
 
 
 @login_required
