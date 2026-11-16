@@ -1,0 +1,234 @@
+/* Altair visual system v1 | Cards, actions, palette, type hierarchy.
+   Loaded after each page stylesheet to unify presentation without changing
+   Django templates, navigation, permissions, or JavaScript behavior. */
+
+/* 1. Consistent typography and section hierarchy. */
+body {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    color: var(--text);
+    background: var(--background);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6,
+button, input, select, textarea {
+    font-family: var(--font-sans);
+}
+
+h1, h2, h3, h4 {
+    letter-spacing: -0.022em;
+}
+
+.page-header h1,
+.intro > h1,
+.settings-page > header h1,
+.market-header h1 {
+    font-size: clamp(1.875rem, 2.6vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.17;
+}
+
+.home-section-heading h2,
+.msg-section-head h2,
+.list-heading,
+.section-head .section-heading,
+.clubs-page .section-heading h2 {
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+}
+
+:is(.home-event-card, .home-club-card, .home-item-card, .listing-card, .event-card, .club-card) h3,
+.clubs-page .club-card h2,
+.listing-card .item-title {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+:is(.eyebrow, .club-category, .item-category, .item-category-label) {
+    color: var(--muted);
+    font-weight: 600;
+    letter-spacing: 0.055em;
+}
+
+.muted, .event-meta, .person-meta, .conv-preview,
+.profile-card h3 {
+    color: var(--muted);
+}
+
+/* 2. Shared card surfaces. Padding stays local because layouts differ. */
+:is(
+    .card, .panel, .profile-card, .msg-card, .settings-card,
+    .home-calendar-section, .home-event-card, .home-club-card,
+    .home-item-card, .listing-card, .live-card, .event-card
+) {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow);
+}
+
+/* Keep the intentional maroon stripe that marks "Happening Now" cards. */
+.live-card {
+    border-left: 4px solid var(--maroon);
+}
+
+/* A red danger border conveys destructive settings more effectively. */
+.settings-card.danger-card {
+    border-color: #e7b6c4;
+}
+
+:is(
+    a.event-card, a.live-card, a.listing-card, a.home-item-card,
+    .home-event-card, .home-club-card, .club-card
+) {
+    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+:is(
+    a.event-card, a.live-card, a.listing-card, a.home-item-card,
+    .home-event-card, .home-club-card, .club-card
+):hover {
+    border-color: #d2acb9;
+    box-shadow: var(--card-shadow-hover);
+    transform: translateY(-2px);
+}
+
+:is(a.event-card, a.live-card, a.listing-card, a.home-item-card):focus-visible {
+    outline: 2px solid var(--maroon);
+    outline-offset: 3px;
+    box-shadow: var(--card-shadow-hover);
+}
+
+/* 3. Primary / secondary / destructive action hierarchy. */
+:is(.btn-primary, .btn-outline, .btn-danger) {
+    min-height: 40px;
+    padding: 9px 16px;
+    border-radius: var(--radius-control);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.25;
+    box-shadow: none;
+    transition: background-color 160ms ease, border-color 160ms ease,
+                box-shadow 160ms ease, transform 160ms ease;
+}
+
+.btn-primary, .btn-primary:visited {
+    background: var(--maroon);
+    border-color: var(--maroon);
+    color: #fff;
+}
+
+.btn-primary:is(:hover, :focus-visible):not(:disabled):not([aria-disabled="true"]) {
+    background: var(--maroon-dark);
+    border-color: var(--maroon-dark);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(103, 17, 41, 0.17);
+}
+
+.btn-outline, .btn-outline:visited {
+    background: var(--surface);
+    border-color: var(--input-border);
+    color: var(--maroon);
+}
+
+.btn-outline:is(:hover, :focus-visible):not(:disabled):not([aria-disabled="true"]) {
+    background: var(--tag-bg);
+    border-color: var(--maroon);
+    color: var(--maroon-dark);
+}
+
+.btn-danger, .btn-danger:visited {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+}
+
+.btn-danger:is(:hover, :focus-visible):not(:disabled):not([aria-disabled="true"]) {
+    background: #811924;
+    border-color: #811924;
+    color: #fff;
+}
+
+.btn-sm {
+    min-height: 34px;
+    padding: 6px 12px;
+    font-size: 0.8125rem;
+}
+
+:is(.btn-primary, .btn-outline, .btn-danger):disabled,
+:is(.btn-primary, .btn-outline, .btn-danger)[aria-disabled="true"] {
+    box-shadow: none;
+    opacity: 0.58;
+    cursor: not-allowed;
+}
+
+/* Allow profile submission to remain full width without an oversized 18px font. */
+.profile-form .save-button {
+    min-height: 46px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+:is(.btn-primary, .btn-outline, .btn-danger, .calendar-navigation a):focus-visible {
+    outline: 2px solid var(--maroon);
+    outline-offset: 3px;
+}
+
+/* 4. Quieter color accents: tags are informational, not primary actions. */
+:is(.home-tag, .tag, .market-tag, .market-tag:visited, .interest-tags li:not(.empty-state)) {
+    background: var(--tag-bg);
+    color: var(--maroon-dark);
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+:is(.badge, .condition, .status-sold, .count-pill) {
+    background: #f2eef0;
+    color: var(--maroon-dark);
+}
+
+/* Preserve meaningful exception/status colors (live, reserved, danger, success). */
+.status-reserved, .badge-soon {
+    background: #fbf2df;
+    color: #74531f;
+}
+
+/* Harmonize calendar controls with form/buttons without altering popover logic. */
+.calendar-navigation a {
+    min-width: 34px;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-control);
+    border-color: var(--border);
+    background: var(--surface);
+    font-weight: 600;
+}
+
+.calendar-navigation a:hover {
+    border-color: var(--maroon);
+    background: var(--tag-bg);
+}
+
+/* Accessible focus and reduced motion for interactive components. */
+:where(a, button, summary, input, select, textarea):focus-visible {
+    outline-color: var(--maroon);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(
+        .btn-primary, .btn-outline, .btn-danger,
+        a.event-card, a.live-card, a.listing-card, a.home-item-card,
+        .home-event-card, .home-club-card, .club-card
+    ) {
+        transition: none;
+        transform: none;
+    }
+}

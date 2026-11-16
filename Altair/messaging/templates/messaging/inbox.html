@@ -8,9 +8,7 @@
 {% block content %}
 <header class="page-header">
     <div>
-        <span class="eyebrow">Altair / Messages</span>
         <h1>Messages &amp; Connections</h1>
-        <p class="muted">Chat with your connections and Marketplace sellers, and find BC students to connect with.</p>
     </div>
 </header>
 
@@ -88,7 +86,7 @@
                         {% elif u.connection_status == "RECEIVED" %}
                             <a href="#requests" class="btn-primary btn-sm">Respond</a>
                         {% else %}
-                            <a href="{% url 'send_connection_request' u.id %}" class="btn-primary btn-sm">+ Connect</a>
+                            <a href="{% url 'send_connection_request' u.id %}" class="btn-primary btn-sm">Connect</a>
                         {% endif %}
                     </div>
                 </div>

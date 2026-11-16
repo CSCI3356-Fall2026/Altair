@@ -3,11 +3,9 @@
 {% block content %}
 <header class="page-header">
     <div>
-        <span class="eyebrow">Altair / Events</span>
         <h1>What's the move?</h1>
-        <p class="muted">Upcoming events around campus.</p>
     </div>
-    <a href="{% url 'event_create' %}" class="btn-primary">+ Post an Event</a>
+    <a href="{% url 'event_create' %}" class="btn-primary">Post an Event</a>
 </header>
 
 <form method="get" class="filters">
@@ -38,7 +36,6 @@
 {% if happening_now %}
     <section class="happening-now">
         <h2>Happening Now</h2>
-        <p class="muted">Started recently or starting within the next two hours.</p>
 
         <div class="live-list">
             {% for event in happening_now %}

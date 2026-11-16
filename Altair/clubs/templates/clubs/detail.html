@@ -129,7 +129,7 @@
             </h2>
             {% if membership.can_manage %}
                 <a class="btn-primary" href="{% url 'event_create' %}?club={{ club.pk }}">
-                    + Create event
+                    Create event
                 </a>
             {% endif %}
         </div>
@@ -174,7 +174,7 @@
             </h2>
             {% if membership.can_manage %}
                 <a class="btn-primary" href="{% url 'clubs:announcement_create' club.slug %}">
-                    + Post announcement
+                    Post announcement
                 </a>
             {% endif %}
         </div>

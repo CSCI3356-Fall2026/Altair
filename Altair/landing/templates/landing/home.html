@@ -5,16 +5,20 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Altair</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --maroon: #a00034;
-            --maroon-dark: #780027;
-            --gold: #a88423;
-            --background: #faf8f6;
-            --text: #251f21;
-            --muted: #766d72;
-            --border: #ebe6e8;
-            --tag-bg: #f4eef0;
+            --maroon: #861737;
+            --maroon-dark: #671129;
+            --gold: #a88537;
+            --background: #f8f7f7;
+            --text: #27252b;
+            --muted: #615c64;
+            --border: #e4e0e3;
+            --tag-bg: #f4eaee;
+            --font-sans: "Source Sans 3", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
         }
 
         * { box-sizing: border-box; }
@@ -26,13 +30,15 @@
             grid-template-columns: 1.15fr 1fr;
             background: var(--background);
             color: var(--text);
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: var(--font-sans);
             font-size: 15px;
             line-height: 1.5;
         }
 
         h1, h2 {
-            font-family: Georgia, "Times New Roman", serif;
+            font-family: var(--font-sans);
+            font-weight: 600;
+            letter-spacing: -0.025em;
             line-height: 1.15;
             margin: 0;
         }
@@ -52,12 +58,11 @@
         .bc-logo {
             display: grid;
             place-items: center;
-            width: 46px;
-            height: 46px;
-            border-radius: 13px;
+            width: 76px;
+            height: 76px;
+            border-radius: 14px;
+            padding: 7px;
             background: white;
-            color: var(--maroon);
-            font-weight: 700;
             position: relative;
         }
 
@@ -79,7 +84,7 @@
         .sky .eagle { opacity: 0.4; }
         .sky .label {
             fill: rgba(255, 255, 255, 0.7);
-            font: 600 11px Arial, sans-serif;
+            font: 600 11px "Source Sans 3", "Segoe UI", sans-serif;
             letter-spacing: 0.12em;
         }
 
@@ -157,7 +162,7 @@
             background: white;
             border: 1px solid var(--border);
             border-radius: 14px;
-            box-shadow: 0 10px 30px rgba(37, 31, 33, 0.06);
+            box-shadow: 0 6px 24px rgba(28, 22, 27, 0.07);
         }
 
         .card h2 { font-size: 1.6rem; }
@@ -196,13 +201,14 @@
             border-radius: 10px;
             font: inherit;
             font-weight: 600;
+            min-height: 44px;
             cursor: pointer;
             transition: border-color 0.15s, box-shadow 0.15s;
         }
 
         .btn-google:hover {
             border-color: var(--maroon);
-            box-shadow: 0 2px 8px rgba(160, 0, 52, 0.08);
+            box-shadow: 0 3px 12px rgba(134, 23, 55, 0.10);
         }
 
         .btn-google:focus-visible {
@@ -250,7 +256,9 @@
 </head>
 <body>
     <section class="brand">
-        <span class="bc-logo">BC</span>
+        <span class="bc-logo" aria-label="Boston College">
+            <img src="{% static 'users/bc_logo.png' %}" width="62" height="62" alt="Boston College logo" style="display:block;width:100%;height:100%;object-fit:contain;">
+        </span>
 
         <svg class="sky" viewBox="0 0 560 440" aria-hidden="true">
             <image class="eagle" href="{% static 'landing/eagle.png' %}"

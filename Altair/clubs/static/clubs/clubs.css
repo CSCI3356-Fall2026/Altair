@@ -33,7 +33,7 @@
     display:flex;
     gap:28px;
     border-bottom:1px solid var(--border);
-    margin:24px 0 30px;
+    margin:12px 0 16px;
     overflow-x:auto
 }
 .club-tabs a{
@@ -79,7 +79,7 @@
     border-radius:17px;
     background:var(--maroon-dark);
     color:white;
-    font-family:Georgia,serif;
+    font-family:var(--font-sans);
     font-weight:bold;
     font-size:30px;
     overflow:hidden
@@ -131,6 +131,18 @@
 }
 .section{
     margin-top:32px
+}
+/* Club discovery: align its heading and tabs with Marketplace. */
+.clubs-page .clubs-hub-heading {
+    margin-bottom: 12px;
+}
+.clubs-page .clubs-hub-heading + .club-tabs {
+    margin-top: 0;
+}
+
+/* Remove the obsolete subtitle-sized gap before the first management panel. */
+.clubs-page .page-header + .section {
+    margin-top: 0;
 }
 .empty{
     padding:36px;

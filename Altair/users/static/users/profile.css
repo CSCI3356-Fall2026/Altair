@@ -2,9 +2,9 @@
 
 .topbar {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 20px;
-    padding-bottom: 22px;
+    padding-bottom: 14px;
     border-bottom: 1px solid var(--border);
 }
 
@@ -35,7 +35,7 @@
     border: 0;
     background: none;
     color: var(--muted);
-    font: 600 14px Arial, sans-serif;
+    font: 600 14px var(--font-sans);
     text-decoration: underline;
     cursor: pointer;
 }
@@ -54,7 +54,7 @@ p {
 }
 
 .intro {
-    padding: 30px 0;
+    padding: 16px 0 14px;
 }
 
 .intro > p {
@@ -68,7 +68,7 @@ p {
     gap: 22px;
     list-style: none;
     padding: 0;
-    margin: 24px 0 0;
+    margin: 14px 0 0;
 }
 
 .steps li {
@@ -128,9 +128,9 @@ p {
 }
 
 .section-heading {
-    padding-bottom: 22px;
+    padding-bottom: 14px;
     border-bottom: 1px solid var(--border);
-    margin-bottom: 24px;
+    margin-bottom: 18px;
 }
 
 .fields-grid {

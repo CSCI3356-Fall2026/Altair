@@ -411,3 +411,13 @@
     flex: 1;
     max-width: 320px;
 }
+
+
+/* Events: retain tighter header/filter spacing after reverting the sidebar. */
+.page-header {
+    margin-bottom: 12px;
+}
+.page-header + .filters {
+    margin-top: 0;
+    margin-bottom: 16px;
+}

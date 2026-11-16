@@ -6,23 +6,28 @@
     --page-padding: 32px 60px;
     --content-width: 1200px;
 
-    --maroon: #a00034;
-    --maroon-dark: #780027;
-    --gold: #a88423;
-    --background: #faf8f6;
-    --text: #251f21;
-    --muted: #766d72;
-    --border: #ebe6e8;
-    --input-border: #d9d1d5;
-    --tag-bg: #f4eef0;
-    --danger: #b42318;
-    --focus-ring: 0 0 0 3px rgba(160, 0, 52, 0.12);
+    /* Shared design palette: one strong BC-inspired burgundy, quiet neutrals. */
+    --maroon: #861737;
+    --maroon-dark: #671129;
+    --gold: #a88537; /* retained for rare semantic accents, not page labels */
+    --background: #F7F1E9;
+    --surface: #ffffff;
+    --text: #27252b;
+    --muted: #615c64;
+    --border: #e4e0e3;
+    --input-border: #c9c3c9;
+    --tag-bg: #f4eaee;
+    --danger: #a12631;
+    --focus-ring: 0 0 0 3px rgba(134, 23, 55, 0.16);
+    --card-shadow: 0 1px 3px rgba(28, 22, 27, 0.035);
+    --card-shadow-hover: 0 8px 24px rgba(28, 22, 27, 0.085);
 
-    --radius-control: 8px;
-    --radius-card: 16px;
+    --radius-control: 9px;
+    --radius-card: 14px;
 
-    --font-sans: Arial, Helvetica, sans-serif;
-    --font-serif: Georgia, "Times New Roman", serif;
+    --font-sans: "Source Sans 3", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    /* Legacy variable kept so existing app styles inherit the same family. */
+    --font-serif: var(--font-sans);
 }
 
 *,
@@ -74,7 +79,9 @@ h1,
 h2,
 h3 {
     margin: 0;
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.025em;
     line-height: 1.2;
 }
 
@@ -83,7 +90,7 @@ h1 {
 }
 
 h2 {
-    font-size: 24px;
+    font-size: 22px;
 }
 
 h3 {
@@ -103,14 +110,14 @@ h3 {
     color: var(--muted);
 }
 
-/* Page title block: eyebrow, h1 and subtitle on the left, actions on the right. */
+/* Page title block: clean h1 on the left, actions on the right. */
 .page-header {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-end;
-    gap: 20px;
-    margin-bottom: 28px;
+    gap: 12px;
+    margin-bottom: 14px;
 }
 
 .page-header .eyebrow {
@@ -118,7 +125,7 @@ h3 {
 }
 
 .page-header h1 {
-    margin-top: 4px;
+    margin-top: 0;
 }
 
 .page-header .muted {
@@ -150,7 +157,7 @@ h3 {
     border-radius: var(--radius-control);
     font-family: inherit;
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.2;
     text-decoration: none;
     white-space: nowrap;
@@ -209,9 +216,10 @@ h3 {
 
 /* ---------- Cards ---------- */
 .card {
-    background: white;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow);
 }
 
 /* ---------- Form controls ----------

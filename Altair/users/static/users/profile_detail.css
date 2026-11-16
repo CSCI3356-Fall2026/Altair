@@ -39,7 +39,7 @@
     border-radius: 50%;
     background: #e5dce0;
     color: var(--maroon);
-    font-family: Georgia, "Times New Roman", serif;
+    font-family: var(--font-sans);
     font-size: 64px;
 }
 
@@ -54,7 +54,7 @@
     grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
     align-items: start;
     gap: 34px;
-    margin-top: 100px;
+    margin-top: 20px;
 }
 
 .profile-card {
@@ -153,7 +153,7 @@
 
     .profile-columns {
         grid-template-columns: 1fr;
-        margin-top: 48px;
+        margin-top: 20px;
     }
 }
 
@@ -189,3 +189,14 @@
 
 .private-profile { margin-top: 32px; }
 .profile-privacy-notice { margin-top: 24px; padding: 18px; background: #f5f2f3; border-radius: 12px; color: #62585b; }
+
+/* Altair: tighter profile banner-to-cards spacing */
+.profile-page .profile-columns {
+    margin-top: 16px;
+}
+
+@media (max-width: 1000px) {
+    .profile-page .profile-columns {
+        margin-top: 16px;
+    }
+}

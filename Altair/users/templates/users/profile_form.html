@@ -10,7 +10,7 @@
 {% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'users/profile.css' %}?v=5">
+    <link rel="stylesheet" href="{% static 'users/profile.css' %}?v=7">
 {% endblock %}
 
 {% block sidebar %}
@@ -21,7 +21,6 @@
 
 {% block content %}
     <header class="topbar">
-            <span class="eyebrow">Altair / Profile</span>
             <div class="account">
                 <span class="verified">
                     <svg class="verified-icon" width="16" height="16"
@@ -47,16 +46,8 @@
                     Edit your profile
                 {% endif %}
             </h1>
-            <p>
-                {% if is_onboarding %}
-                    Share a little about yourself before exploring campus.
-                {% else %}
-                    Update your details and interests.
-                {% endif %}
-                Required fields are marked *.
-            </p>
+            {% if is_onboarding %}
             <ol class="steps" aria-label="Profile setup">
-                {% if is_onboarding %} 
                 <li aria-current="step">
                     <span class="step-number active">1</span>
                     <strong>Profile details</strong>
@@ -65,8 +56,8 @@
                     <span class="step-number">2</span>
                     <span>Explore Altair</span>
                 </li>
-                {% endif %}
             </ol>
+            {% endif %}
         </section>
 
         <div class="layout">
@@ -77,7 +68,6 @@
                 <div class="card essentials">
                     <div class="section-heading">
                         <h2>The essentials</h2>
-                        <p>These help classmates find and recognize you.</p>
                     </div>
 
                     {% if form.errors %}
@@ -125,9 +115,6 @@
                     <div class="personal-heading">
                         <div>
                             <h2>Make it yours</h2>
-                            <p>
-                                A photo, a short bio, and interests are optional.
-                            </p>
                         </div>
                     </div>
 

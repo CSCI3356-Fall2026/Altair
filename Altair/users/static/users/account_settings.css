@@ -14,11 +14,16 @@ h3 {
 }
 
 .settings-card {
-    margin-top: 28px;
+    margin-top: 24px;
     padding: 30px;
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
     background: white;
+}
+
+/* The page heading already supplies the spacing before the first card. */
+.settings-page > .page-header + .settings-card {
+    margin-top: 0;
 }
 
 .setting-row {

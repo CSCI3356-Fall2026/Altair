@@ -1,6 +1,9 @@
+{% load static %}
 {# Shared app sidebar. Include with: {% include "users/sidebar.html" with active="home" %} #}
 <aside class="sidebar">
-    <a class="bc-logo" href="{% url 'home' %}" aria-label="Altair home">BC</a>
+    <a class="bc-logo" href="{% url 'home' %}" aria-label="Altair home">
+        <img src="{% static 'users/bc_logo.png' %}" alt="Boston College" width="72" height="72">
+    </a>
     <nav class="side-nav">
         <a href="{% url 'home' %}"{% if active == "home" %} class="active" aria-current="page"{% endif %}>Home</a>
         <a href="{% url 'event_list' %}"{% if active == "events" %} class="active" aria-current="page"{% endif %}>Events</a>

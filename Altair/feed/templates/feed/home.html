@@ -4,7 +4,7 @@
 {% block title %}Home{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'feed/home.css' %}?v=7">
+    <link rel="stylesheet" href="{% static 'feed/home.css' %}?v=8">
 {% endblock %}
 
 {% block sidebar %}
@@ -16,11 +16,7 @@
 {% block content %}
 <header class="page-header">
     <div>
-        <p class="eyebrow">Altair / Home</p>
-        <h1>Home</h1>
-        <p class="muted">
-            Welcome, {{ request.user.first_name|default:request.user.username }}.
-        </p>
+        <h1>Welcome, {{ request.user.first_name|default:request.user.username }}.</h1>
     </div>
 </header>
 
@@ -28,7 +24,6 @@
     <div class="home-section-heading calendar-heading-row">
         <div>
             <h2 id="calendar-heading">{{ calendar_month|date:"F Y" }}</h2>
-            <p>Your upcoming events at a glance</p>
         </div>
         <div class="calendar-navigation">
             <a href="?month={{ previous_month }}" aria-label="Previous month">&larr;</a>
@@ -89,7 +84,6 @@
     <div class="home-section-heading">
         <div>
             <h2 id="explore-heading">Explore Events</h2>
-            <p>Upcoming events{% if request.user.profile.interests.exists %}, prioritizing your interests{% endif %}</p>
         </div>
         <a class="section-link" href="{% url 'event_list' %}">See all</a>
     </div>
@@ -128,7 +122,7 @@
 
 <section class="home-block" aria-labelledby="items-heading">
     <div class="home-section-heading">
-        <div><h2 id="items-heading">Items You Might Like</h2><p>For sale on the Marketplace</p></div>
+        <div><h2 id="items-heading">Items You Might Like</h2></div>
         <a class="section-link" href="{% url 'marketplace:list' %}">See all</a>
     </div>
     <div class="home-item-grid">
@@ -151,7 +145,7 @@
 
 <section class="home-block" aria-labelledby="clubs-heading">
     <div class="home-section-heading">
-        <div><h2 id="clubs-heading">Clubs You Might Like</h2><p>Based on your interests and campus community</p></div>
+        <div><h2 id="clubs-heading">Clubs You Might Like</h2></div>
     </div>
     <div class="home-club-grid">
         {% for club in clubs %}

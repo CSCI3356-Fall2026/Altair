@@ -7,7 +7,6 @@
 
 <div class="card form-card">
     <h1>{% if editing %}Edit Event{% else %}Post an Event{% endif %}</h1>
-    <p class="muted">Fields marked * are required.</p>
 
     <form method="post" class="event-form"{% if not editing %} data-draft-key="event-new"{% endif %}{% if form.errors %} data-has-errors{% endif %}>
         {% csrf_token %}
