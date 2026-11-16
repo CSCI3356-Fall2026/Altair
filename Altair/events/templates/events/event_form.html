@@ -54,7 +54,7 @@
                     {% endfor %}
                 </fieldset>
             {% else %}
-                <div class="field" id="field-{{ field.name }}">
+                <div class="field">
                     <label for="{{ field.id_for_label }}">
                         {{ field.label }}{% if field.field.required %} *{% endif %}
                     </label>
@@ -122,20 +122,6 @@
     search.addEventListener("input", filterInterests);
     container.addEventListener("change", filterInterests);
     filterInterests();
-})();
-
-// Only show the class year checkboxes when that visibility option is picked
-(() => {
-    const visibility = document.getElementById("id_visibility");
-    const years = document.getElementById("field-allowed_class_years");
-    if (!visibility || !years) return;
-
-    function toggleYears() {
-        years.hidden = visibility.value !== "class_years";
-    }
-
-    visibility.addEventListener("change", toggleYears);
-    toggleYears();
 })();
 </script>
 {% endblock %}

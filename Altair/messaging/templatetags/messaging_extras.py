@@ -43,3 +43,13 @@ def short_time(value):
     if delta < timedelta(days=7):
         return date_format(local, "D")
     return date_format(local, "M j")
+
+
+@register.inclusion_tag("messaging/blocked_students.html", takes_context=True)
+def blocked_students(context):
+    """The "Blocked students" card on the Settings page, with an Unblock button for each."""
+    from messaging.models import Block
+
+    request = context["request"]
+    blocks = Block.objects.filter(blocker=request.user).select_related("blocked__profile")
+    return {"blocks": blocks, "csrf_token": context.get("csrf_token")}

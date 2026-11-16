@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -11,11 +12,15 @@ from django.utils.dateformat import format as date_format
 from django.utils.timezone import localtime
 
 from .forms import ConnectionRequestForm, MessageForm
-from .models import Connection, Conversation, Message
-from .permissions import can_message, live_inquiries_by_conversation, messageable_user_ids
+from .models import Block, Connection, Conversation, Message
+from .permissions import blocked_user_ids, can_message, live_inquiries_by_conversation, messageable_user_ids
+from .suggestions import rank_students
 from .templatetags.messaging_extras import day_label
 
 User = get_user_model()
+
+# How many suggestions Find & Connect shows before you search
+SUGGESTION_LIMIT = 6
 
 
 @login_required
@@ -32,7 +37,13 @@ def inbox(request):
     )
 
     # Student Discovery / Search Directory right from Messages inbox
-    other_users = list(User.objects.exclude(id=request.user.id).select_related("profile"))
+    # Blocks hide students from each other in both directions
+    other_users = list(
+        User.objects.filter(is_active=True)
+        .exclude(id=request.user.id)
+        .exclude(id__in=blocked_user_ids(request.user))
+        .select_related("profile")
+    )
     if search_query:
         search_lower = search_query.lower()
         other_users = [
@@ -79,6 +90,10 @@ def inbox(request):
     for u in other_users:
         u.connection_status = connection_status_map.get(u.id)
         u.conversation_id = conversation_by_user.get(u.id)
+    other_users = rank_students(request.user, other_users)
+    if not search_query:
+        # Without a search, suggest students you have no connection or request with yet
+        other_users = [u for u in other_users if u.connection_status is None][:SUGGESTION_LIMIT]
 
     context = {
         "incoming_requests": incoming_requests,
@@ -87,6 +102,7 @@ def inbox(request):
         "total_unread": sum(conv.unread_count for conv in conversations),
         "other_users": other_users,
         "search_query": search_query,
+        "showing_suggestions": not search_query,
     }
     return render(request, "messaging/inbox.html", context)
 
@@ -97,6 +113,14 @@ def send_connection_request(request, receiver_id):
 
     if receiver == request.user:
         messages.error(request, "You cannot send a connection request to yourself.")
+        return redirect("inbox")
+
+    if Block.objects.filter(blocker=request.user, blocked=receiver).exists():
+        messages.error(request, f"You blocked {receiver.get_full_name() or receiver.username}. Unblock them in Settings to connect.")
+        return redirect("inbox")
+    if Block.objects.filter(blocker=receiver, blocked=request.user).exists():
+        # Don't reveal that they blocked you
+        messages.error(request, "You can't send a connection request to this student.")
         return redirect("inbox")
 
     existing_connection = Connection.objects.filter(
@@ -193,6 +217,37 @@ def remove_connection(request, user_id):
         "messaging/remove_connection.html",
         {"other_user": other_user, "connection": connection},
     )
+
+
+@login_required
+def block_user(request, user_id):
+    other_user = get_object_or_404(User, id=user_id)
+    if other_user == request.user:
+        messages.error(request, "You cannot block yourself.")
+        return redirect("inbox")
+    other_name = other_user.get_full_name() or other_user.username
+
+    if request.method == "POST":
+        with transaction.atomic():
+            # Ends any connection or pending request between you, in either direction
+            Connection.objects.filter(
+                Q(requester=request.user, receiver=other_user) | Q(requester=other_user, receiver=request.user)
+            ).delete()
+            Block.objects.get_or_create(blocker=request.user, blocked=other_user)
+        messages.success(request, f"Blocked {other_name}. You can unblock them in Settings.")
+        return redirect("inbox")
+
+    return render(request, "messaging/block_user.html", {"other_user": other_user})
+
+
+@login_required
+def unblock_user(request, user_id):
+    block = get_object_or_404(Block, blocker=request.user, blocked_id=user_id)
+    if request.method == "POST":
+        other_name = block.blocked.get_full_name() or block.blocked.username
+        block.delete()
+        messages.success(request, f"Unblocked {other_name}. You can send them a connection request again.")
+    return redirect("account_settings")
 
 
 # Same grouping window as club chat: back-to-back messages from one sender share a bubble identity
