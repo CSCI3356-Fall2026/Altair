@@ -1,9 +1,9 @@
 import calendar
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import date
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Q
+from django.db.models import Case, Count, IntegerField, Q, Value, When
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
@@ -11,6 +11,51 @@ from events.models import Event, RSVP
 from users.models import Profile
 from clubs.models import Club, ClubMembership, ClubJoinRequest
 from marketplace.recommendations import recommended_listings
+
+
+# Fallback categories when event/club creators haven't added specific tags.
+# Exact InterestTag matches always rank ahead of these broader matches.
+ACADEMIC_INTERESTS = {
+    "Computer Science", "Mathematics", "Biology", "Chemistry", "Physics",
+    "Psychology", "Economics", "Political Science", "History", "Philosophy",
+    "Literature", "Sociology", "Neuroscience", "Environmental Studies",
+    "Foreign Languages", "Theology", "Research", "Study Groups", "Debate",
+    "Finance", "Investment Banking", "Consulting", "Accounting", "Marketing",
+    "Entrepreneurship", "Startups", "Software Engineering", "Data Science",
+    "Artificial Intelligence", "Cybersecurity", "Product Management",
+    "UX Design", "Pre-Med", "Pre-Law", "Education", "Journalism",
+    "Public Policy", "Internships", "Career Networking",
+}
+SPORTS_INTERESTS = {
+    "Soccer", "Basketball", "Football", "Baseball", "Softball", "Volleyball",
+    "Tennis", "Table Tennis", "Golf", "Hockey", "Lacrosse", "Rugby",
+    "Ultimate Frisbee", "Running", "Swimming", "Cycling", "Hiking",
+    "Skiing", "Snowboarding", "Rock Climbing",
+}
+
+EVENT_CATEGORY_INTERESTS = {
+    "academic": ACADEMIC_INTERESTS,
+    "sports": SPORTS_INTERESTS,
+    "faith": {"Theology", "Campus Ministry"},
+    "party": {"Parties", "Birthday Celebrations", "Karaoke", "Social Dancing"},
+    "tailgate": {"Tailgates", "Football", "Hockey", "Basketball"},
+}
+CLUB_CATEGORY_INTERESTS = {
+    "academic": ACADEMIC_INTERESTS,
+    "sports": SPORTS_INTERESTS,
+    "arts": {"Music", "Photography", "Painting", "Drawing", "Film", "Dance",
+             "Singing", "Guitar", "Piano", "Creative Writing", "Comedy"},
+    "culture": {"Cultural Clubs", "Foreign Languages"},
+    "faith": {"Theology", "Campus Ministry"},
+    "service": {"Volunteering", "Community Service", "Student Government"},
+}
+
+
+def _relevant_categories(interests, category_map):
+    """Broader matching when the model's InterestTag choices are empty."""
+    selected = {name.casefold() for name in interests}
+    return [category for category, related in category_map.items()
+            if selected & {name.casefold() for name in related}]
 
 
 def _selected_month(value, today):
@@ -45,21 +90,31 @@ def home(request):
     next_first = _shift_month(first, 1)
     prev_first = _shift_month(first, -1)
 
-    # Recommendation: matching profile tags first, then soonest event.
-    interest_ids = list(profile.interests.values_list("id", flat=True))
-    # Discovery only: exclude events where this student already has an RSVP,
-    # including both confirmed and waitlisted registrations.
+    # User-selected interests are the primary recommendation signal.
+    selected_interests = list(profile.interests.values_list("id", "name"))
+    interest_ids = [pk for pk, _ in selected_interests]
+    interest_names = [name for _, name in selected_interests]
+
+    # Discovery only: don't suggest events the user hosts or has RSVP'd to.
+    # Restrict event visibility before ranking, so private events don't leak.
     upcoming = (Event.objects.visible_to(request.user)
                 .filter(start_time__gte=now)
                 .exclude(host=request.user)
                 .exclude(rsvps__user=request.user)
                 .prefetch_related("tags"))
     if interest_ids:
+        matching_categories = _relevant_categories(
+            interest_names, EVENT_CATEGORY_INTERESTS
+        )
         upcoming = upcoming.annotate(
-            match_score=Count(
+            tag_matches=Count(
                 "tags", filter=Q(tags__id__in=interest_ids), distinct=True
-            )
-        ).order_by("-match_score", "start_time", "pk")
+            ),
+            category_match=Case(
+                When(category__in=matching_categories, then=Value(1)),
+                default=Value(0), output_field=IntegerField(),
+            ),
+        ).order_by("-tag_matches", "-category_match", "start_time", "pk")
     else:
         upcoming = upcoming.order_by("start_time", "pk")
 
@@ -107,20 +162,28 @@ def home(request):
             })
         weeks.append(row)
 
-    # Recommend real clubs, ranked by matching interests then member count.
-    # Do not recommend clubs the student already belongs to or has applied to.
-    # Keep pending applications out of discovery until resolved.
+    # Recommend clubs with matching InterestTags first. When untagged,
+    # category offers a broad fallback before popularity breaks ties.
+    # Already-joined, pending, and self-created clubs aren't discoveries.
     clubs_qs = (Club.objects
+        .exclude(creator=request.user)
         .exclude(memberships__user=request.user)
         .exclude(join_requests__applicant=request.user,
                  join_requests__status=ClubJoinRequest.Status.PENDING)
         .annotate(member_count=Count("memberships", distinct=True)))
     if interest_ids:
+        matching_categories = _relevant_categories(
+            interest_names, CLUB_CATEGORY_INTERESTS
+        )
         clubs_qs = clubs_qs.annotate(
-            interest_matches=Count(
+            tag_matches=Count(
                 "tags", filter=Q(tags__id__in=interest_ids), distinct=True
-            )
-        ).order_by("-interest_matches", "-member_count", "name")
+            ),
+            category_match=Case(
+                When(category__in=matching_categories, then=Value(1)),
+                default=Value(0), output_field=IntegerField(),
+            ),
+        ).order_by("-tag_matches", "-category_match", "-member_count", "name")
     else:
         clubs_qs = clubs_qs.order_by("-member_count", "name")
     clubs = list(clubs_qs[:3])

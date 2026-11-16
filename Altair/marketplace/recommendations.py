@@ -1,34 +1,51 @@
-"""Picks "Items you might like" for the home page.
+"""Homepage marketplace discovery, ranked primarily by saved profile interests.
 
-Ranking, strongest signal first:
-  1. Categories of items the student has asked sellers about before
-  2. Categories related to the student's profile interests (see categories.CATEGORY_INTERESTS)
-  3. Items sold by the student's connections
-Ties go to the newest listing, so students with no history yet see what was just posted.
+Priority:
+1. Number of interests matching the listing's tags or category
+2. Explicit listing-tag matches (more specific than broad category matches)
+3. Categories previously inquired about
+4. Sellers in the student's accepted connections
+5. Newest listings (stable tie-breaker)
+
+A lack of matching listings falls back to other available listings, rather than
+leaving the homepage empty. Filtering out own, already-inquired and blocked
+listings still takes precedence over ranking.
 """
 from django.db.models import Q
 
 from messaging.models import Connection
 
-from .categories import categories_for_interests
+from .categories import CATEGORY_INTERESTS
 from .models import Inquiry, Listing
 
-# Only the newest listings are scored, which keeps the home page fast as the Marketplace grows
+# Limit processing while keeping the newest listings available as fallback.
 CANDIDATE_POOL = 200
 
-ASKED_WEIGHT = 3
-INTEREST_WEIGHT = 2
-CONNECTION_WEIGHT = 1
+
+def _normalized_csv_tags(value):
+    """Listing.tags is stored as a comma-separated string, not a tag M2M."""
+    return {part.strip().casefold() for part in (value or "").split(",")
+            if part.strip()}
 
 
 def recommended_listings(user, limit=4):
     my_inquiries = Inquiry.objects.filter(buyer=user)
     asked_listing_ids = set(my_inquiries.values_list("listing_id", flat=True))
     asked_categories = set(my_inquiries.values_list("listing__category", flat=True))
-    # Sellers who closed an inquiry from this student don't want to hear from them
-    blocked_seller_ids = set(my_inquiries.filter(is_closed=True).values_list("listing__seller_id", flat=True))
+    # A closed inquiry blocks recommending any of that seller's listings.
+    blocked_seller_ids = set(my_inquiries.filter(is_closed=True)
+                             .values_list("listing__seller_id", flat=True))
 
-    interest_categories = categories_for_interests(user.profile.interests.values_list("name", flat=True))
+    selected_interests = {
+        name.strip().casefold()
+        for name in user.profile.interests.values_list("name", flat=True)
+        if name.strip()
+    }
+    # Interest category mappings already exist for every marketplace category.
+    category_interests = {
+        category: {name.casefold() for name in names}
+        for category, names in CATEGORY_INTERESTS.items()
+    }
 
     connection_ids = set()
     for requester_id, receiver_id in Connection.objects.filter(
@@ -45,11 +62,15 @@ def recommended_listings(user, limit=4):
                   .order_by("-created_at", "-pk")[:CANDIDATE_POOL])
 
     def score(listing):
+        direct_matches = selected_interests & _normalized_csv_tags(listing.tags)
+        category_matches = selected_interests & category_interests.get(listing.category, set())
+        all_matches = direct_matches | category_matches
         return (
-            ASKED_WEIGHT * (listing.category in asked_categories)
-            + INTEREST_WEIGHT * (listing.category in interest_categories)
-            + CONNECTION_WEIGHT * (listing.seller_id in connection_ids)
+            len(all_matches),                       # interest relevance ALWAYS first
+            len(direct_matches),                    # direct tags are more precise
+            listing.category in asked_categories,  # previous browsing activity
+            listing.seller_id in connection_ids,   # social connection
         )
 
-    # sorted() is stable, so equal scores keep newest-first order
+    # Sorted is stable: the candidate query is newest-first for equal scores.
     return sorted(candidates, key=score, reverse=True)[:limit]
