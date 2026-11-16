@@ -8,15 +8,7 @@
 <div class="card form-card">
     <h1>{% if editing %}Edit Event{% else %}Post an Event{% endif %}</h1>
 
-    {% if draft %}
-        <form method="post" class="notice draft-notice">
-            {% csrf_token %}
-            <span>You're continuing the draft you saved {{ draft.updated_at|date:"M j, g:i A" }}.</span>
-            <button type="submit" name="action" value="discard_draft" class="btn-outline btn-sm">Discard draft</button>
-        </form>
-    {% endif %}
-
-    <form method="post" class="event-form">
+    <form method="post" class="event-form"{% if not editing %} data-draft-key="event-new"{% endif %}{% if form.errors %} data-has-errors{% endif %}>
         {% csrf_token %}
         {{ form.non_field_errors }}
 
@@ -79,9 +71,6 @@
             <a href="{% url 'event_list' %}" class="btn-outline">
                 Cancel
             </a>
-            {% if not editing %}
-                <button type="submit" name="action" value="save_draft" class="btn-outline" formnovalidate>Save draft</button>
-            {% endif %}
             <button type="submit" class="btn-primary">{% if editing %}Save Event{% else %}Post Event{% endif %}</button>
         </div>
     </form>

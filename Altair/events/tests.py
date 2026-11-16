@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from users.models import User
 
-from .models import RSVP, Event, EventDraft
+from .models import RSVP, Event
 
 
 def make_student(username, class_year=2028):
@@ -321,78 +321,21 @@ class EventDraftTests(TestCase):
         self.student = make_student("student")
         self.client.force_login(self.student)
 
-    def half_finished(self, **extra):
-        return {"title": "Study break", "location": "Bapst", "visibility": "class_years",
-                "allowed_class_years": ["2027", "2028"], **extra}
-
-    def test_save_draft_keeps_what_was_typed(self):
-        self.client.post(reverse("event_create"), self.half_finished(action="save_draft"))
-
-        draft = EventDraft.objects.get(user=self.student)
-        self.assertEqual(draft.data["title"], ["Study break"])
-        self.assertEqual(draft.data["allowed_class_years"], ["2027", "2028"])
-        self.assertNotIn("action", draft.data)
-        self.assertFalse(Event.objects.exists())
-
-    def test_form_opens_with_the_saved_draft(self):
-        self.client.post(reverse("event_create"), self.half_finished(action="save_draft"))
-
+    def test_create_form_saves_drafts(self):
         response = self.client.get(reverse("event_create"))
 
-        self.assertContains(response, "continuing the draft")
-        self.assertContains(response, 'value="Study break"')
-        self.assertEqual(response.context["form"].initial["allowed_class_years"], ["2027", "2028"])
+        self.assertContains(response, 'data-draft-key="event-new"')
+        self.assertContains(response, "form_drafts.js")
 
-    def test_discard_draft(self):
-        self.client.post(reverse("event_create"), self.half_finished(action="save_draft"))
-
-        self.client.post(reverse("event_create"), {"action": "discard_draft"})
-
-        self.assertFalse(EventDraft.objects.exists())
-        self.assertNotContains(self.client.get(reverse("event_create")), "continuing the draft")
-
-    def test_posting_the_event_deletes_the_draft(self):
-        self.client.post(reverse("event_create"), self.half_finished(action="save_draft"))
+    def test_draft_is_cleared_after_posting(self):
         start = (timezone.localtime() + timedelta(days=3)).replace(hour=15, minute=0).strftime("%Y-%m-%dT%H:%M")
-
-        self.client.post(reverse("event_create"), {
+        response = self.client.post(reverse("event_create"), {
             "title": "Study break", "category": "academic", "start_time": start,
             "location": "Bapst", "description": "x",
-        })
+        }, follow=True)
 
-        self.assertTrue(Event.objects.filter(title="Study break").exists())
-        self.assertFalse(EventDraft.objects.exists())
+        self.assertContains(response, 'data-clear-draft="event-new"')
 
-    def test_drafts_belong_to_one_student(self):
-        self.client.post(reverse("event_create"), self.half_finished(action="save_draft"))
-        self.client.force_login(make_student("other"))
-
-        response = self.client.get(reverse("event_create"))
-
-        self.assertNotContains(response, "Study break")
-
-
-class SignedOutDraftTests(TestCase):
-    def test_typing_kept_when_login_expires(self):
-        student = make_student("student")
-        # Not logged in: like a login that expired while the form was open
-        response = self.client.post(reverse("event_create"), {"title": "Study break", "location": "Bapst"})
-
-        self.assertEqual(response.status_code, 302)
-        self.assertFalse(Event.objects.exists())
-
-        self.client.force_login(student)
-        response = self.client.get(reverse("event_create"))
-
-        self.assertContains(response, "signed out before you finished")
-        self.assertContains(response, 'value="Study break"')
-        self.assertEqual(EventDraft.objects.get(user=student).data["location"], ["Bapst"])
-
-    def test_signed_out_visit_without_typing_saves_nothing(self):
-        student = make_student("student")
-        self.client.get(reverse("event_create"))
-
-        self.client.force_login(student)
-        self.client.get(reverse("event_create"))
-
-        self.assertFalse(EventDraft.objects.exists())
+        # Only the first page after posting clears it
+        detail = self.client.get(response.request["PATH_INFO"])
+        self.assertNotContains(detail, "data-clear-draft")

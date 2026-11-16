@@ -195,19 +195,3 @@ class SignupSlot(models.Model):
 
     def __str__(self):
         return f"{self.item} ({self.event})"
-
-
-class EventDraft(models.Model):
-    """A student's unfinished Post an Event form, so they can come back to it."""
-
-    user = models.OneToOneField(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="event_draft",
-    )
-    # What they typed, as {field name: [values]}
-    data = models.JSONField(default=dict)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    def __str__(self):
-        return f"Draft by {self.user}"

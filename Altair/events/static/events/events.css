@@ -421,13 +421,3 @@
     margin-top: 0;
     margin-bottom: 16px;
 }
-
-/* Saved draft note on Post an Event */
-
-.draft-notice {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    margin-top: 12px;
-}

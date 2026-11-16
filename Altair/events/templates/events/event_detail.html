@@ -4,6 +4,7 @@
 
 {% block content %}
 <a href="{% url 'event_list' %}" class="back-link"> All events</a>
+{% if clear_draft %}<span data-clear-draft="{{ clear_draft }}" hidden></span>{% endif %}
 
 <div class="card detail-card">
     <div class="tag-row">
