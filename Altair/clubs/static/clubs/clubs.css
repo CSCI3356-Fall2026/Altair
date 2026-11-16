@@ -450,3 +450,22 @@
         font-size: 12px;
     }
 }
+
+/* Club discovery and My Clubs: neutral titles, burgundy action links. */
+.clubs-page .club-card h2 a,
+.clubs-page .club-card h2 a:visited {
+    color: var(--text);
+    text-decoration: none;
+}
+.clubs-page .club-card h2 a:hover,
+.clubs-page .club-card h2 a:focus-visible {
+    color: var(--maroon);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.clubs-page .club-card .card-actions > a:not([class*="btn-"]),
+.clubs-page .club-card .card-actions > a:not([class*="btn-"]):visited,
+.clubs-page .club-card > a:not([class*="btn-"]),
+.clubs-page .club-card > a:not([class*="btn-"]):visited {
+    color: var(--maroon);
+}
