@@ -15,7 +15,7 @@
     {% block extra_css %}{% endblock %}
     <!-- Loaded last so shared UI rules take precedence over app-specific legacy CSS.
          This stylesheet intentionally does not alter the sidebar. -->
-    <link rel="stylesheet" href="{% static 'users/visual-system.css' %}?v=1">
+    <link rel="stylesheet" href="{% static 'users/visual-system.css' %}?v=2">
 </head>
 <body{% if is_onboarding %} class="onboarding"{% endif %}>
     {% if not is_onboarding %}

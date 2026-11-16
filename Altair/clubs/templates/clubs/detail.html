@@ -9,7 +9,7 @@
 {% endblock %}
 {% block content %}
     <a class="back-link" href="{% url 'clubs:hub' %}">
-        ← Clubs
+         Clubs
     </a>
     <div class="club-cover">
         {% if club.banner %}
@@ -40,17 +40,14 @@
         </div>
         <div class="heading-actions">
             {% if membership %}
-                <details class="membership-menu">
-                    <summary class="btn-outline">
-                        Joined ✓
-                    </summary>
-                    <form method="post" action="{% url 'clubs:membership_action' club.slug 'leave' %}" onsubmit="return confirm('Leave this club?');">
-                        {% csrf_token %}
-                        <button class="btn-danger" type="submit">
-                            Leave club
-                        </button>
-                    </form>
-                </details>
+                <form method="post" action="{% url 'clubs:membership_action' club.slug 'leave' %}">
+                    {% csrf_token %}
+                    <button class="btn-outline club-membership-toggle club-membership-toggle--joined"
+                            type="submit" title="Leave this club"
+                            aria-label="Leave {{ club.name }} (currently joined)">
+                        Joined
+                    </button>
+                </form>
                 {% if membership.can_manage %}
                     <a class="btn-primary" href="{% url 'clubs:manage' club.slug %}">
                         Manage club
@@ -69,9 +66,9 @@
             {% else %}
                 <form method="post" action="{% url 'clubs:membership_action' club.slug 'join' %}">
                     {% csrf_token %}
-                    <button class="btn-primary" type="submit">
+                    <button class="btn-primary club-membership-toggle club-membership-toggle--join" type="submit">
                         {% if club.join_policy == 'open' %}
-                            Join club
+                            Join
                         {% else %}
                             Request to join
                         {% endif %}

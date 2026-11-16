@@ -1,7 +1,12 @@
 {% if club.viewer_membership %}
-    <a class="btn-outline" href="{{ club.get_absolute_url }}">
-        Joined ✓
-    </a>
+    <form method="post" action="{% url 'clubs:membership_action' club.slug 'leave' %}">
+        {% csrf_token %}
+        <button class="btn-outline club-membership-toggle club-membership-toggle--joined"
+                type="submit" title="Leave this club"
+                aria-label="Leave {{ club.name }} (currently joined)">
+            Joined
+        </button>
+    </form>
 {% elif club.pending %}
     <a class="btn-outline" href="{{ club.get_absolute_url }}">
         Request pending
@@ -9,9 +14,9 @@
 {% else %}
     <form method="post" action="{% url 'clubs:membership_action' club.slug 'join' %}">
         {% csrf_token %}
-        <button class="btn-primary" type="submit">
+        <button class="btn-primary club-membership-toggle club-membership-toggle--join" type="submit">
             {% if club.join_policy == 'open' %}
-                Join club
+                Join
             {% else %}
                 Request to join
             {% endif %}

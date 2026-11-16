@@ -232,3 +232,66 @@ h1, h2, h3, h4 {
         transform: none;
     }
 }
+
+/* Back navigation: a consistent bold arrow icon across all Django apps. */
+a.back-link, a.back-link:visited {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--maroon);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+}
+a.back-link::before {
+    content: "";
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    background-color: currentColor;
+    -webkit-mask: url("arrow-back.svg") center / contain no-repeat;
+    mask: url("arrow-back.svg") center / contain no-repeat;
+}
+a.back-link:hover,
+.clubs-page a.back-link:hover {
+    color: var(--maroon-dark);
+    text-decoration: none;
+}
+a.back-link:focus-visible {
+    outline: 2px solid var(--maroon);
+    outline-offset: 4px;
+    border-radius: 3px;
+}
+
+/* One-step club membership: Join is solid burgundy; Joined is outlined. */
+.clubs-page .club-membership-toggle {
+    min-width: 86px;
+    min-height: 40px;
+    font-weight: 600;
+}
+.clubs-page .club-membership-toggle--join {
+    background: var(--maroon);
+    border: 1px solid var(--maroon);
+    color: #ffffff;
+}
+.clubs-page .club-membership-toggle--join:hover {
+    background: var(--maroon-dark);
+    border-color: var(--maroon-dark);
+    color: #ffffff;
+}
+.clubs-page .club-membership-toggle--joined {
+    background: #ffffff;
+    border: 1px solid var(--maroon);
+    color: var(--maroon);
+}
+.clubs-page .club-membership-toggle--joined:hover {
+    background: var(--tag-bg);
+    color: var(--maroon-dark);
+    border-color: var(--maroon-dark);
+}
+.clubs-page .club-membership-toggle:focus-visible {
+    outline: 2px solid var(--maroon);
+    outline-offset: 3px;
+}

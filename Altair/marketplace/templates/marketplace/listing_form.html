@@ -4,7 +4,7 @@
 
 {% block content %}
 {% if editing %}
-    <a href="{% url 'marketplace:detail' listing.pk %}" class="back-link">&larr; Back to listing</a>
+    <a href="{% url 'marketplace:detail' listing.pk %}" class="back-link"> Back to listing</a>
 {% else %}
     {% include "marketplace/header.html" %}
 {% endif %}

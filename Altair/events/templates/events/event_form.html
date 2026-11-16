@@ -3,7 +3,7 @@
 {% block title %}{% if editing %}Edit Event{% else %}Post an Event{% endif %}{% endblock %}
 
 {% block content %}
-<a href="{% url 'event_list' %}" class="back-link">&larr; All events</a>
+<a href="{% url 'event_list' %}" class="back-link"> All events</a>
 
 <div class="card form-card">
     <h1>{% if editing %}Edit Event{% else %}Post an Event{% endif %}</h1>

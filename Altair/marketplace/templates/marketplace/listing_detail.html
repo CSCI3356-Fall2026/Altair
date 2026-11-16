@@ -3,7 +3,7 @@
 {% block title %}{{ listing.title }}{% endblock %}
 
 {% block content %}
-<a href="{% url 'marketplace:list' %}" class="back-link">&larr; All listings</a>
+<a href="{% url 'marketplace:list' %}" class="back-link"> All listings</a>
 {% if clear_draft %}<span data-clear-draft="{{ clear_draft }}" hidden></span>{% endif %}
 
 <div class="detail-grid">

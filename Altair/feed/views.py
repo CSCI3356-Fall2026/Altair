@@ -49,7 +49,9 @@ def home(request):
     interest_ids = list(profile.interests.values_list("id", flat=True))
     # Discovery only: exclude events where this student already has an RSVP,
     # including both confirmed and waitlisted registrations.
-    upcoming = (Event.objects.filter(start_time__gte=now)
+    upcoming = (Event.objects.visible_to(request.user)
+                .filter(start_time__gte=now)
+                .exclude(host=request.user)
                 .exclude(rsvps__user=request.user)
                 .prefetch_related("tags"))
     if interest_ids:
@@ -70,7 +72,7 @@ def home(request):
         event.home_rsvp_status = rsvp_statuses.get(event.pk)
 
     # Month's upcoming events and the signed-in student's confirmed RSVPs.
-    monthly_events = list(Event.objects.filter(
+    monthly_events = list(Event.objects.visible_to(request.user).filter(
         start_time__gte=now,
         start_time__date__gte=first,
         start_time__date__lt=next_first,

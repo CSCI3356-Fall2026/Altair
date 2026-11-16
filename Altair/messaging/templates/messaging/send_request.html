@@ -4,7 +4,7 @@
 {% block title %}Connect with {{ receiver.get_full_name|default:receiver.username }}{% endblock %}
 
 {% block content %}
-<a href="{% url 'inbox' %}" class="back-link">&larr; All messages</a>
+<a href="{% url 'inbox' %}" class="back-link"> All messages</a>
 
 <div class="msg-card form-card">
     <div class="person">
