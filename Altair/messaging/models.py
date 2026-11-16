@@ -59,6 +59,38 @@ class Connection(models.Model):
         return f"{self.requester} -> {self.receiver} ({self.status})"
 
 
+class Block(models.Model):
+    """One student blocking another: no requests or messages either way, and neither sees the other in Find & Connect."""
+
+    blocker = models.ForeignKey(
+        settings.AUTH_USER_MODEL, related_name="blocks_made", on_delete=models.CASCADE
+    )
+    blocked = models.ForeignKey(
+        settings.AUTH_USER_MODEL, related_name="blocked_by", on_delete=models.CASCADE
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["blocker", "blocked"], name="unique_block")
+        ]
+        ordering = ["-created_at"]
+
+    def clean(self):
+        super().clean()
+        if self.blocker_id and self.blocked_id and self.blocker_id == self.blocked_id:
+            raise ValidationError("You cannot block yourself.")
+
+    @classmethod
+    def exists_between(cls, user1, user2):
+        return cls.objects.filter(
+            models.Q(blocker=user1, blocked=user2) | models.Q(blocker=user2, blocked=user1)
+        ).exists()
+
+    def __str__(self):
+        return f"{self.blocker} blocked {self.blocked}"
+
+
 class Conversation(models.Model):
     participants = models.ManyToManyField(
         settings.AUTH_USER_MODEL, related_name="conversations"

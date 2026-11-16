@@ -24,9 +24,12 @@
                 </div>
             </div>
         </div>
-        {% if connected_since %}
-            <a href="{% url 'remove_connection' other_user.id %}" class="link-button link-danger">Remove connection</a>
-        {% endif %}
+        <div class="chat-header-actions">
+            {% if connected_since %}
+                <a href="{% url 'remove_connection' other_user.id %}" class="link-button link-danger">Remove connection</a>
+            {% endif %}
+            <a href="{% url 'block_user' other_user.id %}" class="link-button link-danger">Block</a>
+        </div>
     </header>
 
     {% if inquiries %}

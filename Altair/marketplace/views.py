@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from messaging.models import Connection, Conversation, ListingEvent, Message
+from messaging.models import Block, Connection, Conversation, ListingEvent, Message
 from messaging.permissions import can_message
 from users.models import Profile
 from .categories import CATEGORY_GROUPS, CATEGORY_LABELS
@@ -276,6 +276,9 @@ def listing_message(request, pk):
     with transaction.atomic():
         listing = get_object_or_404(Listing.objects.select_for_update().select_related("seller"), pk=pk)
         if listing.seller_id == request.user.pk or not listing.seller.is_active:
+            return redirect("marketplace:detail", pk=pk)
+        if Block.exists_between(request.user, listing.seller):
+            messages.error(request, "You can't message this seller.")
             return redirect("marketplace:detail", pk=pk)
 
         inquiry = listing.inquiries.filter(buyer=request.user).first()

@@ -94,3 +94,21 @@ summary {
         padding: 22px;
     }
 }
+
+/* Blocked students (messaging/blocked_students.html) */
+.blocked-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+}
+
+.blocked-row form {
+    flex: none;
+}
+
+.blocked-empty {
+    margin-top: 12px;
+}

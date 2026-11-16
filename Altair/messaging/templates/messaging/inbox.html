@@ -65,6 +65,8 @@
                     {{ other_users|length }} result{{ other_users|length|pluralize }} for &ldquo;{{ search_query }}&rdquo;
                     &middot; <a href="{% url 'inbox' %}" class="clear-link">Clear</a>
                 </p>
+            {% elif other_users %}
+                <h3 class="msg-subhead">Suggested for you</h3>
             {% endif %}
 
             {% for u in other_users %}
@@ -73,6 +75,7 @@
                     <div class="person-info">
                         <a class="person-name" href="{% url 'student_profile' u.id %}">{{ u.get_full_name|default:u.username }}</a>
                         <span class="person-meta">Class of {{ u.profile.class_year|default:"N/A" }} &middot; {{ u.profile.major_1|default:"BC Student" }}</span>
+                        {% if u.suggestion_reason %}<span class="person-reason">{{ u.suggestion_reason }}</span>{% endif %}
                     </div>
                     <div class="person-action">
                         {% if u.connection_status == "ACCEPTED" %}
@@ -91,8 +94,15 @@
                     </div>
                 </div>
             {% empty %}
-                <p class="empty-inline">No students match your search.</p>
+                {% if search_query %}
+                    <p class="empty-inline">No students match your search.</p>
+                {% else %}
+                    <p class="empty-inline">No new suggestions right now. Search to find any BC student.</p>
+                {% endif %}
             {% endfor %}
+            {% if showing_suggestions and other_users %}
+                <p class="search-hint">Suggestions are based on mutual connections, shared clubs, interests, and major. Search to find anyone else.</p>
+            {% endif %}
         </section>
     </div>
 
@@ -123,6 +133,7 @@
                         {% csrf_token %}
                         <button type="submit" name="action" value="accept" class="btn-primary">Accept</button>
                         <button type="submit" name="action" value="decline" class="btn-outline">Decline</button>
+                        <a href="{% url 'block_user' req.requester.id %}" class="link-button link-danger request-block">Block</a>
                     </form>
                 </article>
             {% endfor %}

@@ -26,5 +26,6 @@
         <a href="{% url 'inbox' %}" class="btn-outline">Keep Connection</a>
         <button type="submit" class="btn-danger">Remove Connection</button>
     </form>
+    <p class="privacy-note">Want {{ other_user.first_name|default:other_user.username }} to stop contacting you entirely? <a href="{% url 'block_user' other_user.id %}">Block them instead</a>.</p>
 </div>
 {% endblock %}
