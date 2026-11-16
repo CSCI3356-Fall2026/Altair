@@ -1,0 +1,10 @@
+/* Altair: tighter profile banner-to-cards spacing */
+.profile-page .profile-columns {
+    margin-top: 16px;
+}
+
+@media (max-width: 1000px) {
+    .profile-page .profile-columns {
+        margin-top: 16px;
+    }
+}

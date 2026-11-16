@@ -1,0 +1,191 @@
+/* Profile view. Tokens, typography and buttons come from users/app.css. */
+
+.profile-card h3 {
+    color: var(--gold);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.information-card h2 {
+    line-height: 1.15;
+}
+
+.profile-banner {
+    position: relative;
+    height: 260px;
+    border-radius: var(--radius-card);
+    background: linear-gradient(120deg, #d8c8bb, #a2948d);
+}
+
+.banner-image {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+}
+
+.profile-avatar {
+    position: absolute;
+    left: 40px;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    width: 174px;
+    height: 174px;
+    overflow: hidden;
+    border: 6px solid white;
+    border-radius: 50%;
+    background: #e5dce0;
+    color: var(--maroon);
+    font-family: var(--font-sans);
+    font-size: 64px;
+}
+
+.profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.profile-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
+    align-items: start;
+    gap: 34px;
+    margin-top: 20px;
+}
+
+.profile-card {
+    min-width: 0;
+    padding: 32px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: white;
+    overflow-wrap: anywhere;
+}
+
+.information-card h2 {
+    margin: 0 0 8px;
+    font-size: 40px;
+}
+
+.academic-details {
+    margin: 0;
+    color: var(--muted);
+    font-size: 17px;
+}
+
+.detail-section {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+}
+
+.profile-card h3 {
+    margin: 0 0 14px;
+    font-size: 14px;
+}
+
+.bio {
+    font-size: 16px;
+}
+
+.empty-state {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.interest-tags,
+.organization-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.interest-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.interest-tags li:not(.empty-state) {
+    padding: 5px 13px;
+    border-radius: 9px;
+    background: #f3eef0;
+    color: var(--maroon);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.organization-list li {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 20px 0;
+}
+
+.organization-list li + li {
+    border-top: 1px solid var(--border);
+}
+
+.organization-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    border-radius: 10px;
+    background: #f3eef0;
+    color: var(--maroon);
+    font-weight: 700;
+    font-size: 22px;
+}
+
+.organization-name {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+@media (max-width: 1000px) {
+
+    .profile-columns {
+        grid-template-columns: 1fr;
+        margin-top: 20px;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .profile-banner {
+        height: 190px;
+    }
+
+    .profile-avatar {
+        left: 14px;
+        width: 110px;
+        height: 110px;
+        font-size: 40px;
+    }
+
+    .profile-card {
+        padding: 22px;
+    }
+
+    .information-card h2 {
+        font-size: 30px;
+    }
+}
+.organization-link {display:flex;align-items:center;gap:16px;color:inherit;text-decoration:none;width:100%;border-radius:8px;}
+.organization-link:hover .organization-name {color:var(--maroon);}
+.organization-name small {display:block;color:var(--muted);font-size:14px;font-weight:400;margin-top:3px;}
+.organization-icon img {width:100%;height:100%;object-fit:cover;border-radius:inherit;}
+.organization-link:focus-visible {outline:2px solid var(--maroon);outline-offset:4px;}
+
+.profile-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.profile-connected { color: #36724d; background: #edf6ef; border-radius: 20px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+
+.private-profile { margin-top: 32px; }
+.profile-privacy-notice { margin-top: 24px; padding: 18px; background: #f5f2f3; border-radius: 12px; color: #62585b; }

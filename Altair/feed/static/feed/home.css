@@ -98,3 +98,137 @@
 .item-category-label { color: var(--gold); font-size: 11px; font-weight: 700; text-transform: uppercase; }
 .home-item-grid .home-empty { grid-column: 1 / -1; }
 @media (max-width: 800px) { .home-item-grid { grid-template-columns: 1fr 1fr; } }
+
+/* ALTAIR CALENDAR MENU: BEGIN */
+/* A contained, centered monthly selector. The event and club cards remain full-width. */
+.home-calendar-section {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto 32px;
+    padding: 24px 28px 20px;
+    overflow: visible; /* Keep the existing date popovers fully visible. */
+}
+
+/* Previous month | centered month/year | next month */
+.home-calendar-section .calendar-heading-row {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+.home-calendar-section .calendar-heading-row h2 {
+    margin: 0;
+    text-align: center;
+    font-size: 22px;
+    line-height: 1.2;
+    font-weight: 600;
+}
+.home-calendar-section .calendar-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+}
+
+/* Higher specificity wins over the global visual-system.css navigation styles. */
+.home-calendar-section .calendar-navigation a,
+.home-calendar-section .calendar-navigation a:visited {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 0;
+    border: 1px solid var(--maroon, #861737);
+    border-radius: 9px;
+    background: var(--maroon, #861737);
+    color: #fff;
+    line-height: 1;
+    text-decoration: none;
+    transition: background-color 160ms ease, border-color 160ms ease;
+}
+.home-calendar-section .calendar-navigation a:hover {
+    background: var(--maroon-dark, #671129);
+    border-color: var(--maroon-dark, #671129);
+}
+.home-calendar-section .calendar-navigation a:focus-visible {
+    outline: 3px solid var(--maroon, #861737);
+    outline-offset: 3px;
+}
+
+/* Solid white triangles instead of arrow characters. */
+.calendar-nav-triangle {
+    display: block;
+    width: 0;
+    height: 0;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+}
+.calendar-nav-triangle--left {
+    border-right: 10px solid #fff;
+    margin-right: 2px;
+}
+.calendar-nav-triangle--right {
+    border-left: 10px solid #fff;
+    margin-left: 2px;
+}
+
+.home-calendar-section .calendar-legend {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin: 12px 0 18px;
+}
+.home-calendar-section .home-calendar-grid {
+    max-width: 510px;
+    margin-inline: auto;
+}
+.home-calendar-section .calendar-note {
+    text-align: center;
+    line-height: 1.45;
+    margin-top: 16px;
+}
+
+@media (max-width: 560px) {
+    .home-calendar-section {
+        padding: 18px 12px;
+    }
+    .home-calendar-section .calendar-heading-row {
+        grid-template-columns: 38px minmax(0, 1fr) 38px;
+        gap: 7px;
+    }
+    .home-calendar-section .calendar-heading-row h2 {
+        font-size: 20px;
+    }
+    .home-calendar-section .calendar-navigation a {
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        min-height: 34px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-calendar-section .calendar-navigation a {
+        transition: none;
+    }
+}
+/* ALTAIR CALENDAR MENU: END */
+
+/* HOME FEED: center the welcome heading above the compact calendar. */
+.home-page > .page-header {
+    justify-content: center;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.home-page > .page-header > div {
+    width: 100%;
+}
+
+.home-page > .page-header h1 {
+    margin: 0;
+}

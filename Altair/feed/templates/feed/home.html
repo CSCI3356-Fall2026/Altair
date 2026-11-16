@@ -4,7 +4,7 @@
 {% block title %}Home{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'feed/home.css' %}?v=8">
+    <link rel="stylesheet" href="{% static 'feed/home.css' %}?v=9">
 {% endblock %}
 
 {% block sidebar %}
@@ -22,12 +22,16 @@
 
 <section class="home-calendar-section" aria-labelledby="calendar-heading">
     <div class="home-section-heading calendar-heading-row">
-        <div>
-            <h2 id="calendar-heading">{{ calendar_month|date:"F Y" }}</h2>
+        <div class="calendar-navigation calendar-navigation--previous">
+            <a href="?month={{ previous_month }}" aria-label="Previous month" title="Previous month">
+                <span class="calendar-nav-triangle calendar-nav-triangle--left" aria-hidden="true"></span>
+            </a>
         </div>
-        <div class="calendar-navigation">
-            <a href="?month={{ previous_month }}" aria-label="Previous month">&larr;</a>
-            <a href="?month={{ next_month }}" aria-label="Next month">&rarr;</a>
+        <h2 id="calendar-heading">{{ calendar_month|date:"F Y" }}</h2>
+        <div class="calendar-navigation calendar-navigation--next">
+            <a href="?month={{ next_month }}" aria-label="Next month" title="Next month">
+                <span class="calendar-nav-triangle calendar-nav-triangle--right" aria-hidden="true"></span>
+            </a>
         </div>
     </div>
     <div class="calendar-legend">
