@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth import logout
 from django.db import transaction
 from django.db.models import Q
-from messaging.models import Connection
+from messaging.models import Block, Connection
 from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 from clubs.models import Club
@@ -49,6 +49,11 @@ def profile_view(request, user_id=None):
 
     #unfinished profiles are not visible to other students:
     if not profile.is_complete:
+        from django.http import Http404
+        raise Http404("Profile unavailable.")
+
+    # Blocked students can't see each other's profiles, in either direction
+    if profile.user_id != request.user.pk and Block.exists_between(request.user, profile.user):
         from django.http import Http404
         raise Http404("Profile unavailable.")
     

@@ -1,10 +1,10 @@
 {% extends "base_app.html" %}
-{% load static %}
+{% load static messaging_extras %}
 
 {% block title %}Account settings{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'users/account_settings.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'users/account_settings.css' %}?v=5">
 {% endblock %}
 
 {% block sidebar %}
@@ -39,6 +39,8 @@
                 <button class="btn-primary save-privacy-button" type="submit">Save privacy settings</button>
             </form>
         </section>
+
+        {% blocked_students %}
 
         <!-- Add future settings sections here. -->
 

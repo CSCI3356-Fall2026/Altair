@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Connection, Conversation, Message
+from .models import Block, Connection, Conversation, Message
 
 User = get_user_model()
 
@@ -226,7 +226,8 @@ class MessagingModelTestCase(TestCase):
         Connection.objects.create(requester=self.user_c, receiver=self.user_a, status="PENDING")
 
         self.client.login(username="student_a", password="password123")
-        users = {u.username: u for u in self.client.get(reverse("inbox")).context["other_users"]}
+        # Students with pending requests aren't suggested, but search still shows where you stand
+        users = {u.username: u for u in self.client.get(reverse("inbox"), {"q": "student"}).context["other_users"]}
         self.assertEqual(users["student_b"].connection_status, "SENT")
         self.assertEqual(users["student_c"].connection_status, "RECEIVED")
 
@@ -290,3 +291,141 @@ class MessagingModelTestCase(TestCase):
         self.assertTrue(first_json["initials"])
         self.assertIn("datetime", first_json)
         self.assertEqual(quick.pk, data["messages"][1]["id"])
+
+
+class BlockTestCase(TestCase):
+    def setUp(self):
+        self.user_a = User.objects.create_user(username="student_a", first_name="Ann", password="password123")
+        self.user_b = User.objects.create_user(username="student_b", first_name="Ben", password="password123")
+        for user in (self.user_a, self.user_b):
+            user.profile.class_year = 2026
+            user.profile.major_1 = "Computer Science"
+            user.profile.save()
+
+    def block_b_as_a(self):
+        self.client.login(username="student_a", password="password123")
+        return self.client.post(reverse("block_user", args=[self.user_b.id]))
+
+    def test_cannot_block_yourself(self):
+        with self.assertRaises(ValidationError):
+            Block(blocker=self.user_a, blocked=self.user_a).full_clean()
+
+    def test_block_removes_connection_and_locks_chat(self):
+        Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="ACCEPTED")
+        conversation = Conversation.get_or_create_for_users(self.user_a, self.user_b)
+
+        self.block_b_as_a()
+        self.assertFalse(Connection.objects.exists())
+        self.assertTrue(Block.objects.filter(blocker=self.user_a, blocked=self.user_b).exists())
+
+        # Neither side can open or poll the chat
+        self.client.login(username="student_b", password="password123")
+        self.assertRedirects(self.client.get(reverse("conversation_detail", args=[conversation.id])), reverse("inbox"))
+        self.assertEqual(self.client.get(reverse("conversation_poll", args=[conversation.id])).status_code, 403)
+
+    def test_block_removes_pending_request_from_them(self):
+        Connection.objects.create(requester=self.user_b, receiver=self.user_a, request_note="hi")
+        self.block_b_as_a()
+        self.assertFalse(Connection.objects.exists())
+
+    def test_blocked_student_cannot_send_request_either_way(self):
+        self.block_b_as_a()
+        self.client.post(reverse("send_connection_request", args=[self.user_b.id]))
+
+        self.client.login(username="student_b", password="password123")
+        response = self.client.post(reverse("send_connection_request", args=[self.user_a.id]), follow=True)
+        self.assertFalse(Connection.objects.exists())
+        # The blocked student isn't told they were blocked
+        self.assertContains(response, "You can&#x27;t send a connection request to this student.")
+
+    def test_blocked_students_hidden_from_each_other(self):
+        self.block_b_as_a()
+        self.assertNotContains(self.client.get(reverse("inbox"), {"q": "student"}), "student_b")
+        self.assertEqual(self.client.get(reverse("student_profile", args=[self.user_b.id])).status_code, 404)
+
+        self.client.login(username="student_b", password="password123")
+        self.assertNotContains(self.client.get(reverse("inbox"), {"q": "student"}), "student_a")
+        self.assertEqual(self.client.get(reverse("student_profile", args=[self.user_a.id])).status_code, 404)
+
+    def test_settings_lists_blocked_students_and_unblock_allows_requests_again(self):
+        self.block_b_as_a()
+        self.assertContains(self.client.get(reverse("account_settings")), "Ben")
+
+        self.client.post(reverse("unblock_user", args=[self.user_b.id]))
+        self.assertFalse(Block.objects.exists())
+        self.client.post(reverse("send_connection_request", args=[self.user_b.id]), {"request_note": ""})
+        self.assertTrue(Connection.objects.filter(requester=self.user_a, receiver=self.user_b).exists())
+
+    def test_only_the_blocker_can_unblock(self):
+        self.block_b_as_a()
+        self.client.login(username="student_b", password="password123")
+        self.assertEqual(self.client.post(reverse("unblock_user", args=[self.user_a.id])).status_code, 404)
+        self.assertTrue(Block.objects.exists())
+
+
+class SuggestionTestCase(TestCase):
+    def setUp(self):
+        from clubs.models import Club, ClubMembership
+        from users.models import InterestTag
+
+        self.me = self.make("me", "Malek", "Computer Science")
+        self.friend = self.make("friend", "Colin", "Computer Science")
+        self.mutual = self.make("mutual", "Mia", "History")       # connected to my friend
+        self.clubmate = self.make("clubmate", "Cara", "Finance")  # in my club
+        self.interest = self.make("interest", "Ivy", "Biology")   # shares an interest
+        self.major = self.make("major", "Max", "Computer Science")
+        self.stranger = self.make("stranger", "Sam", "Art")
+
+        Connection.objects.create(requester=self.me, receiver=self.friend, status="ACCEPTED")
+        Connection.objects.create(requester=self.friend, receiver=self.mutual, status="ACCEPTED")
+
+        self.club = Club.objects.create(name="Finance Club", slug="finance-club")
+        ClubMembership.objects.create(club=self.club, user=self.me)
+        self.club_membership = ClubMembership.objects.create(club=self.club, user=self.clubmate)
+
+        hiking = InterestTag.objects.create(name="Hiking")
+        self.me.profile.interests.add(hiking)
+        self.interest.profile.interests.add(hiking)
+
+        self.client.login(username="me", password="password123")
+
+    def make(self, username, first_name, major):
+        user = User.objects.create_user(username=username, first_name=first_name, password="password123")
+        user.profile.class_year = 2026
+        user.profile.major_1 = major
+        user.profile.save()
+        return user
+
+    def suggestions(self):
+        return [u.username for u in self.client.get(reverse("inbox")).context["other_users"]]
+
+    def test_suggestions_ranked_by_shared_signals_and_exclude_connections(self):
+        # Mutual connection (3) > shared club (2) > shared interest (1) = same major (1, then by name) > nothing
+        self.assertEqual(self.suggestions(), ["mutual", "clubmate", "interest", "major", "stranger"])
+
+    def test_suggestions_explain_why(self):
+        response = self.client.get(reverse("inbox"))
+        self.assertContains(response, "1 mutual connection")
+        self.assertContains(response, "Both in Finance Club")
+        self.assertContains(response, "Shared interests: Hiking")
+        self.assertContains(response, "Also Computer Science")
+
+    def test_hidden_clubs_and_private_profiles_are_not_used(self):
+        self.club_membership.show_on_profile = False
+        self.club_membership.save()
+        self.interest.profile.visibility = "connections"
+        self.interest.profile.save()
+
+        response = self.client.get(reverse("inbox"))
+        self.assertNotContains(response, "Both in Finance Club")
+        self.assertNotContains(response, "Shared interests")
+
+    def test_pending_requests_are_not_suggested(self):
+        Connection.objects.create(requester=self.me, receiver=self.mutual)
+        Connection.objects.create(requester=self.clubmate, receiver=self.me)
+        self.assertNotIn("mutual", self.suggestions())
+        self.assertNotIn("clubmate", self.suggestions())
+
+    def test_search_still_finds_anyone(self):
+        response = self.client.get(reverse("inbox"), {"q": "colin"})
+        self.assertEqual([u.username for u in response.context["other_users"]], ["friend"])

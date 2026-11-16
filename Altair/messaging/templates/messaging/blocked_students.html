@@ -1,0 +1,19 @@
+{% load messaging_extras %}
+<section class="settings-card" aria-labelledby="blocked-heading">
+    <h2 id="blocked-heading">Blocked students</h2>
+    <p class="muted">Blocked students can't send you connection requests or message you, and you don't see each other in Find &amp; Connect. They aren't notified when you block or unblock them.</p>
+    {% for block in blocks %}
+        <div class="blocked-row">
+            <span>
+                <strong>{{ block.blocked.get_full_name|default:block.blocked.username }}</strong>
+                <span class="muted">&middot; blocked {{ block.created_at|date:"M j, Y" }}</span>
+            </span>
+            <form method="post" action="{% url 'unblock_user' block.blocked_id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-outline">Unblock</button>
+            </form>
+        </div>
+    {% empty %}
+        <p class="muted blocked-empty">You haven't blocked anyone.</p>
+    {% endfor %}
+</section>

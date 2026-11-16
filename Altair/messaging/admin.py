@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Connection, Conversation, Message
+from .models import Block, Connection, Conversation, Message
 
 
 @admin.register(Connection)
@@ -8,6 +8,12 @@ class ConnectionAdmin(admin.ModelAdmin):
     list_display = ("requester", "receiver", "status", "created_at")
     list_filter = ("status",)
     search_fields = ("requester__username", "receiver__username", "request_note")
+
+
+@admin.register(Block)
+class BlockAdmin(admin.ModelAdmin):
+    list_display = ("blocker", "blocked", "created_at")
+    search_fields = ("blocker__username", "blocked__username")
 
 
 class MessageInline(admin.TabularInline):

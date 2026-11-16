@@ -123,6 +123,21 @@ a.person-name:hover { color: var(--maroon); text-decoration: underline; }
 
 .person-action { flex: none; }
 
+/* Why a student is suggested, e.g. "2 mutual connections · Both in Finance Club" */
+.person-reason {
+    display: block;
+    margin-top: 2px;
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.search-hint {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
 .status-text {
     font-size: 13px;
     font-weight: 600;
@@ -238,8 +253,20 @@ a.person-name:hover { color: var(--maroon); text-decoration: underline; }
 
 .request-actions {
     display: flex;
+    align-items: center;
     gap: 8px;
     margin-top: 12px;
+}
+
+/* Block sits apart from Accept/Decline so it isn't hit by accident */
+.request-actions .request-block {
+    margin-left: auto;
+    font-size: 13px;
+}
+
+.chat-header-actions {
+    display: flex;
+    gap: 16px;
 }
 
 /* ---------- Search ---------- */
