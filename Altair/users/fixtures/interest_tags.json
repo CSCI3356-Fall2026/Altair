@@ -698,5 +698,936 @@
   "fields": {
     "name": "Cultural Clubs"
   }
+},
+{
+  "model": "users.interesttag",
+  "pk": 101,
+  "fields": {
+    "name": "Engineering"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 102,
+  "fields": {
+    "name": "Mechanical Engineering"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 103,
+  "fields": {
+    "name": "Electrical Engineering"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 104,
+  "fields": {
+    "name": "Biomedical Engineering"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 105,
+  "fields": {
+    "name": "Statistics"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 106,
+  "fields": {
+    "name": "Astronomy"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 107,
+  "fields": {
+    "name": "Geology"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 108,
+  "fields": {
+    "name": "Linguistics"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 109,
+  "fields": {
+    "name": "Anthropology"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 110,
+  "fields": {
+    "name": "Classics"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 111,
+  "fields": {
+    "name": "Art History"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 112,
+  "fields": {
+    "name": "Communications"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 113,
+  "fields": {
+    "name": "Nursing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 114,
+  "fields": {
+    "name": "Public Health"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 115,
+  "fields": {
+    "name": "Global Health"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 116,
+  "fields": {
+    "name": "Business Analytics"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 117,
+  "fields": {
+    "name": "Real Estate"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 118,
+  "fields": {
+    "name": "Supply Chain"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 119,
+  "fields": {
+    "name": "International Relations"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 120,
+  "fields": {
+    "name": "Human Rights"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 121,
+  "fields": {
+    "name": "Gender Studies"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 122,
+  "fields": {
+    "name": "African Diaspora Studies"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 123,
+  "fields": {
+    "name": "Asian Studies"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 124,
+  "fields": {
+    "name": "Latin American Studies"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 125,
+  "fields": {
+    "name": "Ethics"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 126,
+  "fields": {
+    "name": "Robotics"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 127,
+  "fields": {
+    "name": "Blockchain"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 128,
+  "fields": {
+    "name": "Game Development"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 129,
+  "fields": {
+    "name": "Web Development"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 130,
+  "fields": {
+    "name": "Mobile Development"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 131,
+  "fields": {
+    "name": "Hackathons"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 132,
+  "fields": {
+    "name": "Quantum Computing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 133,
+  "fields": {
+    "name": "Law"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 134,
+  "fields": {
+    "name": "Model UN"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 135,
+  "fields": {
+    "name": "Mock Trial"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 136,
+  "fields": {
+    "name": "Pre-Dental"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 137,
+  "fields": {
+    "name": "Tutoring"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 138,
+  "fields": {
+    "name": "Public Speaking"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 139,
+  "fields": {
+    "name": "Leadership"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 140,
+  "fields": {
+    "name": "Venture Capital"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 141,
+  "fields": {
+    "name": "Sales"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 142,
+  "fields": {
+    "name": "MCAT Prep"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 143,
+  "fields": {
+    "name": "LSAT Prep"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 144,
+  "fields": {
+    "name": "Graduate School"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 145,
+  "fields": {
+    "name": "Theater"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 146,
+  "fields": {
+    "name": "Musicals"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 147,
+  "fields": {
+    "name": "A Cappella"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 148,
+  "fields": {
+    "name": "Orchestra"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 149,
+  "fields": {
+    "name": "Jazz"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 150,
+  "fields": {
+    "name": "Band"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 151,
+  "fields": {
+    "name": "Choir"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 152,
+  "fields": {
+    "name": "DJing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 153,
+  "fields": {
+    "name": "Music Production"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 154,
+  "fields": {
+    "name": "Poetry"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 155,
+  "fields": {
+    "name": "Sculpture"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 156,
+  "fields": {
+    "name": "Pottery"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 157,
+  "fields": {
+    "name": "Graphic Design"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 158,
+  "fields": {
+    "name": "Animation"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 159,
+  "fields": {
+    "name": "Digital Art"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 160,
+  "fields": {
+    "name": "Videography"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 161,
+  "fields": {
+    "name": "Knitting"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 162,
+  "fields": {
+    "name": "Crochet"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 163,
+  "fields": {
+    "name": "Sewing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 164,
+  "fields": {
+    "name": "Anime"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 165,
+  "fields": {
+    "name": "Comics"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 166,
+  "fields": {
+    "name": "Improv"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 167,
+  "fields": {
+    "name": "Stand-Up Comedy"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 168,
+  "fields": {
+    "name": "Spoken Word"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 169,
+  "fields": {
+    "name": "Calligraphy"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 170,
+  "fields": {
+    "name": "Weightlifting"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 171,
+  "fields": {
+    "name": "Yoga"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 172,
+  "fields": {
+    "name": "Pilates"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 173,
+  "fields": {
+    "name": "Martial Arts"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 174,
+  "fields": {
+    "name": "Boxing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 175,
+  "fields": {
+    "name": "Fencing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 176,
+  "fields": {
+    "name": "Rowing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 177,
+  "fields": {
+    "name": "Sailing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 178,
+  "fields": {
+    "name": "Surfing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 179,
+  "fields": {
+    "name": "Skateboarding"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 180,
+  "fields": {
+    "name": "Ice Skating"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 181,
+  "fields": {
+    "name": "Squash"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 182,
+  "fields": {
+    "name": "Badminton"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 183,
+  "fields": {
+    "name": "Pickleball"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 184,
+  "fields": {
+    "name": "Field Hockey"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 185,
+  "fields": {
+    "name": "Water Polo"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 186,
+  "fields": {
+    "name": "Track and Field"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 187,
+  "fields": {
+    "name": "Cross Country"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 188,
+  "fields": {
+    "name": "Triathlon"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 189,
+  "fields": {
+    "name": "Marathons"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 190,
+  "fields": {
+    "name": "Club Sports"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 191,
+  "fields": {
+    "name": "Intramurals"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 192,
+  "fields": {
+    "name": "Esports"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 193,
+  "fields": {
+    "name": "Fantasy Sports"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 194,
+  "fields": {
+    "name": "Equestrian"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 195,
+  "fields": {
+    "name": "Meditation"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 196,
+  "fields": {
+    "name": "Mental Health"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 197,
+  "fields": {
+    "name": "Wellness"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 198,
+  "fields": {
+    "name": "Nutrition"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 199,
+  "fields": {
+    "name": "Vegan Cooking"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 200,
+  "fields": {
+    "name": "Coffee"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 201,
+  "fields": {
+    "name": "Tea"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 202,
+  "fields": {
+    "name": "Cars"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 203,
+  "fields": {
+    "name": "Sneakers"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 204,
+  "fields": {
+    "name": "Vintage Fashion"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 205,
+  "fields": {
+    "name": "Birdwatching"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 206,
+  "fields": {
+    "name": "Fishing"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 207,
+  "fields": {
+    "name": "Camping"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 208,
+  "fields": {
+    "name": "Backpacking"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 209,
+  "fields": {
+    "name": "Road Trips"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 210,
+  "fields": {
+    "name": "Study Abroad"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 211,
+  "fields": {
+    "name": "Language Exchange"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 212,
+  "fields": {
+    "name": "Puzzles"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 213,
+  "fields": {
+    "name": "Crosswords"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 214,
+  "fields": {
+    "name": "Tabletop RPGs"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 215,
+  "fields": {
+    "name": "Vinyl Records"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 216,
+  "fields": {
+    "name": "Pets"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 217,
+  "fields": {
+    "name": "Dogs"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 218,
+  "fields": {
+    "name": "Cats"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 219,
+  "fields": {
+    "name": "Formals"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 220,
+  "fields": {
+    "name": "Watch Parties"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 221,
+  "fields": {
+    "name": "Book Club"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 222,
+  "fields": {
+    "name": "Potlucks"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 223,
+  "fields": {
+    "name": "Picnics"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 224,
+  "fields": {
+    "name": "Game Day"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 225,
+  "fields": {
+    "name": "Late Night Eats"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 226,
+  "fields": {
+    "name": "Bible Study"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 227,
+  "fields": {
+    "name": "Retreats"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 228,
+  "fields": {
+    "name": "Interfaith Dialogue"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 229,
+  "fields": {
+    "name": "Mentoring"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 230,
+  "fields": {
+    "name": "Activism"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 231,
+  "fields": {
+    "name": "Fundraising"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 232,
+  "fields": {
+    "name": "Sustainability"
+  }
+},
+{
+  "model": "users.interesttag",
+  "pk": 233,
+  "fields": {
+    "name": "Climate Action"
+  }
 }
 ]
