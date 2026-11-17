@@ -179,6 +179,10 @@ SOCIALACCOUNT_ADAPTER = 'users.adapters.SocialAccountAdapter'
 SOCIALACCOUNT_ONLY = True
 ACCOUNT_EMAIL_VERIFICATION = 'none'
 
+# Local testing only: lets you sign in as a fake @example.com student made by
+# `python manage.py seed_demo` (see users/dev_login.py). Never on when DEBUG is off.
+DEV_LOGIN_ENABLED = DEBUG
+
 LOGIN_URL = 'landing'
 LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'landing'

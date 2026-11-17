@@ -217,6 +217,64 @@
         }
 
 
+        .dev-login {
+            margin-top: 24px;
+            padding: 14px;
+            border: 1px dashed var(--gold);
+            border-radius: 10px;
+            background: var(--background);
+        }
+
+        .dev-login h3 {
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--gold);
+        }
+
+        .dev-login p {
+            margin: 4px 0 10px;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        .dev-login label {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .dev-login select,
+        .dev-login button {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font: inherit;
+            font-size: 0.9rem;
+            color: var(--text);
+            background: white;
+        }
+
+        .dev-login button {
+            margin-top: 8px;
+            font-weight: 600;
+            color: white;
+            background: var(--maroon);
+            border-color: var(--maroon);
+            cursor: pointer;
+        }
+
+        .dev-login button:hover { background: var(--maroon-dark); }
+
+        .dev-login select:focus-visible,
+        .dev-login button:focus-visible {
+            outline: 2px solid var(--maroon);
+            outline-offset: 2px;
+        }
+
         .card { animation: rise 0.5s ease-out both; }
 
         .sky .twinkle { animation: twinkle 5s ease-in-out infinite; }
@@ -334,6 +392,23 @@
                     Sign in with Google
                 </button>
             </form>
+
+            {% if dev_login_users %}
+                <section class="dev-login" aria-labelledby="dev-login-title">
+                    <h3 id="dev-login-title">Developer login</h3>
+                    <p>Local testing only. Shown because DEBUG is on.</p>
+                    <form method="post" action="{% url 'dev_login' %}">
+                        {% csrf_token %}
+                        <label for="dev-login-user">Sign in as a fake student</label>
+                        <select id="dev-login-user" name="user_id">
+                            {% for fake in dev_login_users %}
+                                <option value="{{ fake.pk }}">{{ fake.get_full_name|default:fake.username }}{% if fake.profile.class_year %} · '{{ fake.profile.class_year|stringformat:"d"|slice:"2:" }}{% endif %}{% if fake.profile.major_1 %} · {{ fake.profile.major_1 }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit">Sign in</button>
+                    </form>
+                </section>
+            {% endif %}
         </div>
     </main>
 </body>

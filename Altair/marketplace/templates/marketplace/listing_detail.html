@@ -75,7 +75,7 @@
                         {% csrf_token %}
                         <label for="buyer">Buyer</label>
                         <select id="buyer" name="buyer" required>
-                            <option value="">Choose a connection</option>
+                            <option value="">Choose someone who asked</option>
                             {% for person in buyer_choices %}
                                 <option value="{{ person.pk }}">{{ person.get_full_name|default:person.email }}</option>
                             {% endfor %}

@@ -119,19 +119,41 @@ class ExchangeTests(TestCase):
         self.client.force_login(user)
         return self.client.post(reverse(f"marketplace:{action}", args=[self.listing.pk]), data or {})
 
-    def test_seller_can_only_reserve_for_a_connection(self):
+    def ask(self, user=None):
+        return self.post(user or self.buyer, "message")
+
+    def test_seller_can_only_reserve_for_someone_who_asked(self):
+        # Being connected isn't enough; the buyer has to have asked about this item
+        connect(self.seller, self.buyer)
         self.post(self.seller, "reserve", {"buyer": self.buyer.pk})
         self.listing.refresh_from_db()
         self.assertEqual(self.listing.status, Listing.Status.ACTIVE)
 
-        connect(self.seller, self.buyer)
+        self.ask()
         self.post(self.seller, "reserve", {"buyer": self.buyer.pk})
         self.listing.refresh_from_db()
         self.assertEqual(self.listing.status, Listing.Status.RESERVED)
         self.assertEqual(self.listing.buyer, self.buyer)
 
+    def test_cannot_reserve_for_a_closed_inquiry(self):
+        self.ask()
+        inquiry = self.listing.inquiries.get()
+        inquiry.is_closed = True
+        inquiry.save()
+        self.post(self.seller, "reserve", {"buyer": self.buyer.pk})
+        self.listing.refresh_from_db()
+        self.assertEqual(self.listing.status, Listing.Status.ACTIVE)
+
+    def test_reserve_dropdown_lists_only_people_who_asked(self):
+        friend = make_student("friend")
+        connect(self.seller, friend)
+        self.ask()
+        self.client.force_login(self.seller)
+        response = self.client.get(reverse("marketplace:detail", args=[self.listing.pk]))
+        self.assertEqual(list(response.context["buyer_choices"]), [self.buyer])
+
     def test_both_sides_confirm_then_buyer_rates_once(self):
-        connect(self.seller, self.buyer)
+        self.ask()
         self.post(self.seller, "reserve", {"buyer": self.buyer.pk})
 
         self.post(self.buyer, "confirm")
@@ -152,7 +174,7 @@ class ExchangeTests(TestCase):
         self.assertEqual(seller_rating_summary(self.seller), (4.0, 1))
 
     def test_seller_cannot_rate_and_strangers_cannot_confirm(self):
-        connect(self.seller, self.buyer)
+        self.ask()
         self.post(self.seller, "reserve", {"buyer": self.buyer.pk})
         stranger = make_student("stranger")
         self.assertEqual(self.post(stranger, "confirm").status_code, 403)
@@ -162,7 +184,7 @@ class ExchangeTests(TestCase):
         self.assertEqual(self.post(self.seller, "rate", {"stars": 5}).status_code, 403)
 
     def test_release_puts_item_back_on_market(self):
-        connect(self.seller, self.buyer)
+        self.ask()
         self.post(self.seller, "reserve", {"buyer": self.buyer.pk})
         self.post(self.buyer, "confirm")
         self.post(self.seller, "release")
@@ -172,7 +194,7 @@ class ExchangeTests(TestCase):
         self.assertFalse(self.listing.buyer_confirmed)
 
     def test_pages_render_through_each_stage(self):
-        connect(self.seller, self.buyer)
+        self.ask()
         detail = reverse("marketplace:detail", args=[self.listing.pk])
         for user in (self.seller, self.buyer):
             self.client.force_login(user)
@@ -352,10 +374,12 @@ class MarketplaceMessagingTests(TestCase):
         events = list(self.thread().messages.values_list("listing_event", flat=True))
         self.assertEqual(events, ["inquiry", "reserved", "released"])
 
-    def test_reserving_for_a_connection_who_never_asked_uses_their_dm(self):
+    def test_cannot_reserve_for_a_connection_who_never_asked(self):
         connect(self.seller, self.buyer)
         self.reserve()
-        self.assertEqual(self.thread().messages.get().listing_event, "reserved")
+        self.listing.refresh_from_db()
+        self.assertEqual(self.listing.status, Listing.Status.ACTIVE)
+        self.assertFalse(Message.objects.exists())
 
     def test_other_buyers_hear_when_item_is_reserved_and_available_again(self):
         other = make_student("other")

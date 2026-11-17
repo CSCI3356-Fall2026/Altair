@@ -206,3 +206,76 @@ class ProfilePrivacyTests(TestCase):
         self.client.logout()
         self.assertEqual(self.client.get(self.url).status_code, 302)
         self.assertEqual(self.client.post(reverse('account_settings'), {'visibility': 'all'}).status_code, 302)
+
+
+from django.core.management import call_command
+from django.test import override_settings
+from django.urls import reverse
+
+
+@override_settings(DEBUG=True, DEV_LOGIN_ENABLED=True)
+class DevLoginTests(TestCase):
+    def setUp(self):
+        from .models import User
+
+        self.fake = User.objects.create_user("fake", email="fake@example.com", first_name="Fake")
+        self.real = User.objects.create_user("real", email="real@bc.edu")
+
+    def test_landing_lists_only_fake_students(self):
+        response = self.client.get(reverse("landing"))
+        self.assertContains(response, "Developer login")
+        self.assertEqual(response.context["dev_login_users"], [self.fake])
+
+    def test_signs_in_as_fake_student(self):
+        response = self.client.post(reverse("dev_login"), {"user_id": self.fake.pk})
+        self.assertRedirects(response, reverse("home"), fetch_redirect_response=False)
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.fake.pk)
+
+    def test_cannot_sign_in_as_real_account(self):
+        response = self.client.post(reverse("dev_login"), {"user_id": self.real.pk})
+        self.assertEqual(response.status_code, 404)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_get_is_not_allowed(self):
+        self.assertEqual(self.client.get(reverse("dev_login")).status_code, 405)
+
+    @override_settings(DEBUG=False)
+    def test_off_when_debug_is_off(self):
+        response = self.client.post(reverse("dev_login"), {"user_id": self.fake.pk})
+        self.assertEqual(response.status_code, 404)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertNotContains(self.client.get(reverse("landing")), "Developer login")
+
+
+@override_settings(DEBUG=True)
+class SeedDemoTests(TestCase):
+    def test_seeds_and_resets_without_touching_real_accounts(self):
+        from io import StringIO
+
+        from clubs.models import Club
+        from .models import User
+
+        real = User.objects.create_user("real", email="real@bc.edu")
+        Club.objects.create(name="Real Club", creator=real)
+        call_command("seed_demo", stdout=StringIO(), stderr=StringIO())
+        fakes = User.objects.filter(email__endswith="@example.com")
+        self.assertGreater(fakes.count(), 10)
+        self.assertTrue(all(u.profile.is_complete for u in fakes))
+        self.assertFalse(any(u.has_usable_password() for u in fakes))
+
+        call_command("seed_demo", "--reset", stdout=StringIO(), stderr=StringIO())
+        self.assertTrue(User.objects.filter(pk=real.pk).exists())
+        self.assertTrue(Club.objects.filter(name="Real Club").exists())
+        self.assertEqual(Club.objects.exclude(name="Real Club").count(), 8)
+
+        # Every seeded student can load the home page
+        for user in User.objects.filter(email__endswith="@example.com")[:5]:
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(reverse("home")).status_code, 200)
+
+    @override_settings(DEBUG=False)
+    def test_refuses_when_debug_is_off(self):
+        from django.core.management.base import CommandError
+
+        with self.assertRaises(CommandError):
+            call_command("seed_demo")

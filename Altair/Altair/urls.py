@@ -23,7 +23,7 @@ from django.conf.urls.static import static
 from landing import views as landing_views
 from feed import views as feed_views
 
-from users import views as user_views
+from users import dev_login, views as user_views
 
 urlpatterns = [
     path("", landing_views.home, name="landing"),
@@ -39,6 +39,7 @@ urlpatterns = [
     path("clubs/", include("clubs.urls")),
     path("messages/", include("messaging.urls")),
     path("marketplace/", include("marketplace.urls")),
+    path("dev-login/", dev_login.dev_login, name="dev_login"),
     path("admin/", admin.site.urls),
     path("accounts/", include("allauth.urls")),
     path(

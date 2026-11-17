@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from messaging.models import Block, Connection, Conversation, ListingEvent, Message
+from messaging.models import Block, Conversation, ListingEvent, Message
 from messaging.permissions import can_message
 from users.models import Profile
 from .categories import CATEGORY_GROUPS, CATEGORY_LABELS
@@ -26,13 +26,6 @@ MAX_NEW_INQUIRIES_PER_DAY = 10
 def profile_is_complete(user):
     profile, _ = Profile.objects.get_or_create(user=user)
     return profile.is_complete
-
-
-def connections_of(user):
-    """Students with an accepted connection to this user, the only people they can DM."""
-    pairs = Connection.objects.filter(Q(requester=user) | Q(receiver=user), status="ACCEPTED")
-    ids = {c.receiver_id if c.requester_id == user.pk else c.requester_id for c in pairs}
-    return User.objects.filter(pk__in=ids, is_active=True).order_by("first_name", "last_name", "email")
 
 
 def post_listing_card(listing, buyer, event, content):
@@ -62,9 +55,9 @@ def notify_other_inquirers(listing, buyer, event, content):
 
 
 def reserve_choices(listing):
-    """Who the seller can reserve for: their connections, plus anyone with an open inquiry on this item."""
+    """Who the seller can reserve for: only students with an open inquiry on this item."""
     asked = listing.inquiries.filter(is_closed=False).values_list("buyer_id", flat=True)
-    return (connections_of(listing.seller) | User.objects.filter(pk__in=asked, is_active=True)).distinct()
+    return User.objects.filter(pk__in=asked, is_active=True).order_by("first_name", "last_name", "email")
 
 
 @login_required
@@ -203,7 +196,7 @@ def listing_reserve(request, pk):
         buyer_id = None
     buyer = reserve_choices(listing).filter(pk=buyer_id).first()
     if buyer is None:
-        messages.error(request, "Pick someone who asked about the item, or one of your connections.")
+        messages.error(request, "You can only reserve the item for someone who has asked about it.")
         return redirect("marketplace:detail", pk=pk)
     listing.reserve_for(buyer)
     post_listing_card(listing, buyer, ListingEvent.RESERVED,
