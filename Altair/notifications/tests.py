@@ -206,3 +206,41 @@ class MessagingNotificationTests(TestCase):
         self.assertEqual(notification.kind, Notification.MESSAGE)
         self.assertEqual(notification.url, reverse("conversation_detail", args=[conversation.pk]))
         self.assertFalse(Notification.objects.filter(recipient=self.amy).exists())
+
+
+class CancelledEventNotificationTests(TestCase):
+    def setUp(self):
+        self.host = make_student("host", "Hana")
+        self.event = Event.objects.create(host=self.host, title="Movie night", description="x", location="Walsh",
+                                          start_time=timezone.now() + timedelta(days=2), capacity=1)
+        self.going = make_student("going")
+        self.waiting = make_student("waiting")
+        self.event.add_rsvp(self.going)
+        self.event.add_rsvp(self.waiting)
+        Notification.objects.all().delete()
+
+    def test_everyone_who_rsvpd_is_told(self):
+        self.client.force_login(self.host)
+
+        self.client.post(reverse("event_delete", args=[self.event.pk]))
+
+        told = set(Notification.objects.filter(kind=Notification.EVENT_CANCELLED).values_list("recipient__username", flat=True))
+        self.assertEqual(told, {"going", "waiting"})
+        self.assertIn("Movie night", Notification.objects.first().text)
+
+    def test_host_is_not_told_about_their_own_cancel(self):
+        self.event.add_rsvp(self.host)
+        Notification.objects.all().delete()
+        self.client.force_login(self.host)
+
+        self.client.post(reverse("event_delete", args=[self.event.pk]))
+
+        self.assertFalse(Notification.objects.filter(recipient=self.host).exists())
+
+    def test_nobody_is_told_if_cancel_is_refused(self):
+        self.client.force_login(self.going)
+
+        response = self.client.post(reverse("event_delete", args=[self.event.pk]))
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Notification.objects.exists())

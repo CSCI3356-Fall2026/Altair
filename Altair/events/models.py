@@ -2,6 +2,7 @@ from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 
 from notifications.models import Notification
 from notifications.services import notify
@@ -76,6 +77,14 @@ class Event(models.Model):
 
     def __str__(self):
         return self.title
+
+    def notify_cancelled(self, cancelled_by):
+        """Tells everyone who RSVP'd, going or waitlisted, that the event won't happen."""
+        start = timezone.localtime(self.start_time)
+        when = f"{start:%a, %b} {start.day}"
+        for rsvp in self.rsvps.select_related("user"):
+            notify(rsvp.user, Notification.EVENT_CANCELLED, f"{self.title} on {when} was cancelled",
+                   url=reverse("event_list"), actor=cancelled_by)
 
     def get_absolute_url(self):
         return reverse("event_detail", args=[self.pk])

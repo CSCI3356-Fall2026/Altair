@@ -140,6 +140,7 @@ def event_delete(request, pk):
     if not event.can_manage(request.user):
         raise PermissionDenied
     club = event.club
+    event.notify_cancelled(request.user)
     event.delete()
     if club:
         return redirect(f"{club.get_absolute_url()}?tab=events")
