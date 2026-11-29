@@ -1,0 +1,6 @@
+{# Small round profile picture. Include with: {% include "events/avatar.html" with person=user %} #}
+{% if person.profile.profile_picture %}
+    <img class="avatar" src="{{ person.profile.profile_picture.url }}" alt="" title="{{ person.get_full_name }}">
+{% else %}
+    <span class="avatar" aria-hidden="true" title="{{ person.get_full_name }}">{{ person.first_name|default:person.email|first|upper }}</span>
+{% endif %}

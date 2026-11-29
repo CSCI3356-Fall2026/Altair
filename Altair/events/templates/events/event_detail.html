@@ -35,6 +35,14 @@
             {% else %}
                 <strong>{{ event.going_count }} going</strong>
             {% endif %}
+            {% if friends_going %}
+                <div class="friends-going">
+                    <span class="avatar-stack">
+                        {% for person in friends_going|slice:":5" %}{% include "events/avatar.html" %}{% endfor %}
+                    </span>
+                    <span>{{ friends_going|length }} of your connection{{ friends_going|length|pluralize }} {{ friends_going|length|pluralize:"is,are" }} going</span>
+                </div>
+            {% endif %}
         </div>
 
         {% if my_rsvp %}
@@ -120,8 +128,12 @@
 
 <div class="card attendee-card">
     <h2>Who's going</h2>
-    {% for rsvp in event.going %}
-        <p class="attendee">{{ rsvp.user.get_full_name|default:rsvp.user.email }}</p>
+    {% for rsvp in going %}
+        <p class="attendee">
+            {% include "events/avatar.html" with person=rsvp.user %}
+            <span>{{ rsvp.user.get_full_name|default:rsvp.user.email }}</span>
+            {% if rsvp.user_id in friend_ids %}<span class="connection-label">Connection</span>{% endif %}
+        </p>
     {% empty %}
         <p class="muted">No one yet.</p>
     {% endfor %}

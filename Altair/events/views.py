@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST
 
 from clubs.models import Club
 from clubs.services import require_manager
+from messaging.permissions import connected_user_ids
 from users.models import InterestTag, Profile
 from .forms import EventForm
 from .models import RSVP, Event, SignupSlot
@@ -69,9 +70,16 @@ def event_detail(request, pk):
     if not profile_is_complete(request.user):
         return redirect("profile_edit")
     event = get_object_or_404(Event.objects.visible_to(request.user).select_related("club", "host"), pk=pk)
+
+    # Your connections go at the top of the attendee list
+    friend_ids = connected_user_ids(request.user)
+    going = sorted(event.going().select_related("user__profile"), key=lambda rsvp: rsvp.user_id not in friend_ids)
+    friends_going = [rsvp.user for rsvp in going if rsvp.user_id in friend_ids]
+
     return render(request, "events/event_detail.html", {
         "event": event, "my_rsvp": event.rsvps.filter(user=request.user).first(),
         "can_manage": event.can_manage(request.user),
+        "going": going, "friend_ids": friend_ids, "friends_going": friends_going,
         "clear_draft": request.session.pop("clear_draft", None),
     })
 

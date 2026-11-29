@@ -235,7 +235,59 @@
 }
 
 .attendee {
-    margin: 4px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0;
+}
+
+/* Profile pictures */
+
+.avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--tag-bg);
+    color: var(--maroon);
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.avatar-stack {
+    display: inline-flex;
+}
+
+.avatar-stack .avatar {
+    border: 2px solid white;
+    margin-left: -8px;
+}
+
+.avatar-stack .avatar:first-child {
+    margin-left: 0;
+}
+
+.friends-going {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--maroon);
+    font-weight: 600;
+}
+
+.connection-label {
+    background: var(--tag-bg);
+    color: var(--maroon);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 20px;
 }
 
 
