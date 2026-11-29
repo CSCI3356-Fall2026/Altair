@@ -40,7 +40,7 @@
                     <span class="avatar-stack">
                         {% for person in friends_going|slice:":5" %}{% include "events/avatar.html" %}{% endfor %}
                     </span>
-                    <span>{{ friends_going|length }} of your connection{{ friends_going|length|pluralize }} {{ friends_going|length|pluralize:"is,are" }} going</span>
+                    <span>{{ friends_going|length }} of your connections {{ friends_going|length|pluralize:"is,are" }} going</span>
                 </div>
             {% endif %}
         </div>

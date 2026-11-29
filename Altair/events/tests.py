@@ -4,6 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from messaging.models import Connection
 from users.models import User
 
 from .models import RSVP, Event
@@ -339,3 +340,63 @@ class EventDraftTests(TestCase):
         # Only the first page after posting clears it
         detail = self.client.get(response.request["PATH_INFO"])
         self.assertNotContains(detail, "data-clear-draft")
+
+
+class ConnectionsGoingTests(TestCase):
+    def setUp(self):
+        self.me = make_student("me")
+        self.friend = make_student("friend")
+        self.stranger = make_student("stranger")
+        Connection.objects.create(requester=self.me, receiver=self.friend, status="ACCEPTED")
+        self.event = Event.objects.create(host=self.stranger, title="Tailgate", description="x",
+                                          location="Lot A", start_time=timezone.now() + timedelta(days=2))
+        self.client.force_login(self.me)
+
+    def test_event_page_counts_connections_and_lists_them_first(self):
+        self.event.add_rsvp(self.stranger)
+        self.event.add_rsvp(self.friend)
+
+        response = self.client.get(reverse("event_detail", args=[self.event.pk]))
+
+        self.assertEqual(response.context["friends_going"], [self.friend])
+        self.assertEqual([rsvp.user for rsvp in response.context["going"]], [self.friend, self.stranger])
+        self.assertContains(response, "1 of your connections is going")
+
+    def test_pending_request_does_not_count(self):
+        pending = make_student("pending")
+        Connection.objects.create(requester=self.me, receiver=pending, status="PENDING")
+        self.event.add_rsvp(pending)
+
+        response = self.client.get(reverse("event_detail", args=[self.event.pk]))
+
+        self.assertEqual(response.context["friends_going"], [])
+        self.assertNotContains(response, "of your connection")
+
+    def test_waitlisted_connection_is_not_going(self):
+        self.event.capacity = 1
+        self.event.save()
+        self.event.add_rsvp(self.stranger)
+        self.event.add_rsvp(self.friend)
+
+        response = self.client.get(reverse("event_detail", args=[self.event.pk]))
+
+        self.assertEqual(response.context["friends_going"], [])
+
+    def test_connection_works_in_either_direction(self):
+        other = make_student("other")
+        Connection.objects.create(requester=other, receiver=self.me, status="ACCEPTED")
+        self.event.add_rsvp(other)
+
+        response = self.client.get(reverse("event_detail", args=[self.event.pk]))
+
+        self.assertEqual(response.context["friends_going"], [other])
+
+    def test_feed_cards_show_connections_going(self):
+        self.event.add_rsvp(self.friend)
+        self.event.add_rsvp(self.stranger)
+
+        response = self.client.get(reverse("event_list"))
+
+        card = next(event for event in response.context["events"] if event.pk == self.event.pk)
+        self.assertEqual(card.friends_going, [self.friend])
+        self.assertContains(response, "1 connection going")
