@@ -6,11 +6,13 @@ class Notification(models.Model):
     RSVP = "rsvp"
     WAITLIST_SPOT = "waitlist_spot"
     CONNECTION_REQUEST = "connection_request"
+    CONNECTION_ACCEPTED = "connection_accepted"
     MESSAGE = "message"
     KIND_CHOICES = [
         (RSVP, "New RSVP"),
         (WAITLIST_SPOT, "Off the waitlist"),
         (CONNECTION_REQUEST, "Connection request"),
+        (CONNECTION_ACCEPTED, "New connection"),
         (MESSAGE, "New message"),
     ]
 
