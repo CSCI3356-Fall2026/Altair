@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     'messaging.apps.MessagingConfig',
     'clubs.apps.ClubsConfig',
     'marketplace.apps.MarketplaceConfig',
+    'notifications.apps.NotificationsConfig',
 ]
 
 MIDDLEWARE = [
