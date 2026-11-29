@@ -1,7 +1,10 @@
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.db import models
+from django.urls import reverse
 
+from notifications.models import Notification
+from notifications.services import notify
 from users.models import InterestTag, Profile
 
 
@@ -74,6 +77,9 @@ class Event(models.Model):
     def __str__(self):
         return self.title
 
+    def get_absolute_url(self):
+        return reverse("event_detail", args=[self.pk])
+
     def going(self):
         return self.rsvps.filter(status=RSVP.GOING)
 
@@ -98,7 +104,15 @@ class Event(models.Model):
         if not self.can_view(user):
             raise PermissionDenied
         status = RSVP.WAITLIST if self.is_full else RSVP.GOING
-        rsvp, _ = RSVP.objects.get_or_create(event=self, user=user, defaults={"status": status})
+        rsvp, created = RSVP.objects.get_or_create(event=self, user=user, defaults={"status": status})
+
+        if created:
+            name = user.get_full_name() or user.email
+            if rsvp.status == RSVP.GOING:
+                text = f"{name} is going to {self.title}"
+            else:
+                text = f"{name} joined the waitlist for {self.title}"
+            notify(self.host, Notification.RSVP, text, url=self.get_absolute_url(), actor=user)
         return rsvp
 
     def cancel_rsvp(self, user):
@@ -118,6 +132,9 @@ class Event(models.Model):
                 if self.can_view(waiting.user):
                     waiting.status = RSVP.GOING
                     waiting.save()
+                    notify(waiting.user, Notification.WAITLIST_SPOT,
+                           f"A spot opened up. You're now going to {self.title}",
+                           url=self.get_absolute_url())
                     break
 
     @property
