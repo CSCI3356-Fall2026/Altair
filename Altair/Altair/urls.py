@@ -39,6 +39,7 @@ urlpatterns = [
     path("clubs/", include("clubs.urls")),
     path("messages/", include("messaging.urls")),
     path("marketplace/", include("marketplace.urls")),
+    path("notifications/", include("notifications.urls")),
     path("dev-login/", dev_login.dev_login, name="dev_login"),
     path("admin/", admin.site.urls),
     path("accounts/", include("allauth.urls")),

@@ -1,0 +1,96 @@
+/* Notifications page. Base typography, buttons, and colors live in users/app.css. */
+
+.notif-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.notif-list {
+    list-style: none;
+    padding: 0;
+    margin: 20px 0 0;
+    max-width: 760px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.notif {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card, 12px);
+    color: inherit;
+    text-decoration: none;
+}
+
+.notif:hover {
+    border-color: var(--maroon);
+}
+
+.notif-unread {
+    background: var(--tag-bg);
+}
+
+.notif-unread .notif-text {
+    font-weight: 700;
+}
+
+.notif-avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--tag-bg);
+    color: var(--maroon);
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.notif-unread .notif-avatar {
+    background: white;
+}
+
+.notif-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.notif-kind {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--gold);
+}
+
+.notif-time {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.notif-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--maroon);
+    flex-shrink: 0;
+}
+
+.notif-empty {
+    padding: 30px;
+    text-align: center;
+    color: var(--muted);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-card, 12px);
+}

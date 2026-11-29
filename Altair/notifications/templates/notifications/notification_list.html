@@ -1,0 +1,57 @@
+{% extends "base_app.html" %}
+{% load static %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'notifications/notifications.css' %}?v=1">
+{% endblock %}
+
+{% block sidebar %}
+    {% include "users/sidebar.html" with active="notifications" %}
+{% endblock %}
+
+{% block content_class %}page{% endblock %}
+
+{% block content %}
+<header class="page-header notif-header">
+    <div>
+        <h1>Notifications</h1>
+        <p class="muted">
+            {% if unread_count %}{{ unread_count }} unread{% else %}You're all caught up.{% endif %}
+        </p>
+    </div>
+    {% if unread_count %}
+        <form method="post" action="{% url 'notifications:read_all' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-outline btn-sm">Mark all as read</button>
+        </form>
+    {% endif %}
+</header>
+
+<ul class="notif-list">
+    {% for notification in notifications %}
+        <li>
+            <a href="{% url 'notifications:open' notification.pk %}" class="notif{% if not notification.is_read %} notif-unread{% endif %}">
+                {% if notification.actor.profile.profile_picture %}
+                    <img class="notif-avatar" src="{{ notification.actor.profile.profile_picture.url }}" alt="">
+                {% elif notification.actor %}
+                    <span class="notif-avatar" aria-hidden="true">{{ notification.actor.first_name|default:notification.actor.email|first|upper }}</span>
+                {% else %}
+                    <span class="notif-avatar" aria-hidden="true">A</span>
+                {% endif %}
+                <span class="notif-body">
+                    <span class="notif-kind">{{ notification.get_kind_display }}</span>
+                    <span class="notif-text">{{ notification.text }}</span>
+                    <span class="notif-time">{% with since=notification.created_at|timesince %}{% if since == "0 minutes" %}Just now{% else %}{{ since }} ago{% endif %}{% endwith %}</span>
+                </span>
+                {% if not notification.is_read %}<span class="notif-dot" aria-label="Unread"></span>{% endif %}
+            </a>
+        </li>
+    {% empty %}
+        <li class="notif-empty">
+            Nothing yet. You'll see RSVPs to your events, connection requests, and new messages here.
+        </li>
+    {% endfor %}
+</ul>
+{% endblock %}
