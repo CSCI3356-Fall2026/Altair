@@ -52,7 +52,9 @@
                             · {{ event.location }}
                         </p>
                     </div>
-                    <span class="going-line">{{ event.going_count }} going</span>
+                    <span class="going-line">
+                        {{ event.going_count }} going{% if event.friends_going %} · {{ event.friends_going|length }} connection{{ event.friends_going|length|pluralize }}{% endif %}
+                    </span>
                 </a>
             {% endfor %}
         </div>
@@ -79,6 +81,14 @@
                 {% if event.capacity %}{{ event.going_count }}/{{ event.capacity }} going{% else %}{{ event.going_count }} going{% endif %}
                 {% if event.is_full %}<span class="full-label">Full</span>{% endif %}
             </p>
+            {% if event.friends_going %}
+                <div class="friends-going">
+                    <span class="avatar-stack">
+                        {% for person in event.friends_going|slice:":3" %}{% include "events/avatar.html" %}{% endfor %}
+                    </span>
+                    <span>{{ event.friends_going|length }} connection{{ event.friends_going|length|pluralize }} going</span>
+                </div>
+            {% endif %}
         </a>
     {% empty %}
         <div class="empty">

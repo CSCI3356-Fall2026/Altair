@@ -20,6 +20,19 @@ HAPPENING_NOW_HOURS = 2
 MAX_SLOTS_PER_EVENT = 15
 
 
+def attach_friends_going(events, user):
+    """Sets event.friends_going on each event: the user's connections who RSVP'd as going."""
+    friend_ids = connected_user_ids(user)
+    by_event = {event.pk: [] for event in events}
+    rsvps = RSVP.objects.filter(
+        event_id__in=by_event, status=RSVP.GOING, user_id__in=friend_ids
+    ).select_related("user__profile")
+    for rsvp in rsvps:
+        by_event[rsvp.event_id].append(rsvp.user)
+    for event in events:
+        event.friends_going = by_event[event.pk]
+
+
 def profile_is_complete(user):
     profile, _ = Profile.objects.get_or_create(user=user)
     return profile.is_complete
@@ -57,8 +70,11 @@ def event_list(request):
             events = events.none()
         else:
             events = events.filter(start_time__date=parsed_day)
+    events = list(events.select_related("club"))
+    happening_now = list(happening_now)
+    attach_friends_going(events + happening_now, request.user)
     return render(request, "events/event_list.html", {
-        "events": events.select_related("club"), "happening_now": happening_now, "now": now,
+        "events": events, "happening_now": happening_now, "now": now,
         "categories": Event.CATEGORY_CHOICES,
         "tags": InterestTag.objects.all(), "search": search, "selected_category": category,
         "selected_tag": tag, "selected_date": day,
