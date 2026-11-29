@@ -70,6 +70,10 @@
             notice.setAttribute("role", "status");
             notice.textContent = "We restored your unsaved draft from " +
                 new Date(savedAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + ". ";
+            // Browsers never let a page refill a file box, so say so instead of silently dropping it
+            if (form.querySelector('input[type="file"]')) {
+                notice.textContent += "Photos can't be saved in a draft, so add yours again. ";
+            }
 
             const startOver = document.createElement("button");
             startOver.type = "button";
