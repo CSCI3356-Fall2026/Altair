@@ -1,9 +1,11 @@
 from datetime import timedelta
 
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from events.models import Event
+from messaging.models import Connection, Conversation, Message
 from users.models import User
 
 from .models import Notification
@@ -92,3 +94,115 @@ class RSVPNotificationTests(TestCase):
         notification = Notification.objects.get(recipient=late)
         self.assertEqual(notification.kind, Notification.WAITLIST_SPOT)
         self.assertIn("You're now going to Tailgate", notification.text)
+
+
+class NotificationPageTests(TestCase):
+    def setUp(self):
+        self.me = make_student("me")
+        self.other = make_student("other")
+        self.client.force_login(self.me)
+
+    def test_requires_login(self):
+        self.client.logout()
+
+        response = self.client.get(reverse("notifications:list"))
+
+        self.assertEqual(response.status_code, 302)
+
+    def test_shows_only_your_notifications_newest_first(self):
+        notify(self.me, Notification.RSVP, "older")
+        notify(self.me, Notification.RSVP, "newer")
+        notify(self.other, Notification.RSVP, "not yours")
+
+        response = self.client.get(reverse("notifications:list"))
+
+        self.assertEqual([n.text for n in response.context["notifications"]], ["newer", "older"])
+        self.assertNotContains(response, "not yours")
+
+    def test_opening_marks_it_read_and_follows_the_link(self):
+        notification = notify(self.me, Notification.RSVP, "Hi", url="/events/")
+
+        response = self.client.get(reverse("notifications:open", args=[notification.pk]))
+
+        self.assertRedirects(response, "/events/", fetch_redirect_response=False)
+        notification.refresh_from_db()
+        self.assertTrue(notification.is_read)
+
+    def test_cannot_open_someone_elses(self):
+        notification = notify(self.other, Notification.RSVP, "Hi", url="/events/")
+
+        response = self.client.get(reverse("notifications:open", args=[notification.pk]))
+
+        self.assertEqual(response.status_code, 404)
+        notification.refresh_from_db()
+        self.assertFalse(notification.is_read)
+
+    def test_outside_links_are_not_followed(self):
+        notification = notify(self.me, Notification.RSVP, "Hi", url="https://example.com/")
+
+        response = self.client.get(reverse("notifications:open", args=[notification.pk]))
+
+        self.assertRedirects(response, reverse("notifications:list"))
+
+    def test_mark_all_read_only_touches_yours(self):
+        notify(self.me, Notification.RSVP, "a")
+        notify(self.me, Notification.RSVP, "b")
+        theirs = notify(self.other, Notification.RSVP, "c")
+
+        self.client.post(reverse("notifications:read_all"))
+
+        self.assertFalse(self.me.notifications.filter(is_read=False).exists())
+        theirs.refresh_from_db()
+        self.assertFalse(theirs.is_read)
+
+    def test_sidebar_badge_counts_unread(self):
+        notify(self.me, Notification.RSVP, "a")
+        notify(self.me, Notification.RSVP, "b")
+
+        response = self.client.get(reverse("notifications:list"))
+
+        self.assertEqual(response.context["notifications_badge"], 2)
+
+
+class MessagingNotificationTests(TestCase):
+    def setUp(self):
+        self.amy = make_student("amy", "Amy")
+        self.ben = make_student("ben", "Ben")
+
+    def test_connection_request(self):
+        Connection.objects.create(requester=self.amy, receiver=self.ben)
+
+        notification = Notification.objects.get(recipient=self.ben)
+        self.assertEqual(notification.kind, Notification.CONNECTION_REQUEST)
+        self.assertIn("Amy sent you a connection request", notification.text)
+
+    def test_resending_a_declined_request_notifies_again(self):
+        connection = Connection.objects.create(requester=self.amy, receiver=self.ben)
+        connection.status = "DECLINED"
+        connection.save()
+        connection.status = "PENDING"
+        connection.save()
+
+        self.assertEqual(Notification.objects.filter(recipient=self.ben, kind=Notification.CONNECTION_REQUEST).count(), 2)
+
+    def test_accepting_notifies_the_requester(self):
+        connection = Connection.objects.create(requester=self.amy, receiver=self.ben)
+        connection.status = "ACCEPTED"
+        connection.save()
+
+        notification = Notification.objects.get(recipient=self.amy)
+        self.assertEqual(notification.kind, Notification.CONNECTION_ACCEPTED)
+        self.assertIn("Ben accepted", notification.text)
+
+    def test_messages_in_one_conversation_share_a_notification(self):
+        Connection.objects.create(requester=self.amy, receiver=self.ben, status="ACCEPTED")
+        Notification.objects.all().delete()
+        conversation = Conversation.get_or_create_for_users(self.amy, self.ben)
+
+        Message.objects.create(conversation=conversation, sender=self.amy, content="hi")
+        Message.objects.create(conversation=conversation, sender=self.amy, content="you there?")
+
+        notification = Notification.objects.get(recipient=self.ben)
+        self.assertEqual(notification.kind, Notification.MESSAGE)
+        self.assertEqual(notification.url, reverse("conversation_detail", args=[conversation.pk]))
+        self.assertFalse(Notification.objects.filter(recipient=self.amy).exists())
