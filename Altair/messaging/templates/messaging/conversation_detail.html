@@ -24,12 +24,15 @@
                 </div>
             </div>
         </div>
-        <div class="chat-header-actions">
+        <nav class="chat-header-actions" aria-label="Actions for {{ other_user.get_full_name|default:other_user.username }}">
             {% if connected_since %}
-                <a href="{% url 'remove_connection' other_user.id %}" class="link-button link-danger">Remove connection</a>
+                <a href="{% url 'remove_connection' other_user.id %}" class="header-action"><svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="5" r="2.75"/><path d="M1.75 13.5c.6-2.6 2.5-4 4.75-4s4.15 1.4 4.75 4"/><path d="M11 7.25h4"/></svg><span>Remove connection</span></a>
             {% endif %}
-            <a href="{% url 'block_user' other_user.id %}" class="link-button link-danger">Block</a>
-        </div>
+            {% if is_marketplace_chat %}
+                <a href="{% url 'marketplace:report_user' other_user.id %}?next={{ request.path|urlencode }}" class="header-action"><svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 14.5V2"/><path d="M3.5 2.5h8.25l-1.75 3 1.75 3H3.5"/></svg><span>Report</span></a>
+            {% endif %}
+            <a href="{% url 'block_user' other_user.id %}" class="header-action"><svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M3.75 12.25l8.5-8.5"/></svg><span>Block</span></a>
+        </nav>
     </header>
 
     {% if inquiries %}
@@ -47,7 +50,7 @@
                     {% endif %}
                 </div>
             {% endfor %}
-            {% if not connected_since %}<p class="inquiry-hint">This chat stays open until the item is off the market.</p>{% endif %}
+            <p class="inquiry-hint">{% if not connected_since %}This chat stays open until the item is off the market. {% endif %}Pay when you meet and get the item, never in advance.</p>
         </div>
     {% endif %}
 
@@ -67,6 +70,7 @@
                         </a>
                     {% else %}
                         <p>{{ msg.content }}</p>
+                        {% if msg.safety_warning %}<p class="chat-safety" role="note">{{ msg.safety_warning }}</p>{% endif %}
                     {% endif %}
                 </div>
                 {% if msg.id == last_sent_id %}<span class="read-receipt">{% if msg.is_read %}Read{% else %}Sent{% endif %}</span>{% endif %}
@@ -172,6 +176,14 @@
         const body = document.createElement("div");
         body.className = "chat-bubble-body";
         body.append(meta, content);
+        if (m.warning) {
+            // Same notice the server renders for payment requests and links in marketplace chats
+            const warning = document.createElement("p");
+            warning.className = "chat-safety";
+            warning.setAttribute("role", "note");
+            warning.textContent = m.warning;
+            body.appendChild(warning);
+        }
         bubble.append(avatar, body);
 
         if (m.sent) {

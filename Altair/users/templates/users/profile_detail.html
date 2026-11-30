@@ -4,7 +4,7 @@
 {% block title %}{{ display_name }}{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'users/profile_detail.css' %}?v=8">
+    <link rel="stylesheet" href="{% static 'users/profile_detail.css' %}?v=9">
 {% endblock %}
 
 {% block sidebar %}
@@ -98,6 +98,34 @@
                 </section>
             </section>
 
+            <div class="profile-side-cards">
+                <section class="profile-card connections-card" aria-label="Connections">
+                    <p class="connection-total"><strong>{{ connection_count }} connection{{ connection_count|pluralize }}</strong></p>
+                    {% if not is_owner %}
+                        <div class="mutual-connections">
+                            <h4>{{ mutual_connections|length }} mutual connection{{ mutual_connections|length|pluralize }}</h4>
+                            {% if mutual_connections %}
+                                <ul class="mutual-list">
+                                    {% for person in mutual_connections|slice:":3" %}
+                                        {% include "users/mutual_connection.html" %}
+                                    {% endfor %}
+                                </ul>
+                                {% if mutual_connections|length > 3 %}
+                                    <details class="mutual-expand">
+                                        <summary>See all {{ mutual_connections|length }} mutual connections</summary>
+                                        <ul class="mutual-list">
+                                            {% for person in mutual_connections|slice:"3:" %}
+                                                {% include "users/mutual_connection.html" %}
+                                            {% endfor %}
+                                        </ul>
+                                    </details>
+                                {% endif %}
+                            {% else %}
+                                <p class="empty-state">No mutual connections yet.</p>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </section>
             <section class="profile-card organizations-card"
                      aria-labelledby="organizations-heading">
                 <h3 id="organizations-heading">Student Organizations</h3>
@@ -122,6 +150,7 @@
                     {% endfor %}
                 </ul>
             </section>
+            </div>
         </div>
         {% endif %}
 {% endblock %}

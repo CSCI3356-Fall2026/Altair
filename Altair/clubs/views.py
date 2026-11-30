@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 
 from events.models import Event
 from users.models import InterestTag
-from .forms import AnnouncementForm, ClubForm
+from .forms import AnnouncementForm, ClubForm, OSIVerificationForm
 from .models import Club, ClubAnnouncement, ClubJoinRequest, ClubMembership
 from . import services
 
@@ -34,7 +34,9 @@ def hub(request):
         chat_unread=Count("club__chat_messages", filter=(
             Q(club__chat_messages__pk__gt=F("last_read_message_id")) &
             ~Q(club__chat_messages__sender=request.user)
-        ))).order_by("club__name")
+        ), distinct=True),
+        member_count=Count("club__memberships", distinct=True),
+    ).order_by("club__name")
     clubs = Club.objects.annotate(member_count=Count("memberships", distinct=True)).order_by("name")
     query = request.GET.get("q", "").strip()
     category = request.GET.get("category", "")
@@ -142,6 +144,9 @@ def manage(request, slug):
         "club": club, "membership": member, "form": form, "members": members,
         "requests": club.join_requests.filter(status="pending").select_related("applicant"),
         "roles": ClubMembership.Role.choices,
+        "osi_form": OSIVerificationForm(),
+        "osi_application": club.osi_applications.first(),
+        "osi_eligible": len(members) >= 10,
     })
 
 
@@ -220,3 +225,21 @@ def announcement_delete(request, slug, pk):
         get_object_or_404(club.announcements, pk=pk).delete()
     messages.success(request, "Announcement deleted.")
     return redirect(f"{club.get_absolute_url()}?tab=announcements")
+
+
+@student_required
+@require_POST
+def apply_osi(request, slug):
+    club = get_object_or_404(Club, slug=slug)
+    services.require_manager(club, request.user)
+    form = OSIVerificationForm(request.POST)
+    if form.is_valid():
+        try:
+            services.apply_for_osi_verification(club, request.user, form.cleaned_data["asserted_osi_verified"])
+        except ValidationError as error:
+            messages.error(request, " ".join(error.messages))
+        else:
+            messages.success(request, "Your OSI verification application has been submitted for administrator review.")
+    else:
+        messages.error(request, "Confirm that your club is already recognized by OSI before applying.")
+    return redirect("clubs:manage", slug=slug)

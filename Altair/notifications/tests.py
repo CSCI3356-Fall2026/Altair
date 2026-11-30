@@ -155,6 +155,14 @@ class NotificationPageTests(TestCase):
         theirs.refresh_from_db()
         self.assertFalse(theirs.is_read)
 
+    def test_brand_new_notification_says_just_now(self):
+        notify(self.me, Notification.RSVP, "Hi")
+
+        response = self.client.get(reverse("notifications:list"))
+
+        self.assertContains(response, "Just now")
+        self.assertNotContains(response, "0\xa0minutes ago")
+
     def test_sidebar_badge_counts_unread(self):
         notify(self.me, Notification.RSVP, "a")
         notify(self.me, Notification.RSVP, "b")

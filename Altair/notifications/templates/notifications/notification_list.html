@@ -43,7 +43,7 @@
                 <span class="notif-body">
                     <span class="notif-kind">{{ notification.get_kind_display }}</span>
                     <span class="notif-text">{{ notification.text }}</span>
-                    <span class="notif-time">{% with since=notification.created_at|timesince %}{% if since == "0 minutes" %}Just now{% else %}{{ since }} ago{% endif %}{% endwith %}</span>
+                    <span class="notif-time">{% with since=notification.created_at|timesince %}{% if since|first == "0" %}Just now{% else %}{{ since }} ago{% endif %}{% endwith %}</span>
                 </span>
                 {% if not notification.is_read %}<span class="notif-dot" aria-label="Unread"></span>{% endif %}
             </a>

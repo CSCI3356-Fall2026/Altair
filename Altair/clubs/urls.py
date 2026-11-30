@@ -13,6 +13,7 @@ urlpatterns = [
     path("<slug:slug>/chat/read/", chat_views.mark_read, name="chat_read"),
     path("<slug:slug>/", views.detail, name="detail"),
     path("<slug:slug>/membership/<str:action>/", views.membership_action, name="membership_action"),
+    path("<slug:slug>/manage/osi/apply/", views.apply_osi, name="apply_osi"),
     path("<slug:slug>/manage/", views.manage, name="manage"),
     path("<slug:slug>/requests/<int:pk>/", views.review_request, name="review_request"),
     path("<slug:slug>/members/<int:pk>/", views.member_action, name="member_action"),

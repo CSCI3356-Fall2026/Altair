@@ -190,3 +190,16 @@
 
 .private-profile { margin-top: 32px; }
 .profile-privacy-notice { margin-top: 24px; padding: 18px; background: #f5f2f3; border-radius: 12px; color: #62585b; }
+
+.profile-side-cards { display: grid; gap: 24px; min-width: 0; }
+.connection-total { margin: 0; color: var(--muted); }
+.connection-total strong { font-size: 28px; color: var(--text); }
+.mutual-connections { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+.mutual-connections h4 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.mutual-list { list-style: none; padding: 0; margin: 0; }
+.mutual-link { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: var(--text); text-decoration: none; font-size: 14px; }
+.mutual-link:hover { color: var(--maroon); }
+.mutual-avatar { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: #f3eef0; color: var(--maroon); font-weight: 600; overflow: hidden; }
+.mutual-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.mutual-expand summary { margin-top: 12px; color: var(--maroon); cursor: pointer; font-size: 14px; font-weight: 600; }
+.mutual-link:focus-visible, .mutual-expand summary:focus-visible { outline: 2px solid var(--maroon); outline-offset: 4px; border-radius: 4px; }

@@ -2,6 +2,7 @@
 
     python manage.py seed_demo           # add demo data (once)
     python manage.py seed_demo --reset   # delete all fake data and seed again
+    python manage.py seed_demo --clear   # delete all fake data, no reseed
 
 Every fake account uses an @example.com email, which is how the developer login
 on the landing page (users/dev_login.py) and --reset find them. Real accounts and
@@ -268,12 +269,20 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true",
                             help="Delete every @example.com user and the data they created, then seed again.")
+        parser.add_argument("--clear", action="store_true",
+                            help="Delete every @example.com user and the data they created, without seeding again.")
         parser.add_argument("--allow-production", action="store_true",
                             help="Run even when DEBUG is off. You almost certainly don't want this.")
 
-    def handle(self, *args, reset=False, allow_production=False, **options):
+    def handle(self, *args, reset=False, clear=False, allow_production=False, **options):
         if not settings.DEBUG and not allow_production:
             raise CommandError("DEBUG is off. Refusing to add fake data (pass --allow-production to override).")
+
+        if clear:
+            with transaction.atomic():
+                count = self.delete_fake_data()
+            self.stdout.write(self.style.SUCCESS(f"Deleted {count} fake accounts and their data."))
+            return
 
         call_command("loaddata", "interest_tags", verbosity=0)
 

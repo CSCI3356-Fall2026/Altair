@@ -4,6 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .models import Block, Connection, Conversation, Message
+from .safety import LINK_WARNING, PAYMENT_WARNING, safety_warning
 
 User = get_user_model()
 
@@ -515,3 +516,22 @@ class ClubChatsTestCase(TestCase):
         response = self.client.get(reverse("inbox"))
         self.assertContains(response, "No club chats yet")
         self.assertContains(response, f'href="{reverse("clubs:hub")}?tab=find"')
+
+
+class SafetyWarningTestCase(TestCase):
+    def test_upfront_payment_phrases(self):
+        for text in ["Venmo me $40", "can you zelle it", "Cash App works", "pay first please",
+                     "I need a $20 deposit", "Pay me upfront", "Buy a gift card", "paypal?"]:
+            with self.subTest(text=text):
+                self.assertEqual(safety_warning(text), PAYMENT_WARNING)
+
+    def test_links(self):
+        for text in ["https://example.com/pay", "go to www.deals.com", "check bit.ly/abc", "fridge-deals.xyz"]:
+            with self.subTest(text=text):
+                self.assertEqual(safety_warning(text), LINK_WARNING)
+
+    def test_ordinary_messages(self):
+        for text in ["Is this still available?", "Meet at the Rat at 3", "my email is me@bc.edu",
+                     "Can you do $50?", "I'll pay when we meet", ""]:
+            with self.subTest(text=text):
+                self.assertEqual(safety_warning(text), "")

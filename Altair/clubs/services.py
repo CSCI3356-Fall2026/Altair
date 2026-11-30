@@ -96,3 +96,39 @@ def manage_member(club, user, member_id, action, role=None, title=""):
         target.save()
     else:
         raise ValidationError("Choose a valid action.")
+
+
+@transaction.atomic
+def apply_for_osi_verification(club, user, asserted):
+    club = Club.objects.select_for_update().get(pk=club.pk)
+    require_manager(club, user)
+    if club.osi_verified:
+        raise ValidationError("This club is already OSI verified.")
+    if club.osi_applications.filter(status="pending").exists():
+        raise ValidationError("An OSI verification application is already awaiting review.")
+    count = club.memberships.count()
+    if count < 10:
+        raise ValidationError("Your club needs at least 10 members to apply for OSI verification.")
+    if not asserted:
+        raise ValidationError("Confirm that your club is already recognized by OSI before applying.")
+    return club.osi_applications.create(applicant=user, asserted_osi_verified=True,
+                                        member_count_at_submission=count)
+
+
+@transaction.atomic
+def review_osi_application(application, user, approve):
+    from .models import OSIVerificationApplication
+    if not user.is_active or not user.is_staff or not user.has_perm("clubs.change_osiverificationapplication") or not user.has_perm("clubs.change_club"):
+        raise PermissionDenied
+    club = Club.objects.select_for_update().get(pk=application.club_id)
+    application = OSIVerificationApplication.objects.select_for_update().get(pk=application.pk)
+    if application.status != "pending":
+        return False
+    application.status = "approved" if approve else "declined"
+    application.reviewer = user
+    application.reviewed_at = timezone.now()
+    application.save(update_fields=["status", "reviewer", "reviewed_at"])
+    if approve:
+        club.osi_verified = True
+        club.save(update_fields=["osi_verified"])
+    return True

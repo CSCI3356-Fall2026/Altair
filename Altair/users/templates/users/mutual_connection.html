@@ -1,0 +1,12 @@
+<li>
+    <a class="mutual-link" href="{% url 'student_profile' person.pk %}">
+        <span class="mutual-avatar" aria-hidden="true">
+            {% if person.profile.profile_picture %}
+                <img src="{{ person.profile.profile_picture.url }}" alt="" loading="lazy">
+            {% else %}
+                {{ person.first_name|default:person.username|first|upper }}
+            {% endif %}
+        </span>
+        <span>{{ person.get_full_name|default:person.username }}</span>
+    </a>
+</li>

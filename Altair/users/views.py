@@ -4,13 +4,15 @@ from django.contrib.auth import logout
 from django.db import transaction
 from django.db.models import Q
 from messaging.models import Block, Connection
+from messaging.permissions import connected_user_ids, blocked_user_ids
+from messaging.suggestions import rank_students
 from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 from clubs.models import Club
 from clubs.services import protect_last_admin
 
 from .forms import ProfileForm, ProfilePrivacyForm
-from .models import Profile
+from .models import Profile, User
 
 @login_required
 def profile_edit(request):
@@ -74,11 +76,26 @@ def profile_view(request, user_id=None):
         and profile.user_id != request.user.pk
         and relationship != "connected"
     )
+    connection_ids = set()
+    mutual_connections = []
+    if not restricted:
+        connection_ids = connected_user_ids(profile.user) - blocked_user_ids(profile.user)
+        if profile.user_id != request.user.pk:
+            mutual_ids = connection_ids & connected_user_ids(request.user)
+            mutual_ids -= blocked_user_ids(request.user)
+            mutual_connections = [
+                user for user in User.objects.filter(pk__in=mutual_ids, is_active=True)
+                .select_related("profile").order_by("first_name", "last_name", "username", "pk")
+                if user.profile.is_complete
+            ]
+            mutual_connections = rank_students(request.user, mutual_connections)
     return render(
         request,
         "users/profile_detail.html",
         {
             "profile": profile, "relationship": relationship, "restricted": restricted,
+            "connection_count": len(connection_ids),
+            "mutual_connections": mutual_connections,
             "profile_clubs": profile.user.club_memberships.filter(
                 show_on_profile=True
             ).select_related("club") if not restricted else [],
