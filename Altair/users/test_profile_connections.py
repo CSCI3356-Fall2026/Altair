@@ -66,3 +66,19 @@ class ProfileConnectionsTests(TestCase):
         self.mutuals[1].save()
         response = self.client.get(self.url)
         self.assertEqual(list(response.context['mutual_connections']), self.mutuals[2:])
+
+    def test_mutuals_use_find_and_connect_ranking(self):
+        from messaging.suggestions import rank_students
+        from users.models import InterestTag
+        tags = [InterestTag.objects.create(name=name) for name in ['Chess', 'Hiking']]
+        self.viewer.profile.interests.add(*tags)
+        self.mutuals[4].profile.interests.add(*tags)
+        self.mutuals[3].profile.interests.add(tags[0])
+        response = self.client.get(self.url)
+        ranked = response.context['mutual_connections']
+        self.assertEqual([user.pk for user in ranked],
+                         [user.pk for user in rank_students(self.viewer, self.mutuals)])
+        self.assertEqual(ranked[:2], [self.mutuals[4], self.mutuals[3]])
+        preview = response.content.decode().split('<details class="mutual-expand">')[0]
+        self.assertIn('Friend4', preview)
+        self.assertIn('Friend3', preview)

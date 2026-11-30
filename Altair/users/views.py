@@ -5,6 +5,7 @@ from django.db import transaction
 from django.db.models import Q
 from messaging.models import Block, Connection
 from messaging.permissions import connected_user_ids, blocked_user_ids
+from messaging.suggestions import rank_students
 from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 from clubs.models import Club
@@ -87,6 +88,7 @@ def profile_view(request, user_id=None):
                 .select_related("profile").order_by("first_name", "last_name", "username", "pk")
                 if user.profile.is_complete
             ]
+            mutual_connections = rank_students(request.user, mutual_connections)
     return render(
         request,
         "users/profile_detail.html",
