@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils.dateformat import format as date_format
 from django.utils.timezone import localtime
 
+from .club_chats import club_chats_for
 from .forms import ConnectionRequestForm, MessageForm
 from .models import Block, Connection, Conversation, Message
 from .permissions import blocked_user_ids, can_message, live_inquiries_by_conversation, messageable_user_ids
@@ -95,11 +96,16 @@ def inbox(request):
         # Without a search, suggest students you have no connection or request with yet
         other_users = [u for u in other_users if u.connection_status is None][:SUGGESTION_LIMIT]
 
+    # Group chats from the clubs you're in; each row links to that club's chat tab
+    club_chats = club_chats_for(request.user)
+
     context = {
         "incoming_requests": incoming_requests,
         "sent_requests": sent_requests,
         "conversations": conversations,
         "total_unread": sum(conv.unread_count for conv in conversations),
+        "club_chats": club_chats,
+        "club_unread": sum(chat.unread_count for chat in club_chats),
         "other_users": other_users,
         "search_query": search_query,
         "showing_suggestions": not search_query,

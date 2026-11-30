@@ -53,6 +53,45 @@
             {% endfor %}
         </section>
 
+        <!-- Club Chats: the group chats from your clubs, which open on the club's own chat tab -->
+        <section class="msg-card" id="club-chats" aria-labelledby="club-chats-heading">
+            <div class="msg-section-head">
+                <h2 id="club-chats-heading">Club Chats</h2>
+                {% if club_unread %}<span class="count-pill">{{ club_unread }} unread</span>{% endif %}
+            </div>
+
+            {% for chat in club_chats %}
+                <a class="conv-row club-chat-row{% if chat.unread_count %} is-unread{% endif %}" href="{{ chat.club.get_absolute_url }}?tab=chat">
+                    {% include "clubs/logo.html" with club=chat.club %}
+                    <span class="conv-body">
+                        <span class="conv-top">
+                            <span class="conv-name">{{ chat.club.name }}</span>
+                            {% if chat.last_message %}
+                                <time class="conv-time" datetime="{{ chat.last_message.created_at|date:'c' }}" title="{{ chat.last_message.created_at|date:'M j, g:i a' }}">{{ chat.last_message.created_at|short_time }}</time>
+                            {% endif %}
+                        </span>
+                        <span class="conv-bottom">
+                            <span class="conv-preview">
+                                {% if chat.last_message %}
+                                    {% if chat.last_message.sender_id == user.id %}You{% elif chat.last_message.sender %}{{ chat.last_message.sender.first_name|default:chat.last_message.sender.username }}{% else %}Former member{% endif %}: {{ chat.last_message.content|truncatechars:80 }}
+                                {% else %}
+                                    No messages yet. Start the conversation!
+                                {% endif %}
+                            </span>
+                            {% if chat.unread_count %}<span class="unread-badge">{{ chat.unread_count }} new</span>{% endif %}
+                        </span>
+                    </span>
+                </a>
+            {% empty %}
+                <div class="empty-state conversation-empty-state">
+                    <div class="conversation-empty-center">
+                        <p class="empty-title">No club chats yet</p>
+                    </div>
+                    <p class="conversation-empty-help">Every club has a group chat. <a href="{% url 'clubs:hub' %}?tab=find">Find a club to join</a> and its chat shows up here.</p>
+                </div>
+            {% endfor %}
+        </section>
+
         <!-- Student Directory & Connection Initiation Section -->
         <section class="msg-card" id="find-students" aria-labelledby="find-heading">
             <div class="msg-section-head">
