@@ -168,6 +168,27 @@ a.person-name:hover { color: var(--maroon); text-decoration: underline; }
 
 .conv-row:hover { background: #faf5f7; }
 
+/* Club chat rows use the club's logo (a rounded square) where a DM shows the person's initials */
+.club-chat-row .club-logo {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--maroon);
+    color: #fff;
+    font-weight: 700;
+    font-size: 18px;
+    overflow: hidden;
+}
+
+.club-chat-row .club-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 .conv-body {
     flex: 1;
     min-width: 0;
