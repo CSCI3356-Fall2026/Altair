@@ -64,32 +64,33 @@
         </form>
         <div class="club-grid">
             {% for club in clubs %}
-                <article class="panel club-card">
-                    <div class="card-top">
+                <article class="panel club-card discover-club-card">
+                    <div class="discover-club-heading">
                         {% include "clubs/logo.html" %}
+                        <div class="discover-club-identity">
+                            <h2><a href="{{ club.get_absolute_url }}">{{ club.name }}</a></h2>
+                            <p class="discover-club-category">{{ club.get_category_display }}</p>
+                        </div>
+                    </div>
+                    <div class="discover-club-badges">
                         {% if club.osi_verified %}
-                            <span class="badge">
-                                ✓ OSI verified
+                            <span class="badge">✓ OSI verified</span>
+                        {% endif %}
+                        {% if club.join_policy == "open" %}
+                            <span class="badge join-policy-badge join-policy-open" title="Join instantly">
+                                <span aria-hidden="true">↗</span> Open to join
+                            </span>
+                        {% else %}
+                            <span class="badge join-policy-badge join-policy-approval">
+                                <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                Approval required
                             </span>
                         {% endif %}
                     </div>
-                    <h2>
-                        <a href="{{ club.get_absolute_url }}">
-                            {{ club.name }}
-                        </a>
-                    </h2>
-                    <p class="muted">
-                        {{ club.get_category_display }}
-                        ·
-                        {{ club.member_count }}
-                        member
-                        {{ club.member_count|pluralize }}
-                    </p>
-                    <p>
-                        {{ club.description|truncatechars:160|default:"A campus community waiting to meet you." }}
-                    </p>
-                    <p class="muted">
-                        {{ club.get_join_policy_display }}
+                    <p class="discover-club-description">{{ club.description|truncatechars:160|default:"A campus community waiting to meet you." }}</p>
+                    <p class="discover-club-members">
+                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="7" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-4-5.65"/></svg>
+                        <span><strong>{{ club.member_count }} member{{ club.member_count|pluralize }}</strong></span>
                     </p>
                     <div class="card-actions">
                         <a href="{{ club.get_absolute_url }}">
@@ -112,27 +113,35 @@
     {% else %}
         <div class="club-grid">
             {% for member in memberships %}
-                <article class="panel club-card">
-                    {% include "clubs/logo.html" with club=member.club %}
-                    <h2>
-                        <a href="{{ member.club.get_absolute_url }}">
-                            {{ member.club.name }}
-                        </a>
-                    </h2>
-                    <a href="{{ member.club.get_absolute_url }}?tab=chat">Club chat{% if member.chat_unread %} · {{ member.chat_unread }} unread{% endif %}</a>
-                    {% if member.title %}
-                        <p>
-                            {{ member.title }}
-                        </p>
-                    {% endif %}
-                    <p>
-                        <span class="badge">
-                            {{ member.get_role_display }}
-                        </span>
+                <article class="panel club-card discover-club-card">
+                    <div class="discover-club-heading">
+                        {% include "clubs/logo.html" with club=member.club %}
+                        <div class="discover-club-identity">
+                            <h2><a href="{{ member.club.get_absolute_url }}">{{ member.club.name }}</a></h2>
+                            <p class="discover-club-category">{{ member.club.get_category_display }}</p>
+                        </div>
+                    </div>
+                    <div class="discover-club-badges">
+                        <span class="badge">{{ member.get_role_display }}</span>
+                        {% if member.club.osi_verified %}<span class="badge">✓ OSI verified</span>{% endif %}
+                        {% if member.club.join_policy == "open" %}
+                            <span class="badge join-policy-open" title="Join instantly"><span aria-hidden="true">↗</span> Open to join</span>
+                        {% else %}
+                            <span class="badge join-policy-approval">
+                                <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                Approval required
+                            </span>
+                        {% endif %}
+                    </div>
+                    {% if member.title %}<p class="discover-club-description">{{ member.title }}</p>{% endif %}
+                    <p class="discover-club-members">
+                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="7" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-4-5.65"/></svg>
+                        <span><strong>{{ member.member_count }} member{{ member.member_count|pluralize }}</strong></span>
                     </p>
-                    <p class="muted">
-                        {{ member.club.get_category_display }}
-                    </p>
+                    <div class="card-actions">
+                        <a href="{{ member.club.get_absolute_url }}">View Club</a>
+                        <a class="btn-outline" href="{{ member.club.get_absolute_url }}?tab=chat">Club chat{% if member.chat_unread %} · {{ member.chat_unread }} unread{% endif %}</a>
+                    </div>
                 </article>
             {% empty %}
                 <div class="panel empty">

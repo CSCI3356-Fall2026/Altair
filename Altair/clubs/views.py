@@ -34,7 +34,9 @@ def hub(request):
         chat_unread=Count("club__chat_messages", filter=(
             Q(club__chat_messages__pk__gt=F("last_read_message_id")) &
             ~Q(club__chat_messages__sender=request.user)
-        ))).order_by("club__name")
+        ), distinct=True),
+        member_count=Count("club__memberships", distinct=True),
+    ).order_by("club__name")
     clubs = Club.objects.annotate(member_count=Count("memberships", distinct=True)).order_by("name")
     query = request.GET.get("q", "").strip()
     category = request.GET.get("category", "")
