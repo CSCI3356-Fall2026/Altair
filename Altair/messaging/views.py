@@ -14,6 +14,7 @@ from django.utils.timezone import localtime
 from .forms import ConnectionRequestForm, MessageForm
 from .models import Block, Connection, Conversation, Message
 from .permissions import blocked_user_ids, can_message, live_inquiries_by_conversation, messageable_user_ids
+from .safety import warning_for
 from .suggestions import rank_students
 from .templatetags.messaging_extras import day_label
 
@@ -317,9 +318,11 @@ def conversation_detail(request, conversation_id):
 
     chat_messages = list(conversation.messages.select_related("listing"))
     identities = {u.pk: chat_identity(u) for u in (request.user, other_user)}
+    is_marketplace_chat = conversation.inquiries.exists()
     previous = None
     for m in chat_messages:
         m.card_kicker = card_kicker(m, request.user, other_user)
+        m.safety_warning = warning_for(m, request.user, is_marketplace_chat)
         m.identity = identities[m.sender_id]
         m.continuation = continues(m, previous)
         previous = m
@@ -337,6 +340,8 @@ def conversation_detail(request, conversation_id):
         "last_sent_id": my_messages[-1].id if my_messages else None,
         "connected_since": connection.updated_at if connection else None,
         "inquiries": live_inquiries_by_conversation(request.user).get(conversation.id, []),
+        # Reporting is a marketplace feature, so plain DMs between connections don't offer it
+        "is_marketplace_chat": is_marketplace_chat,
         "form": form,
     }
     return render(request, "messaging/conversation_detail.html", context)
@@ -364,6 +369,7 @@ def conversation_poll(request, conversation_id):
     new_messages = conversation.messages.filter(id__gt=after_id).select_related("listing")
     identities = {u.pk: chat_identity(u) for u in (request.user, other_user)}
     read_ids = conversation.messages.filter(sender=request.user, is_read=True).values_list("id", flat=True)
+    is_marketplace_chat = conversation.inquiries.exists()
 
     return JsonResponse({
         "messages": [
@@ -379,6 +385,7 @@ def conversation_poll(request, conversation_id):
                 "day": date_format(localtime(m.timestamp), "Y-m-d"),
                 "day_label": day_label(m.timestamp),
                 "listing": listing_card(m, request.user, other_user),
+                "warning": warning_for(m, request.user, is_marketplace_chat),
             }
             for m in new_messages
         ],

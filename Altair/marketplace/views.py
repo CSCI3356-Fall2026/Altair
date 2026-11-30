@@ -6,21 +6,26 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from messaging.models import Block, Conversation, ListingEvent, Message
 from messaging.permissions import can_message
 from users.models import Profile
 from .categories import CATEGORY_GROUPS, CATEGORY_LABELS
-from .forms import ListingForm, RatingForm
-from .models import Inquiry, Listing, seller_rating_summary
+from .forms import ListingForm, RatingForm, ReportForm
+from .models import Inquiry, Listing, Report, seller_rating_summary
 
 User = get_user_model()
 
 # Keeps the "message any seller" path from being used to spam lots of students
 MAX_NEW_INQUIRIES_PER_DAY = 10
+# Keeps reporting from being used to pile on someone
+MAX_REPORTS_PER_DAY = 10
 
 
 def profile_is_complete(user):
@@ -64,7 +69,8 @@ def reserve_choices(listing):
 def listing_list(request):
     if not profile_is_complete(request.user):
         return redirect("profile_edit")
-    listings = Listing.objects.exclude(status=Listing.Status.SOLD).select_related("seller__profile")
+    listings = (Listing.objects.exclude(status=Listing.Status.SOLD).filter(hidden_for_review=False)
+                .select_related("seller__profile"))
     search = request.GET.get("q", "").strip()
     tag = request.GET.get("tag", "").strip()
     condition = request.GET.get("condition", "")
@@ -122,6 +128,8 @@ def listing_detail(request, pk):
     if not profile_is_complete(request.user):
         return redirect("profile_edit")
     listing = get_object_or_404(Listing.objects.select_related("seller__profile", "buyer"), pk=pk)
+    if not listing.visible_to(request.user):
+        raise Http404
     is_seller = listing.seller_id == request.user.pk
     is_buyer = listing.buyer_id is not None and listing.buyer_id == request.user.pk
     avg, count = seller_rating_summary(listing.seller)
@@ -138,6 +146,7 @@ def listing_detail(request, pk):
             context["interested"] = listing.inquiries.filter(is_closed=False).select_related("buyer")
     else:
         context["inquiry"] = listing.inquiries.filter(buyer=request.user).first()
+        context["already_reported"] = listing.reports.filter(reporter=request.user).exists()
     if is_buyer and listing.status == Listing.Status.SOLD and rating is None:
         context["rating_form"] = RatingForm()
     return render(request, "marketplace/listing_detail.html", context)
@@ -189,6 +198,9 @@ def listing_reserve(request, pk):
     listing = seller_listing(request, pk)
     if listing.status != Listing.Status.ACTIVE:
         messages.error(request, "This item is already reserved or sold.")
+        return redirect("marketplace:detail", pk=pk)
+    if listing.hidden_for_review:
+        messages.error(request, "You can't reserve this item while it's under review.")
         return redirect("marketplace:detail", pk=pk)
     try:
         buyer_id = int(request.POST.get("buyer", ""))
@@ -282,7 +294,7 @@ def listing_message(request, pk):
             if inquiry.is_live:
                 return redirect("conversation_detail", conversation_id=inquiry.conversation_id)
 
-        if listing.status != Listing.Status.ACTIVE:
+        if listing.status != Listing.Status.ACTIVE or listing.hidden_for_review:
             messages.error(request, "This item is no longer available.")
             return redirect("marketplace:detail", pk=pk)
 
@@ -312,3 +324,70 @@ def close_inquiry(request, inquiry_id):
     messages.success(request, f"Closed {inquiry.buyer.get_full_name() or inquiry.buyer.email}'s inquiry "
                               f"about {inquiry.listing.title}.")
     return redirect("marketplace:detail", pk=inquiry.listing_id)
+
+
+def _safe_next(request, default):
+    target = request.POST.get("next") or request.GET.get("next") or ""
+    if url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()},
+                                       require_https=request.is_secure()):
+        return target
+    return default
+
+
+def _file_report(request, reported_user, listing, back_url):
+    """Shows the report form and saves it. Shared by listing and student reports."""
+    form = ReportForm(request.POST or None, about_listing=listing is not None)
+    if request.method == "POST" and form.is_valid():
+        day_ago = timezone.now() - timedelta(days=1)
+        if Report.objects.filter(reporter=request.user, created_at__gte=day_ago).count() >= MAX_REPORTS_PER_DAY:
+            messages.error(request, f"You can send up to {MAX_REPORTS_PER_DAY} reports a day. Try again tomorrow.")
+            return redirect(back_url)
+        with transaction.atomic():
+            if listing is not None:
+                # Locking the listing keeps two reports at once from both missing the hide threshold
+                listing = Listing.objects.select_for_update().get(pk=listing.pk)
+            report = form.save(commit=False)
+            report.reporter = request.user
+            report.reported_user = reported_user
+            report.listing = listing
+            report.listing_title = listing.title if listing else ""
+            report.save()
+            if listing is not None:
+                listing.hide_if_reported()
+        name = reported_user.first_name or "them"
+        messages.success(request, "Thanks for the report. A moderator will review it. "
+                                  f"If you don't want to hear from {name}, you can also block them.")
+        return redirect(back_url)
+    return render(request, "marketplace/report.html", {
+        "form": form, "listing": listing, "reported_user": reported_user, "back_url": back_url,
+    })
+
+
+@login_required
+def report_listing(request, pk):
+    listing = get_object_or_404(Listing.objects.select_related("seller"), pk=pk)
+    back_url = reverse("marketplace:detail", args=[pk])
+    if not listing.visible_to(request.user):
+        raise Http404
+    if listing.seller_id == request.user.pk:
+        return redirect(back_url)
+    if listing.reports.filter(reporter=request.user).exists():
+        messages.info(request, "You already reported this listing. A moderator will review it.")
+        return redirect(back_url)
+    return _file_report(request, listing.seller, listing, back_url)
+
+
+@login_required
+def report_user(request, user_id):
+    reported_user = get_object_or_404(User, pk=user_id)
+    back_url = _safe_next(request, reverse("student_profile", args=[user_id]))
+    if reported_user.pk == request.user.pk:
+        return redirect(back_url)
+    # Only students you've dealt with through the Marketplace, as buyer or seller
+    if not Inquiry.objects.between(request.user, reported_user).exists():
+        raise Http404
+    if Report.objects.filter(reporter=request.user, reported_user=reported_user, listing__isnull=True,
+                             status=Report.Status.OPEN).exists():
+        messages.info(request, "You already reported this student. A moderator will review it.")
+        return redirect(back_url)
+    return _file_report(request, reported_user, None, back_url)
