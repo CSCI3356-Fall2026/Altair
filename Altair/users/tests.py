@@ -279,3 +279,21 @@ class SeedDemoTests(TestCase):
 
         with self.assertRaises(CommandError):
             call_command("seed_demo")
+
+
+class InterestCatalogTests(TestCase):
+    def test_loader_preserves_existing_ids_and_selections_and_is_repeatable(self):
+        from io import StringIO
+        from django.core.management import call_command
+        from .models import InterestTag
+
+        custom = InterestTag.objects.create(pk=1, name="Custom interest")
+        existing = InterestTag.objects.create(pk=5000, name="Computer Science")
+        user = User.objects.create_user(username="catalog-test")
+        user.profile.interests.add(custom, existing)
+        for _ in range(2):
+            call_command("load_interest_tags", stdout=StringIO())
+        self.assertEqual(InterestTag.objects.get(name="Computer Science").pk, 5000)
+        self.assertEqual(set(user.profile.interests.values_list("pk", flat=True)), {1, 5000})
+        self.assertTrue(InterestTag.objects.filter(name="Mathematics").exists())
+        self.assertEqual(User.objects.count(), 1)
