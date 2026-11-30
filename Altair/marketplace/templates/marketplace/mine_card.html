@@ -6,6 +6,7 @@
         <p class="mine-price">{{ listing.price_label }}</p>
         <div class="mine-meta">
             {% include "marketplace/status_pill.html" %}
+            {% if listing.hidden_for_review and not buying %}<span class="status-pill status-review">Under review</span>{% endif %}
             <span class="mine-sub">
                 {% if buying %}
                     From {{ listing.seller.get_full_name|default:listing.seller.email }}

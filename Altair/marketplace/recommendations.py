@@ -54,7 +54,7 @@ def recommended_listings(user, limit=4):
         connection_ids.add(receiver_id if requester_id == user.pk else requester_id)
 
     candidates = (Listing.objects
-                  .filter(status=Listing.Status.ACTIVE, seller__is_active=True)
+                  .filter(status=Listing.Status.ACTIVE, seller__is_active=True, hidden_for_review=False)
                   .exclude(seller=user)
                   .exclude(pk__in=asked_listing_ids)
                   .exclude(seller_id__in=blocked_seller_ids)

@@ -1,0 +1,39 @@
+{% extends "marketplace/base.html" %}
+
+{% block title %}Report{% endblock %}
+
+{% block content %}
+<a href="{{ back_url }}" class="back-link"> Back</a>
+
+<div class="card form-card">
+    {% with name=reported_user.get_full_name|default:reported_user.email %}
+    <h2 class="section-heading">{% if listing %}Report “{{ listing.title }}”{% else %}Report {{ name }}{% endif %}</h2>
+    <p class="muted report-intro">
+        {% if listing %}Listed by {{ name }}. {% endif %}Reports go to Altair moderators, not to {{ reported_user.first_name|default:"the student" }}.
+        {% if listing %}A listing that several students report is hidden until a moderator reviews it.{% endif %}
+    </p>
+    {% endwith %}
+
+    <form method="post" class="market-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ back_url }}">
+        <fieldset class="field report-reasons">
+            <legend>{{ form.reason.label }} *</legend>
+            {% for radio in form.reason %}
+                <label class="report-reason">{{ radio.tag }} {{ radio.choice_label }}</label>
+            {% endfor %}
+            {% for error in form.reason.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        </fieldset>
+        <div class="field">
+            <label for="{{ form.details.id_for_label }}">{{ form.details.label }}</label>
+            {{ form.details }}
+            <p class="help">{{ form.details.help_text }}</p>
+            {% for error in form.details.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="owner-actions">
+            <a class="btn-outline" href="{{ back_url }}">Cancel</a>
+            <button type="submit" class="btn-danger">Send report</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -6,6 +6,12 @@
 <a href="{% url 'marketplace:list' %}" class="back-link"> All listings</a>
 {% if clear_draft %}<span data-clear-draft="{{ clear_draft }}" hidden></span>{% endif %}
 
+{% if listing.hidden_for_review %}
+    <div class="review-banner" role="status">
+        {% if is_seller %}This listing is hidden from the Marketplace while a moderator reviews reports about it. Students can't find it or start new chats about it until then.{% else %}This listing is hidden from the Marketplace while a moderator reviews it.{% endif %}
+    </div>
+{% endif %}
+
 <div class="detail-grid">
     <article class="card listing-detail">
         {% include "marketplace/photo.html" with listing=listing cls="detail-photo" %}
@@ -49,6 +55,12 @@
                     </form>
                     <p class="note">Messaging opens your regular DM with {{ listing.seller.first_name|default:"the seller" }}, even if you aren't connected. Marketplace inquiries live alongside your other chats and stay open until the item is off the market.</p>
                 {% endif %}
+            {% endif %}
+
+            {% if not is_seller %}
+                <p class="report-row">
+                    {% if already_reported %}You reported this listing.{% else %}<a class="report-link" href="{% url 'marketplace:report_listing' listing.pk %}"><svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 14.5V2"/><path d="M3.5 2.5h8.25l-1.75 3 1.75 3H3.5"/></svg><span>Report this listing</span></a>{% endif %}
+                </p>
             {% endif %}
 
             {% if is_seller and listing.status != "sold" %}
