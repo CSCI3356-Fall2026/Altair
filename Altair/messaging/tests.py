@@ -429,3 +429,89 @@ class SuggestionTestCase(TestCase):
     def test_search_still_finds_anyone(self):
         response = self.client.get(reverse("inbox"), {"q": "colin"})
         self.assertEqual([u.username for u in response.context["other_users"]], ["friend"])
+
+
+class ClubChatsTestCase(TestCase):
+    """Club group chats listed in Messages, with unread counts that also feed the sidebar badge."""
+
+    def setUp(self):
+        from clubs.models import Club, ClubMembership
+
+        self.me = User.objects.create_user(username="me", first_name="Malek", password="password123")
+        self.priya = User.objects.create_user(username="priya", first_name="Priya", password="password123")
+        self.hack = Club.objects.create(name="Hack BC", slug="hack-bc")
+        self.finance = Club.objects.create(name="Finance Club", slug="finance-club")
+        self.other = Club.objects.create(name="Chess Club", slug="chess-club")  # I'm not in this one
+        self.my_hack = ClubMembership.objects.create(club=self.hack, user=self.me)
+        ClubMembership.objects.create(club=self.finance, user=self.me)
+        for club in (self.hack, self.finance, self.other):
+            ClubMembership.objects.create(club=club, user=self.priya)
+        self.client.login(username="me", password="password123")
+
+    def club_chats(self):
+        return self.client.get(reverse("inbox")).context["club_chats"]
+
+    def test_lists_only_my_clubs_newest_chat_first(self):
+        self.finance.chat_messages.create(sender=self.priya, content="Meeting moved")
+        self.hack.chat_messages.create(sender=self.priya, content="Hackathon Saturday")
+        self.other.chat_messages.create(sender=self.priya, content="Not for me")
+
+        self.assertEqual([c.club.name for c in self.club_chats()], ["Hack BC", "Finance Club"])
+
+    def test_clubs_without_messages_still_listed_last(self):
+        self.finance.chat_messages.create(sender=self.priya, content="Hi all")
+
+        chats = self.club_chats()
+        self.assertEqual([c.club.name for c in chats], ["Finance Club", "Hack BC"])
+        self.assertIsNone(chats[1].last_message)
+        self.assertContains(self.client.get(reverse("inbox")), "No messages yet. Start the conversation!")
+
+    def test_preview_shows_latest_message_and_who_sent_it(self):
+        self.hack.chat_messages.create(sender=self.priya, content="First")
+        self.hack.chat_messages.create(sender=self.priya, content="See you at 7")
+
+        response = self.client.get(reverse("inbox"))
+        self.assertContains(response, "Priya: See you at 7")
+        self.assertContains(response, f'href="{self.hack.get_absolute_url()}?tab=chat"')
+
+        self.hack.chat_messages.create(sender=self.me, content="On my way")
+        self.assertContains(self.client.get(reverse("inbox")), "You: On my way")
+
+    def test_unread_counts_skip_my_messages_and_what_i_have_read(self):
+        first = self.hack.chat_messages.create(sender=self.priya, content="One")
+        self.hack.chat_messages.create(sender=self.priya, content="Two")
+        self.hack.chat_messages.create(sender=self.me, content="Mine")  # never unread for me
+        self.finance.chat_messages.create(sender=self.priya, content="Three")
+
+        chats = {c.club.name: c for c in self.club_chats()}
+        self.assertEqual(chats["Hack BC"].unread_count, 2)
+        self.assertEqual(chats["Finance Club"].unread_count, 1)
+
+        # Opening the club chat moves the read position forward (clubs' mark_read view)
+        self.my_hack.last_read_message_id = first.pk
+        self.my_hack.save()
+        chats = {c.club.name: c for c in self.club_chats()}
+        self.assertEqual(chats["Hack BC"].unread_count, 1)
+        self.assertEqual(self.client.get(reverse("inbox")).context["club_unread"], 2)
+
+    def test_sidebar_badge_includes_unread_club_messages(self):
+        self.hack.chat_messages.create(sender=self.priya, content="One")
+        self.other.chat_messages.create(sender=self.priya, content="Not my club")
+        Connection.objects.create(requester=self.priya, receiver=self.me, status="PENDING")
+
+        # 1 connection request + 1 unread club message
+        self.assertEqual(self.client.get(reverse("inbox")).context["messaging_badge"], 2)
+
+    def test_leaving_a_club_removes_its_chat(self):
+        self.hack.chat_messages.create(sender=self.priya, content="One")
+        self.my_hack.delete()
+
+        self.assertEqual([c.club.name for c in self.club_chats()], ["Finance Club"])
+        self.assertEqual(self.client.get(reverse("inbox")).context["messaging_badge"], 0)
+
+    def test_empty_state_points_to_clubs(self):
+        self.me.club_memberships.all().delete()
+
+        response = self.client.get(reverse("inbox"))
+        self.assertContains(response, "No club chats yet")
+        self.assertContains(response, f'href="{reverse("clubs:hub")}?tab=find"')
