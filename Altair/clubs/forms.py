@@ -24,3 +24,10 @@ class ClubMessageForm(forms.Form):
         "placeholder": "Message your club…", "autocomplete": "off",
         "aria-label": "Message your club",
     }))
+
+
+class OSIVerificationForm(forms.Form):
+    asserted_osi_verified = forms.BooleanField(
+        label="I confirm that this club is already recognized by OSI.",
+        error_messages={"required": "Confirm that your club is already recognized by OSI before applying."},
+    )

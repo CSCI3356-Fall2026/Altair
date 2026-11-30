@@ -1,0 +1,13 @@
+{% extends "admin/change_form.html" %}
+
+{% block submit_buttons_bottom %}
+    {% if can_review_application %}
+        <p>Check the club’s OSI recognition externally before accepting this application.</p>
+        <div class="submit-row">
+            <input type="submit" name="_accept" value="Accept application" class="default">
+            <input type="submit" name="_reject" value="Reject application">
+        </div>
+    {% else %}
+        <p>This application is read-only. Pending applications can be reviewed by site administrators with permission to change clubs and OSI verification applications.</p>
+    {% endif %}
+{% endblock %}
