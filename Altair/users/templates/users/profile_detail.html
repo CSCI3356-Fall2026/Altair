@@ -4,7 +4,7 @@
 {% block title %}{{ display_name }}{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'users/profile_detail.css' %}?v=7">
+    <link rel="stylesheet" href="{% static 'users/profile_detail.css' %}?v=8">
 {% endblock %}
 
 {% block sidebar %}
@@ -87,7 +87,7 @@
                 </section>
 
                 <section class="detail-section">
-                    <h3>Interests &amp; hobbies</h3>
+                    <h3>Interests</h3>
                     <ul class="interest-tags">
                         {% for tag in profile.interests.all %}
                             <li>{{ tag.name }}</li>
@@ -100,7 +100,7 @@
 
             <section class="profile-card organizations-card"
                      aria-labelledby="organizations-heading">
-                <h3 id="organizations-heading">Student organizations</h3>
+                <h3 id="organizations-heading">Student Organizations</h3>
 
                 <ul class="organization-list">
                     {% for member in profile_clubs %}

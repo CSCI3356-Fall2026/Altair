@@ -25,55 +25,29 @@ ACADEMIC_INTERESTS = {
     "Artificial Intelligence", "Cybersecurity", "Product Management",
     "UX Design", "Pre-Med", "Pre-Law", "Education", "Journalism",
     "Public Policy", "Internships", "Career Networking",
-    "Engineering", "Mechanical Engineering", "Electrical Engineering",
-    "Biomedical Engineering", "Statistics", "Astronomy", "Geology",
-    "Linguistics", "Anthropology", "Classics", "Art History", "Communications",
-    "Nursing", "Public Health", "Global Health", "Business Analytics",
-    "Real Estate", "Supply Chain", "International Relations", "Human Rights",
-    "Gender Studies", "African Diaspora Studies", "Asian Studies",
-    "Latin American Studies", "Ethics", "Robotics", "Blockchain",
-    "Game Development", "Web Development", "Mobile Development", "Hackathons",
-    "Quantum Computing", "Law", "Model UN", "Mock Trial", "Pre-Dental",
-    "Tutoring", "Public Speaking", "Leadership", "Venture Capital", "Sales",
-    "MCAT Prep", "LSAT Prep", "Graduate School",
 }
 SPORTS_INTERESTS = {
     "Soccer", "Basketball", "Football", "Baseball", "Softball", "Volleyball",
     "Tennis", "Table Tennis", "Golf", "Hockey", "Lacrosse", "Rugby",
     "Ultimate Frisbee", "Running", "Swimming", "Cycling", "Hiking",
     "Skiing", "Snowboarding", "Rock Climbing",
-    "Weightlifting", "Yoga", "Pilates", "Martial Arts", "Boxing", "Fencing",
-    "Rowing", "Sailing", "Surfing", "Skateboarding", "Ice Skating", "Squash",
-    "Badminton", "Pickleball", "Field Hockey", "Water Polo", "Track and Field",
-    "Cross Country", "Triathlon", "Marathons", "Club Sports", "Intramurals",
-    "Esports", "Equestrian",
 }
 
 EVENT_CATEGORY_INTERESTS = {
     "academic": ACADEMIC_INTERESTS,
     "sports": SPORTS_INTERESTS,
-    "faith": {"Theology", "Campus Ministry", "Bible Study", "Retreats", "Interfaith Dialogue"},
-    "party": {"Parties", "Birthday Celebrations", "Karaoke", "Social Dancing",
-              "Formals", "Watch Parties", "DJing"},
-    "tailgate": {"Tailgates", "Football", "Hockey", "Basketball", "Game Day"},
+    "faith": {"Theology", "Campus Ministry"},
+    "party": {"Parties", "Birthday Celebrations", "Karaoke", "Social Dancing"},
+    "tailgate": {"Tailgates", "Football", "Hockey", "Basketball"},
 }
 CLUB_CATEGORY_INTERESTS = {
     "academic": ACADEMIC_INTERESTS,
     "sports": SPORTS_INTERESTS,
     "arts": {"Music", "Photography", "Painting", "Drawing", "Film", "Dance",
-             "Singing", "Guitar", "Piano", "Creative Writing", "Comedy",
-             "Theater", "Musicals", "A Cappella", "Orchestra", "Jazz", "Band",
-             "Choir", "DJing", "Music Production", "Poetry", "Sculpture",
-             "Pottery", "Graphic Design", "Animation", "Digital Art",
-             "Videography", "Improv", "Stand-Up Comedy", "Spoken Word",
-             "Calligraphy"},
-    "culture": {"Cultural Clubs", "Foreign Languages", "Language Exchange",
-                "Study Abroad", "Asian Studies", "Latin American Studies",
-                "African Diaspora Studies"},
-    "faith": {"Theology", "Campus Ministry", "Bible Study", "Retreats", "Interfaith Dialogue"},
-    "service": {"Volunteering", "Community Service", "Student Government",
-                "Mentoring", "Activism", "Fundraising", "Sustainability",
-                "Climate Action", "Tutoring"},
+             "Singing", "Guitar", "Piano", "Creative Writing", "Comedy"},
+    "culture": {"Cultural Clubs", "Foreign Languages"},
+    "faith": {"Theology", "Campus Ministry"},
+    "service": {"Volunteering", "Community Service", "Student Government"},
 }
 
 
@@ -152,12 +126,28 @@ def home(request):
     for event in recommended_events:
         event.home_rsvp_status = rsvp_statuses.get(event.pk)
 
-    # Month's upcoming events and the signed-in student's confirmed RSVPs.
-    monthly_events = list(Event.objects.visible_to(request.user).filter(
-        start_time__gte=now,
-        start_time__date__gte=first,
-        start_time__date__lt=next_first,
-    ).only("id", "title", "start_time", "location").order_by("start_time", "pk"))
+    # Calendar: show confirmed RSVPs plus upcoming events from clubs the
+    # student has joined. Unrelated public events belong in Explore Events,
+    # not in this student's personal calendar.
+    joined_club_ids = ClubMembership.objects.filter(
+        user=request.user
+    ).values_list("club_id", flat=True)
+    confirmed_event_ids = RSVP.objects.filter(
+        user=request.user, status=RSVP.GOING
+    ).values_list("event_id", flat=True)
+
+    monthly_events = list(
+        Event.objects.visible_to(request.user)
+        .filter(
+            start_time__gte=now,
+            start_time__date__gte=first,
+            start_time__date__lt=next_first,
+        )
+        .filter(Q(pk__in=confirmed_event_ids) | Q(club_id__in=joined_club_ids))
+        .distinct()
+        .only("id", "title", "start_time", "location", "club_id")
+        .order_by("start_time", "pk")
+    )
     event_dates = defaultdict(list)
     for event in monthly_events:
         event_dates[timezone.localtime(event.start_time).date()].append(event)

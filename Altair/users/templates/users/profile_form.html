@@ -67,7 +67,7 @@
 
                 <div class="card essentials">
                     <div class="section-heading">
-                        <h2>The essentials</h2>
+                        <h2>The Essentials</h2>
                     </div>
 
                     {% if form.errors %}
@@ -156,7 +156,7 @@
                     </div>
 
                     <section class="organizations">
-                        <h3>Student organizations</h3>
+                        <h3>Student Organizations</h3>
                         <p id="profile-clubs-help">Select the clubs to show on your profile. Unchecking a club keeps your membership and role.</p>
                         <fieldset class="organization-options" aria-describedby="profile-clubs-help">
                             <legend>{{ form.profile_clubs.label }}</legend>
@@ -170,7 +170,7 @@
                             {% endfor %}
                             {{ form.profile_clubs.errors }}
                         </fieldset>
-                        {% if not is_onboarding %}<a class="btn-primary manage-clubs-button" href="{% url 'clubs:hub' %}">Manage my clubs →</a>{% else %}<p>Find clubs after completing your profile.</p>{% endif %}
+                        {% if not is_onboarding %}<a class="btn-primary manage-clubs-button" href="{% url 'clubs:hub' %}">Manage my clubs</a>{% else %}<p>Find clubs after completing your profile.</p>{% endif %}
                     </section>
 
                     <div class="field photo-field">
@@ -202,7 +202,7 @@
             </form>
             <aside class="profile-preview" aria-label="Live profile preview">
                 <div class="card preview-card">
-                    <p class="eyebrow">Profile preview</p>
+                    <p class="profile-preview-label">Profile Preview</p>
 
                     <div class="preview-cover">
                         {% if form.instance.profile_banner %}
@@ -242,7 +242,7 @@
                     </div>
 
                     <div class="preview-section">
-                        <h4>Student organizations</h4>
+                        <h4>Student Organizations</h4>
                         <div id="preview-organizations">{% for checkbox in form.profile_clubs %}{% if checkbox.data.selected %}<span class="preview-tag">{{ checkbox.choice_label }}</span>{% endif %}{% endfor %}</div>
                     </div>
 

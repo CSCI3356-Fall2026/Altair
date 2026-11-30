@@ -16,7 +16,7 @@
 {% block content %}
 <header class="page-header">
     <div>
-        <h1>Welcome, {{ request.user.first_name|default:request.user.username }}.</h1>
+        <h1>Welcome {{ request.user.first_name|default:request.user.username }}.</h1>
     </div>
 </header>
 
@@ -35,7 +35,7 @@
         </div>
     </div>
     <div class="calendar-legend">
-        <span><i class="legend-dot legend-going"></i> RSVP'd (going)</span>
+        <span><i class="legend-dot legend-going"></i> RSVP'd</span>
         <span><i class="legend-dot legend-available"></i> Available events</span>
     </div>
     <div class="home-calendar-grid" aria-label="{{ calendar_month|date:'F Y' }} event calendar">
