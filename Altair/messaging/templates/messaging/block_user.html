@@ -8,7 +8,7 @@
 
 <div class="msg-card form-card">
     <div class="person">
-        <span class="avatar avatar-lg" aria-hidden="true">{{ other_user|initials }}</span>
+        <span class="avatar avatar-lg" aria-hidden="true">{% include "messaging/avatar_content.html" with person=other_user %}</span>
         <div>
             <h1 class="chat-title">Block {{ other_user.get_full_name|default:other_user.username }}?</h1>
             <div class="person-meta">Class of {{ other_user.profile.class_year|default:"N/A" }} &middot; {{ other_user.profile.major_1|default:"BC Student" }}</div>

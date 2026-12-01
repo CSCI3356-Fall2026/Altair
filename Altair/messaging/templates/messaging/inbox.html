@@ -23,7 +23,7 @@
 
             {% for conv in conversations %}
                 <a class="conv-row{% if conv.unread_count %} is-unread{% endif %}" href="{% url 'conversation_detail' conv.id %}">
-                    <span class="avatar" aria-hidden="true">{{ conv.other_user|initials }}</span>
+                    <span class="avatar" aria-hidden="true">{% include "messaging/avatar_content.html" with person=conv.other_user %}</span>
                     <span class="conv-body">
                         <span class="conv-top">
                             <span class="conv-name">{{ conv.other_user.get_full_name|default:conv.other_user.username }}{% for listing in conv.listings %}{% if forloop.first %} <span class="conv-about">About: {{ listing.title }}{% if conv.listings|length > 1 %} +{{ conv.listings|length|add:"-1" }}{% endif %}</span>{% endif %}{% endfor %}</span>
@@ -170,7 +170,7 @@
 
             {% for u in other_users %}
                 <div class="person-row">
-                    <span class="avatar avatar-sm" aria-hidden="true">{{ u|initials }}</span>
+                    <span class="avatar avatar-sm" aria-hidden="true">{% include "messaging/avatar_content.html" with person=u %}</span>
                     <div class="person-info">
                         <a class="person-name" href="{% url 'student_profile' u.id %}">{{ u.get_full_name|default:u.username }}</a>
                         <span class="person-meta">Class of {{ u.profile.class_year }}{% if u.class_standing %} ({{ u.class_standing }}){% endif %} &middot; {{ u.profile.major_1 }}{% if u.profile.major_2 %} &amp; {{ u.profile.major_2 }}{% endif %}</span>
@@ -210,7 +210,7 @@
             {% for req in incoming_requests %}
                 <article class="request">
                     <div class="person">
-                        <span class="avatar" aria-hidden="true">{{ req.requester|initials }}</span>
+                        <span class="avatar" aria-hidden="true">{% include "messaging/avatar_content.html" with person=req.requester %}</span>
                         <div>
                             <a class="person-name" href="{% url 'student_profile' req.requester.id %}">{{ req.requester.get_full_name|default:req.requester.username }}</a>
                             <div class="person-meta">
@@ -235,7 +235,7 @@
                 <h3 class="msg-subhead">Sent &middot; waiting for a reply</h3>
                 {% for req in sent_requests %}
                     <div class="person-row">
-                        <span class="avatar avatar-sm" aria-hidden="true">{{ req.receiver|initials }}</span>
+                        <span class="avatar avatar-sm" aria-hidden="true">{% include "messaging/avatar_content.html" with person=req.receiver %}</span>
                         <div class="person-info">
                             <span class="person-name">{{ req.receiver.get_full_name|default:req.receiver.username }}</span>
                             <span class="person-meta">Sent {{ req.created_at|timesince }} ago</span>

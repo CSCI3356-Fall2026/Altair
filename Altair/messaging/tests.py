@@ -47,6 +47,21 @@ class MessagingModelTestCase(TestCase):
         self.assertEqual(response.context["other_identity"]["avatar_url"], image_url)
         self.assertEqual(response.context["chat_messages"][0].identity["avatar_url"], image_url)
 
+    def test_inbox_and_directory_show_uploaded_profile_photos(self):
+        for user in (self.user_a, self.user_b, self.user_c):
+            user.profile.class_year = 2028
+            user.profile.major_1 = "Computer Science"
+            user.profile.profile_picture = f"profile_pictures/{user.username}.jpg"
+            user.profile.save()
+        Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="ACCEPTED")
+        conversation = Conversation.get_or_create_for_users(self.user_a, self.user_b)
+        Message.objects.create(conversation=conversation, sender=self.user_b, content="Hello")
+        self.client.force_login(self.user_a)
+        response = self.client.get(reverse("inbox"))
+        self.assertContains(response, f'src="{self.user_b.profile.profile_picture.url}"')
+        response = self.client.get(reverse("inbox"), {"q": "student_c"})
+        self.assertContains(response, f'src="{self.user_c.profile.profile_picture.url}"')
+
     def test_connection_request_with_optional_note(self):
         conn = Connection.objects.create(
             requester=self.user_a,

@@ -114,3 +114,14 @@
     .sidebar .bc-logo { width: 56px; height: 62px; }
     .sidebar .bc-logo img { width: 52px; height: 52px; }
 }
+
+/* Inset borders avoid shifting navigation items on hover. */
+.sidebar .side-nav a { transition: background-color .15s, box-shadow .15s, color .15s; }
+.sidebar .side-nav a:not(.active):hover,
+.sidebar .side-nav a:not(.active):focus-visible {
+    background: var(--tag-bg, #f5edef);
+    color: var(--maroon);
+    box-shadow: inset 0 0 0 1px var(--maroon);
+}
+.sidebar .side-nav a.active:hover { box-shadow: inset 0 0 0 2px #ffffff66; }
+.sidebar .side-nav a:focus-visible { outline: 2px solid var(--maroon); outline-offset: 2px; }
