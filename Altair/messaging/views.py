@@ -261,7 +261,7 @@ GROUP_WINDOW = timedelta(seconds=120)
 
 
 def chat_identity(user):
-    """Name, avatar and initials shown on a chat bubble, matching the club chat."""
+    """Name, avatar and initials shared by the chat header and bubbles."""
     name = user.get_full_name() or user.username
     profile = getattr(user, "profile", None)
     picture = profile.profile_picture if profile else None
@@ -341,6 +341,7 @@ def conversation_detail(request, conversation_id):
         "conversation": conversation,
         "other_user": other_user,
         "chat_messages": chat_messages,
+        "other_identity": identities[other_user.pk],
         # Only the newest sent message carries a Sent/Read receipt
         "last_sent_id": my_messages[-1].id if my_messages else None,
         "connected_since": connection.updated_at if connection else None,

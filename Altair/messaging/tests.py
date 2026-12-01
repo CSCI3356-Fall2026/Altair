@@ -21,6 +21,32 @@ class MessagingModelTestCase(TestCase):
             username="student_c", email="studentc@bc.edu", password="password123"
         )
 
+    def test_chat_header_shares_profile_photo_with_bubbles_and_falls_back_to_initials(self):
+        from unittest.mock import patch
+        from django.core.files.storage import default_storage
+
+        self.user_b.first_name = "Nicholas"
+        self.user_b.last_name = "Patafio"
+        self.user_b.save()
+        Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="ACCEPTED")
+        conversation = Conversation.get_or_create_for_users(self.user_a, self.user_b)
+        Message.objects.create(conversation=conversation, sender=self.user_b, content="Hello")
+        self.client.force_login(self.user_a)
+        url = reverse("conversation_detail", args=[conversation.pk])
+        response = self.client.get(url)
+        self.assertContains(response, '<span class="avatar avatar-lg" aria-hidden="true">NP</span>', html=True)
+
+        self.user_b.profile.profile_picture = "profile_pictures/nicholas"
+        self.user_b.profile.save()
+        image_url = "https://res.cloudinary.com/test/image/upload/profile_pictures/nicholas"
+        with patch.object(default_storage, "url", return_value=image_url):
+            response = self.client.get(url)
+        self.assertContains(response,
+            f'<span class="avatar avatar-lg" aria-hidden="true"><img src="{image_url}" alt=""></span>',
+            html=True)
+        self.assertEqual(response.context["other_identity"]["avatar_url"], image_url)
+        self.assertEqual(response.context["chat_messages"][0].identity["avatar_url"], image_url)
+
     def test_connection_request_with_optional_note(self):
         conn = Connection.objects.create(
             requester=self.user_a,

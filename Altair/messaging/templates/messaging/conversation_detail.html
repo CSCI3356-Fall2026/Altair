@@ -15,7 +15,7 @@
 <div class="msg-card chat-card">
     <header class="chat-header">
         <div class="person">
-            <span class="avatar avatar-lg" aria-hidden="true">{{ other_user|initials }}</span>
+            <span class="avatar avatar-lg" aria-hidden="true">{% if other_identity.avatar_url %}<img src="{{ other_identity.avatar_url }}" alt="">{% else %}{{ other_identity.initials }}{% endif %}</span>
             <div>
                 <h1 class="chat-title"><a href="{% url 'student_profile' other_user.id %}">{{ other_user.get_full_name|default:other_user.username }}</a></h1>
                 <div class="person-meta">
