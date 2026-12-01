@@ -186,6 +186,26 @@ STORAGES = {
 }
 
 
+# Enable persistent media uploads when Cloudinary credentials are configured.
+# Static CSS/JS still use WhiteNoise; local development can use filesystem media.
+CLOUDINARY_STORAGE = {
+    'CLOUD_NAME': os.getenv('CLOUDINARY_CLOUD_NAME', '').strip(),
+    'API_KEY': os.getenv('CLOUDINARY_API_KEY', '').strip(),
+    'API_SECRET': os.getenv('CLOUDINARY_API_SECRET', '').strip(),
+    'SECURE': True,
+    'PREFIX': 'altair',
+}
+_cloudinary_credentials = [CLOUDINARY_STORAGE[key] for key in ('CLOUD_NAME', 'API_KEY', 'API_SECRET')]
+if any(_cloudinary_credentials):
+    if not all(_cloudinary_credentials):
+        raise ImproperlyConfigured(
+            'Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET together'
+        )
+    STORAGES['default'] = {
+        'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage',
+    }
+
+
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 

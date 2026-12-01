@@ -61,3 +61,24 @@ class EnvironmentSettingsTests(unittest.TestCase):
                 DEV_LOGIN_ENABLED=enabled,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_cloudinary_media_configuration(self):
+        result = self.settings_process(
+            "assert s.STORAGES['default']['BACKEND'] == 'cloudinary_storage.storage.MediaCloudinaryStorage'; "
+            "assert s.CLOUDINARY_STORAGE['SECURE'] is True; "
+            "assert s.STORAGES['staticfiles']['BACKEND'] == 'whitenoise.storage.CompressedManifestStaticFilesStorage'",
+            CLOUDINARY_CLOUD_NAME="test-cloud", CLOUDINARY_API_KEY="test-key",
+            CLOUDINARY_API_SECRET="test-secret",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_partial_cloudinary_credentials_fail_closed(self):
+        result = self.settings_process("", CLOUDINARY_CLOUD_NAME="test-cloud")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Set CLOUDINARY_CLOUD_NAME", result.stderr)
+
+    def test_local_media_without_cloudinary(self):
+        result = self.settings_process(
+            "assert s.STORAGES['default']['BACKEND'] == 'django.core.files.storage.FileSystemStorage'"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)

@@ -87,11 +87,28 @@ never point the test runner at staging credentials:
 python Altair/manage.py test Altair.tests users landing
 ```
 
-WhiteNoise serves collected, compressed, fingerprinted **static assets** through
-Gunicorn. Uploaded media is separate: the current local filesystem upload backend
-is ephemeral on Render and Django only serves media in debug mode. Persistent
-uploads and production media delivery need object storage or a separately served
-persistent disk before staging upload flows can work reliably.
+WhiteNoise serves collected, compressed, fingerprinted static assets through
+Gunicorn. Uploaded images use Cloudinary when all three credentials below are set.
+Without them, uploads use the local filesystem, which is ephemeral on Render and
+is served by Django only in debug mode.
+
+### Persistent images with Cloudinary
+
+In Cloudinary, open **Settings → API Keys** (or **View API Keys** on the welcome
+screen). Add these variables to the Render web service, without quotes:
+
+- `CLOUDINARY_CLOUD_NAME`: the product environment's cloud name.
+- `CLOUDINARY_API_KEY`: the API key.
+- `CLOUDINARY_API_SECRET`: the matching API secret; keep this out of Git.
+
+Deploy the updated requirements and settings. Existing ImageFields automatically
+use Cloudinary for new uploads and return HTTPS image URLs; no database migrations
+or unsigned upload presets are needed. Static assets remain on WhiteNoise.
+Images use standard public Cloudinary delivery URLs; possession of an image URL
+allows access independently of Django profile visibility.
+Re-upload existing photos/banners through Altair after deploying: local files are
+not copied automatically, and previous ephemeral uploads may already be gone.
+Verify a new upload appears in the Cloudinary Media Library and renders in Altair.
 
 ### Missing interest tags on an existing staging deployment
 
