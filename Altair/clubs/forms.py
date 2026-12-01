@@ -1,9 +1,16 @@
 from django import forms
 
+from users.image_editing import ImageEditorFormMixin
+
 from .models import Club, ClubAnnouncement
 
 
-class ClubForm(forms.ModelForm):
+class ClubForm(ImageEditorFormMixin, forms.ModelForm):
+    image_fields = ("logo", "banner")
+    banner_field = "banner"
+    logo_crop = forms.JSONField(required=False, widget=forms.HiddenInput)
+    banner_crop = forms.JSONField(required=False, widget=forms.HiddenInput)
+
     class Meta:
         model = Club
         fields = ["name", "description", "logo", "banner", "category", "tags", "join_policy"]

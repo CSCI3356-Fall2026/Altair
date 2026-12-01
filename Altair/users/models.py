@@ -57,6 +57,11 @@ class Profile(models.Model):
         blank=True,
     )
     
+    profile_picture_original = models.ImageField(upload_to="profile_originals/", blank=True)
+    profile_banner_original = models.ImageField(upload_to="banner_originals/", blank=True)
+    profile_picture_crop = models.JSONField(default=dict, blank=True)
+    profile_banner_crop = models.JSONField(default=dict, blank=True)
+
     bio = models.TextField(max_length=1000, blank=True)
 
     interests = models.ManyToManyField(

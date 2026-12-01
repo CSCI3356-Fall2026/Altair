@@ -1,6 +1,8 @@
 {{ form.non_field_errors }}
 {% for field in form %}
-    {% if field.name == "tags" %}
+    {% if field.name == "logo" or field.name == "banner" or field.is_hidden %}
+        {# Rendered by the shared image controls below. #}
+    {% elif field.name == "tags" %}
         <fieldset class="club-interest-picker">
             <legend>{{ field.label }}{% if field.field.required %} *{% endif %}</legend>
             <label for="club-interest-search">Search interests</label>
@@ -33,3 +35,5 @@
         </p>
     {% endif %}
 {% endfor %}
+
+{% include "users/image_controls.html" %}

@@ -1,5 +1,6 @@
 {% extends "clubs/base.html" %}
 {% load static %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'users/image_editor.css' %}">{% endblock %}
 {% block title %}
     Manage
     {{ club.name }}
@@ -143,7 +144,9 @@
             </a>
         </section>
     {% endif %}
+{% include "users/image_modal.html" %}
 {% endblock %}
 {% block extra_js %}
+    <script src="{% static 'users/image_editor.js' %}"></script>
     <script src="{% static 'clubs/interest_picker.js' %}"></script>
 {% endblock %}

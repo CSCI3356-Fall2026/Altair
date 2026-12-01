@@ -1,3 +1,4 @@
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import logout
@@ -19,18 +20,52 @@ def profile_edit(request):
     profile, _ = Profile.objects.get_or_create(user=request.user)
     is_onboarding = not profile.is_complete
 
+    previous_images = [
+        (field.storage, field.name) for field in (
+            profile.profile_picture, profile.profile_banner,
+            profile.profile_picture_original, profile.profile_banner_original,
+        ) if field.name
+    ]
     if request.method == "POST":
         form = ProfileForm(request.POST, request.FILES, instance=profile)
         
         if form.is_valid():
             with transaction.atomic():
                 form.save()
-            return redirect("home" if is_onboarding else "profile")
+                current_names = {getattr(profile, name).name for name in (
+                    "profile_picture", "profile_banner", "profile_picture_original", "profile_banner_original"
+                )}
+                def clean_replaced_images():
+                    import logging
+                    for storage, name in previous_images:
+                        if name not in current_names:
+                            try:
+                                storage.delete(name)
+                            except Exception:
+                                logging.getLogger(__name__).warning("Could not delete replaced profile image", exc_info=True)
+                transaction.on_commit(clean_replaced_images)
+            destination = "home" if is_onboarding else "profile"
+            if request.headers.get("X-Image-Editor") == "1":
+                from django.urls import reverse
+                return JsonResponse({"redirect": reverse(destination)})
+            return redirect(destination)
         
     else:
         form = ProfileForm(instance=profile)
 
-    return render(request, "users/profile_form.html", {"form": form, "is_onboarding": is_onboarding,},)
+    if request.method == "POST" and request.headers.get("X-Image-Editor") == "1":
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
+    image_cards = []
+    for name, title in (
+        ("profile_picture", "Profile picture"),
+        ("profile_banner", "Profile banner"),
+    ):
+        image = getattr(profile, name)
+        original = getattr(profile, name + "_original")
+        image_cards.append({"name": name, "title": title,
+            "url": image.url if image else "", "source": original.url if original else (image.url if image else ""),
+            "crop": getattr(profile, name + "_crop"), "banner": name == "profile_banner"})
+    return render(request, "users/profile_form.html", {"form": form, "is_onboarding": is_onboarding, "image_cards": image_cards})
 
 @login_required
 def profile_view(request, user_id=None):

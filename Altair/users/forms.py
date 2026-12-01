@@ -4,6 +4,7 @@ from django import forms
 from clubs.models import ClubMembership
 
 from .models import Profile
+from .image_editing import ImageEditorFormMixin
 
 
 def graduation_years():
@@ -17,7 +18,12 @@ class ProfileClubChoiceField(forms.ModelMultipleChoiceField):
         return f"{membership.club.name} · {membership.title or 'Member'}"
 
 
-class ProfileForm(forms.ModelForm):
+class ProfileForm(ImageEditorFormMixin, forms.ModelForm):
+    image_fields = ("profile_picture", "profile_banner")
+    banner_field = "profile_banner"
+    profile_picture_crop = forms.JSONField(required=False, widget=forms.HiddenInput)
+    profile_banner_crop = forms.JSONField(required=False, widget=forms.HiddenInput)
+
     profile_clubs = ProfileClubChoiceField(
         queryset=ClubMembership.objects.none(),
         required=False,

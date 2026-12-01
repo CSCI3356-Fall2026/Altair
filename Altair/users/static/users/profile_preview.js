@@ -63,36 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // 3. Preview uploaded images before saving
-    function bindImage(inputName, imageId) {
-        const input = field(inputName);
-        const image = preview(imageId);
-
-        if (!input || !image) return;
-
-        let objectUrl = null;
-
-        input.addEventListener("change", () => {
-            if (objectUrl) {
-                URL.revokeObjectURL(objectUrl);
-                objectUrl = null;
-            }
-
-            const file = input.files?.[0];
-            if (!file) return;
-
-            if (!file.type.startsWith("image/")) return;
-
-            objectUrl = URL.createObjectURL(file);
-            image.src = objectUrl;
-            image.hidden = false;
-        });
-
-        window.addEventListener("pagehide", () => {
-            if (objectUrl) URL.revokeObjectURL(objectUrl);
-        });
-    }
-
+    // Images are managed by image_editor.js.
     // 4. Refresh preview when form changes
     function updatePreview() {
         updateText();
@@ -113,8 +84,8 @@ document.addEventListener("DOMContentLoaded", () => {
     form.addEventListener("input", updatePreview);
     form.addEventListener("change", updatePreview);
 
-    bindImage("profile_picture", "preview-photo");
-    bindImage("profile_banner", "preview-banner");
+
+
 
     // Initialize preview using existing form values
     updatePreview();
