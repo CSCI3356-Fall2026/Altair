@@ -225,6 +225,10 @@ class MessagingModelTestCase(TestCase):
     def test_directory_distinguishes_sent_and_received_requests(self):
         Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="PENDING")
         Connection.objects.create(requester=self.user_c, receiver=self.user_a, status="PENDING")
+        for user in (self.user_b, self.user_c):
+            user.profile.class_year = 2026
+            user.profile.major_1 = "History"
+            user.profile.save()
 
         self.client.login(username="student_a", password="password123")
         # Students with pending requests aren't suggested, but search still shows where you stand
@@ -427,9 +431,119 @@ class SuggestionTestCase(TestCase):
         self.assertNotIn("mutual", self.suggestions())
         self.assertNotIn("clubmate", self.suggestions())
 
-    def test_search_still_finds_anyone(self):
+    def test_search_leaves_out_existing_connections(self):
         response = self.client.get(reverse("inbox"), {"q": "colin"})
-        self.assertEqual([u.username for u in response.context["other_users"]], ["friend"])
+        self.assertEqual(response.context["other_users"], [])
+
+    def test_search_finds_students_you_have_pending_requests_with(self):
+        Connection.objects.create(requester=self.me, receiver=self.mutual)
+        response = self.client.get(reverse("inbox"), {"q": "mia"})
+        self.assertEqual([u.username for u in response.context["other_users"]], ["mutual"])
+
+    def test_suggestions_show_top_five(self):
+        for i in range(3):
+            self.make(f"extra{i}", f"Extra{i}", "Art")
+        self.assertEqual(len(self.suggestions()), 5)
+
+
+class DirectoryTestCase(TestCase):
+    """Find & Connect search and filters."""
+
+    def setUp(self):
+        from clubs.models import Club, ClubMembership
+        from users.models import InterestTag
+
+        self.me = self.make("me", "Fran", "Fresh", 2030, "Computer Science")
+        self.senior = self.make("senior", "Sara", "Senior", 2027, "Computer Science", "Mathematics")
+        self.junior = self.make("junior", "Jack", "Junior", 2028, "Economics")
+        self.private = self.make("private", "Pat", "Private", 2027, "Computer Science")
+        self.private.profile.visibility = "connections"
+        self.private.profile.save()
+        self.unfinished = User.objects.create_user(username="unfinished", first_name="Una", password="password123")
+
+        self.robotics = Club.objects.create(name="Robotics Club", slug="robotics")
+        self.chess = Club.objects.create(name="Chess Club", slug="chess")
+        ClubMembership.objects.create(club=self.robotics, user=self.senior)
+        ClubMembership.objects.create(club=self.robotics, user=self.private)
+        ClubMembership.objects.create(club=self.chess, user=self.junior, show_on_profile=False)
+
+        self.hiking = InterestTag.objects.create(name="Hiking")
+        self.coding = InterestTag.objects.create(name="Coding")
+        self.senior.profile.interests.add(self.coding)
+        self.junior.profile.interests.add(self.hiking)
+        self.private.profile.interests.add(self.coding)
+
+        self.client.login(username="me", password="password123")
+
+    def make(self, username, first_name, last_name, class_year, major_1, major_2=""):
+        user = User.objects.create_user(
+            username=username, first_name=first_name, last_name=last_name, password="password123"
+        )
+        user.profile.class_year = class_year
+        user.profile.major_1 = major_1
+        user.profile.major_2 = major_2
+        user.profile.save()
+        return user
+
+    def results(self, **params):
+        response = self.client.get(reverse("inbox"), params)
+        return sorted(u.username for u in response.context["other_users"])
+
+    def test_search_by_first_last_or_full_name(self):
+        self.assertEqual(self.results(q="sara"), ["senior"])
+        self.assertEqual(self.results(q="junior"), ["junior"])
+        self.assertEqual(self.results(q="Sara Senior"), ["senior"])
+
+    def test_search_ignores_email(self):
+        self.senior.email = "sara@bc.edu"
+        self.senior.save()
+        self.assertEqual(self.results(q="sara@bc.edu"), [])
+
+    def test_unfinished_profiles_are_hidden(self):
+        self.assertEqual(self.results(q="una"), [])
+        self.assertNotIn("unfinished", self.results())
+
+    def test_filter_by_major_matches_either_major(self):
+        self.assertEqual(self.results(major="computer science"), ["private", "senior"])
+        self.assertEqual(self.results(major="math"), ["senior"])
+
+    def test_filter_by_class_year(self):
+        self.assertEqual(self.results(year=2028), ["junior"])
+
+    def test_filters_combine(self):
+        self.assertEqual(self.results(major="Computer Science", year=2027, q="sara"), ["senior"])
+
+    def test_filter_by_interest_skips_connections_only_profiles(self):
+        self.assertEqual(self.results(interest=self.coding.pk), ["senior"])
+        self.assertEqual(self.results(interest=[self.coding.pk, self.hiking.pk]), ["junior", "senior"])
+
+    def test_filter_by_club_skips_hidden_memberships_and_connections_only_profiles(self):
+        self.assertEqual(self.results(club=self.robotics.pk), ["senior"])
+        self.assertEqual(self.results(club=self.chess.pk), [])
+
+    def test_connections_only_profiles_match_on_name_year_and_major(self):
+        self.assertIn("private", self.results(q="pat"))
+        self.assertIn("private", self.results(year=2027, major="computer"))
+
+    def test_invalid_filter_values_are_ignored(self):
+        response = self.client.get(reverse("inbox"), {"year": "abc", "club": "999", "major": "Economics"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([u.username for u in response.context["other_users"]], ["junior"])
+
+    def test_blocked_students_are_not_found(self):
+        Block.objects.create(blocker=self.senior, blocked=self.me)
+        self.assertEqual(self.results(major="math"), [])
+
+    def test_year_filter_shows_class_standing(self):
+        from datetime import date
+        from .directory import class_standing
+
+        today = date(2026, 12, 1)
+        self.assertEqual(class_standing(2027, today), "Senior")
+        self.assertEqual(class_standing(2030, today), "Freshman")
+        self.assertEqual(class_standing(2031, today), "")
+        self.assertEqual(class_standing(2027, date(2027, 4, 1)), "Senior")
+        self.assertEqual(class_standing(2027, date(2027, 9, 1)), "")
 
 
 class ClubChatsTestCase(TestCase):

@@ -12,22 +12,27 @@ from django.utils.dateformat import format as date_format
 from django.utils.timezone import localtime
 
 from .club_chats import club_chats_for
+from .directory import DirectoryFilterForm, class_standing, discoverable_students, filter_students, is_filtering
 from .forms import ConnectionRequestForm, MessageForm
 from .models import Block, Connection, Conversation, Message
-from .permissions import blocked_user_ids, can_message, live_inquiries_by_conversation, messageable_user_ids
+from .permissions import can_message, live_inquiries_by_conversation, messageable_user_ids
 from .safety import warning_for
 from .suggestions import rank_students
 from .templatetags.messaging_extras import day_label
 
 User = get_user_model()
 
-# How many suggestions Find & Connect shows before you search
-SUGGESTION_LIMIT = 6
+# How many suggestions Find & Connect shows before you search or filter
+SUGGESTION_LIMIT = 5
+# Most students a search or filter lists at once; the best matches come first
+RESULT_LIMIT = 50
 
 
 @login_required
 def inbox(request):
-    search_query = request.GET.get("q", "").strip()
+    directory_form = DirectoryFilterForm(request.GET or None)
+    filters = directory_form.filters()
+    searching = is_filtering(filters)
 
     incoming_requests = list(
         Connection.objects.filter(receiver=request.user, status="PENDING")
@@ -38,24 +43,8 @@ def inbox(request):
         .select_related("receiver__profile")
     )
 
-    # Student Discovery / Search Directory right from Messages inbox
-    # Blocks hide students from each other in both directions
-    other_users = list(
-        User.objects.filter(is_active=True)
-        .exclude(id=request.user.id)
-        .exclude(id__in=blocked_user_ids(request.user))
-        .select_related("profile")
-    )
-    if search_query:
-        search_lower = search_query.lower()
-        other_users = [
-            u for u in other_users
-            if search_lower in u.username.lower()
-            or search_lower in u.first_name.lower()
-            or search_lower in u.last_name.lower()
-            or search_lower in u.email.lower()
-            or (u.profile and search_lower in u.profile.major_1.lower())
-        ]
+    # Find & Connect: students you can discover, narrowed by any search or filters
+    other_users = list(filter_students(discoverable_students(request.user), filters))
 
     # Direction matters for pending requests, so the directory can say "Requested" vs "Respond"
     connection_status_map = {}
@@ -73,7 +62,6 @@ def inbox(request):
     messageable_ids = messageable_user_ids(request.user)
     inquiries_by_conv = live_inquiries_by_conversation(request.user)
     conversations = []
-    conversation_by_user = {}
     for conv in request.user.conversations.prefetch_related("messages", "participants").order_by("-updated_at"):
         # Templates can't pass request.user to get_other_participant(), so resolve it here
         conv.other_user = conv.get_other_participant(request.user)
@@ -87,15 +75,21 @@ def inbox(request):
             1 for m in thread if not m.is_read and m.sender_id != request.user.id
         )
         conversations.append(conv)
-        conversation_by_user[conv.other_user.id] = conv.id
 
+    # Find & Connect is for meeting new students, so existing connections never show up there.
+    # Pending requests still show in results so you can see where you stand.
+    other_users = [u for u in other_users if connection_status_map.get(u.id) != "ACCEPTED"]
     for u in other_users:
         u.connection_status = connection_status_map.get(u.id)
-        u.conversation_id = conversation_by_user.get(u.id)
+        u.class_standing = class_standing(u.profile.class_year)
     other_users = rank_students(request.user, other_users)
-    if not search_query:
+    if searching:
+        result_count = len(other_users)
+        other_users = other_users[:RESULT_LIMIT]
+    else:
         # Without a search, suggest students you have no connection or request with yet
         other_users = [u for u in other_users if u.connection_status is None][:SUGGESTION_LIMIT]
+        result_count = len(other_users)
 
     # Group chats from the clubs you're in; each row links to that club's chat tab
     club_chats = club_chats_for(request.user)
@@ -108,8 +102,13 @@ def inbox(request):
         "club_chats": club_chats,
         "club_unread": sum(chat.unread_count for chat in club_chats),
         "other_users": other_users,
-        "search_query": search_query,
-        "showing_suggestions": not search_query,
+        "result_count": result_count,
+        "result_limit": RESULT_LIMIT,
+        "directory_form": directory_form,
+        "filters": filters,
+        "filter_count": sum(bool(filters[k]) for k in ("major", "year", "club", "interests")),
+        "searching": searching,
+        "showing_suggestions": not searching,
     }
     return render(request, "messaging/inbox.html", context)
 

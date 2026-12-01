@@ -6,6 +6,12 @@ from clubs.models import ClubMembership
 from .models import Profile
 
 
+def graduation_years():
+    """Class years students can pick: last year through six years out."""
+    current_year = date.today().year
+    return list(range(current_year - 1, current_year + 7))
+
+
 class ProfileClubChoiceField(forms.ModelMultipleChoiceField):
     def label_from_instance(self, membership):
         return f"{membership.club.name} · {membership.title or 'Member'}"
@@ -67,8 +73,7 @@ class ProfileForm(forms.ModelForm):
                 memberships.filter(show_on_profile=True).values_list("pk", flat=True)
             )
 
-        current_year = date.today().year
-        years = set(range(current_year - 1, current_year + 7))
+        years = set(graduation_years())
 
         # Preserve an existing graduation year outside the usual range.
         if self.instance.class_year:

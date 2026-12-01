@@ -97,14 +97,72 @@
             <div class="msg-section-head">
                 <h2 id="find-heading">Find &amp; Connect with BC Students</h2>
             </div>
-            <form method="get" class="search-form" role="search">
-                <input type="search" name="q" value="{{ search_query }}" placeholder="Search by name or major" aria-label="Search students by name or major">
-                <button type="submit" class="btn-primary">Search</button>
+            <form method="get" action="#find-students" class="directory-form" role="search">
+                <div class="search-form">
+                    <input type="search" name="q" value="{{ filters.q }}" placeholder="Search students by name" aria-label="Search students by name" maxlength="100">
+                    <button type="submit" class="btn-primary">Search</button>
+                </div>
+
+                <details class="directory-filters"{% if filter_count %} open{% endif %}>
+                    <summary>Filters{% if filter_count %} <span class="count-pill">{{ filter_count }}</span>{% endif %}</summary>
+                    <div class="directory-filter-grid">
+                        <label>Major
+                            <input type="text" name="major" value="{{ filters.major }}" placeholder="e.g. Computer Science" maxlength="100">
+                        </label>
+                        <label>Class year
+                            <select name="year">
+                                {% for value, label in directory_form.fields.year.choices %}
+                                    <option value="{{ value }}"{% if value == filters.year %} selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <label>Club
+                            <select name="club">
+                                <option value="">Any club</option>
+                                {% for club in directory_form.fields.club.queryset %}
+                                    <option value="{{ club.pk }}"{% if club == filters.club %} selected{% endif %}>{{ club.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <div class="interest-filter">
+                            <span class="interest-filter-label" id="interest-filter-label">Interests</span>
+                            <details class="interest-dropdown">
+                                <summary aria-labelledby="interest-filter-label interest-dropdown-value">
+                                    <span id="interest-dropdown-value">{% if filters.interests %}{{ filters.interests|length }} selected{% else %}Any interest{% endif %}</span>
+                                </summary>
+                                <div class="interest-dropdown-menu">
+                                    <input type="search" id="interest-search" placeholder="Search interests..." aria-label="Search interests" aria-controls="interest-options">
+                                    <div class="interest-options" id="interest-options">
+                                        {% for tag in directory_form.fields.interest.queryset %}
+                                            <label class="interest-option">
+                                                <input type="checkbox" name="interest" value="{{ tag.pk }}"{% if tag in filters.interests %} checked{% endif %}>
+                                                <span>{{ tag.name }}</span>
+                                            </label>
+                                        {% empty %}
+                                            <p class="interest-empty">No interest tags available yet.</p>
+                                        {% endfor %}
+                                    </div>
+                                    <p class="interest-empty" id="interest-no-results" hidden>No matching interests.</p>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                    <div class="directory-filter-actions">
+                        <button type="submit" class="btn-primary btn-sm">Apply filters</button>
+                        {% if filters.interests %}<span class="filter-hint">Interests match any you pick</span>{% endif %}
+                        {% if searching %}<a href="{% url 'inbox' %}#find-students" class="clear-link">Clear all</a>{% endif %}
+                    </div>
+                </details>
             </form>
-            {% if search_query %}
+
+            {% if searching %}
                 <p class="search-summary">
-                    {{ other_users|length }} result{{ other_users|length|pluralize }} for &ldquo;{{ search_query }}&rdquo;
-                    &middot; <a href="{% url 'inbox' %}" class="clear-link">Clear</a>
+                    {% if result_count > result_limit %}
+                        Showing the top {{ result_limit }} of {{ result_count }} students &middot; narrow your search to see more
+                    {% else %}
+                        {{ result_count }} student{{ result_count|pluralize }} found
+                    {% endif %}
+                    &middot; <a href="{% url 'inbox' %}#find-students" class="clear-link">Clear</a>
                 </p>
             {% elif other_users %}
                 <h3 class="msg-subhead">Suggested for you</h3>
@@ -115,17 +173,11 @@
                     <span class="avatar avatar-sm" aria-hidden="true">{{ u|initials }}</span>
                     <div class="person-info">
                         <a class="person-name" href="{% url 'student_profile' u.id %}">{{ u.get_full_name|default:u.username }}</a>
-                        <span class="person-meta">Class of {{ u.profile.class_year|default:"N/A" }} &middot; {{ u.profile.major_1|default:"BC Student" }}</span>
+                        <span class="person-meta">Class of {{ u.profile.class_year }}{% if u.class_standing %} ({{ u.class_standing }}){% endif %} &middot; {{ u.profile.major_1 }}{% if u.profile.major_2 %} &amp; {{ u.profile.major_2 }}{% endif %}</span>
                         {% if u.suggestion_reason %}<span class="person-reason">{{ u.suggestion_reason }}</span>{% endif %}
                     </div>
                     <div class="person-action">
-                        {% if u.connection_status == "ACCEPTED" %}
-                            {% if u.conversation_id %}
-                                <a href="{% url 'conversation_detail' u.conversation_id %}" class="btn-outline btn-sm">Message</a>
-                            {% else %}
-                                <span class="status-text status-connected">Connected &check;</span>
-                            {% endif %}
-                        {% elif u.connection_status == "SENT" %}
+                        {% if u.connection_status == "SENT" %}
                             <span class="status-text">Requested</span>
                         {% elif u.connection_status == "RECEIVED" %}
                             <a href="#requests" class="btn-primary btn-sm">Respond</a>
@@ -135,14 +187,14 @@
                     </div>
                 </div>
             {% empty %}
-                {% if search_query %}
-                    <p class="empty-inline">No students match your search.</p>
+                {% if searching %}
+                    <p class="empty-inline">No students match your search. Try fewer filters or a shorter major, like &ldquo;Math&rdquo;.</p>
                 {% else %}
-                    <p class="empty-inline">No new suggestions right now. Search to find any BC student.</p>
+                    <p class="empty-inline">No suggestions right now. Search by name or use the filters to find students.</p>
                 {% endif %}
             {% endfor %}
             {% if showing_suggestions and other_users %}
-                <p class="search-hint">Suggestions are based on mutual connections, shared clubs, interests, and major. Search to find anyone else.</p>
+                <p class="search-hint">Suggestions are based on mutual connections, shared clubs, interests, and major. Search or use the filters to find anyone else.</p>
             {% endif %}
         </section>
     </div>
@@ -199,4 +251,49 @@
     </div>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const dropdown = document.querySelector(".interest-dropdown");
+    if (!dropdown) return;
+    const search = document.getElementById("interest-search");
+    const options = dropdown.querySelectorAll(".interest-option");
+    const noResults = document.getElementById("interest-no-results");
+    const value = document.getElementById("interest-dropdown-value");
+
+    search.addEventListener("input", () => {
+        const query = search.value.trim().toLowerCase();
+        let visible = 0;
+        options.forEach((option) => {
+            const matches = option.textContent.toLowerCase().includes(query);
+            option.hidden = !matches;
+            if (matches) visible += 1;
+        });
+        noResults.hidden = visible !== 0 || options.length === 0;
+    });
+    // Enter in the search box filters the list instead of submitting the form
+    search.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") event.preventDefault();
+    });
+
+    dropdown.addEventListener("change", () => {
+        const count = dropdown.querySelectorAll("input[type=checkbox]:checked").length;
+        value.textContent = count ? `${count} selected` : "Any interest";
+    });
+    dropdown.addEventListener("toggle", () => {
+        if (dropdown.open) search.focus();
+    });
+    document.addEventListener("click", (event) => {
+        if (dropdown.open && !dropdown.contains(event.target)) dropdown.open = false;
+    });
+    dropdown.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            dropdown.open = false;
+            dropdown.querySelector("summary").focus();
+        }
+    });
+})();
+</script>
 {% endblock %}

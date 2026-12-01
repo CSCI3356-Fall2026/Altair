@@ -135,6 +135,9 @@ a.person-name:hover { color: var(--maroon); text-decoration: underline; }
     color: var(--gold);
     font-size: 12px;
     font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .search-hint {
@@ -311,6 +314,159 @@ a.person-name:hover { color: var(--maroon); text-decoration: underline; }
     margin: 0 0 4px;
     color: var(--muted);
     font-size: 13px;
+}
+
+/* ---------- Find & Connect filters ---------- */
+.directory-form { margin-bottom: 8px; }
+
+.directory-filters {
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0 12px;
+}
+
+.directory-filters[open] { padding-bottom: 12px; }
+
+.directory-filters > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 0;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.directory-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.directory-filter-grid label,
+.interest-filter-label {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.interest-filter-label { display: block; }
+
+/* All four controls share the custom dropdown's size (ui-controls.css) so they line up.
+   Year and club become .altair-select-wrap; the hidden native select inside it gets no spacing. */
+.directory-filter-grid input[type="text"],
+.directory-filter-grid .altair-select-wrap,
+.directory-filter-grid select:not(.altair-native-select),
+.interest-dropdown summary {
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 42px;
+    margin-top: 6px;
+}
+
+.directory-filter-grid input[type="text"],
+.directory-filter-grid select:not(.altair-native-select),
+.interest-dropdown summary {
+    padding: 9px 12px;
+    border-radius: var(--radius-control, 8px);
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+.filter-hint { color: var(--muted); font-size: 13px; font-weight: 400; }
+
+/* Interests: a dropdown with a search box and a scrolling checklist, like the profile form */
+.interest-filter { position: relative; min-width: 0; }
+
+.interest-dropdown summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border: 1px solid var(--altair-control-border, #c9c3c9);
+    background: #fff;
+    cursor: pointer;
+    list-style: none;
+}
+
+.interest-dropdown summary::-webkit-details-marker { display: none; }
+
+.interest-dropdown summary::after {
+    content: "\25BE";
+    color: var(--altair-control-maroon, #861737);
+    font-size: 14px;
+    flex: none;
+}
+
+.interest-dropdown[open] summary { border-color: var(--maroon); }
+
+.interest-dropdown summary span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.interest-dropdown-menu {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 4px);
+    right: 0;
+    width: max(100%, 240px);
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+
+.interest-dropdown-menu input[type="search"] {
+    width: 100%;
+    margin: 0 0 8px;
+    font-size: 14px;
+}
+
+.interest-options {
+    display: flex;
+    flex-direction: column;
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.interest-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.interest-option:first-child { border-top: 0; }
+.interest-option[hidden] { display: none; }
+.interest-option:has(input:checked) { background: #f7e9ee; }
+.interest-option input { width: 16px; height: 16px; margin: 0; accent-color: var(--maroon); }
+
+.interest-empty { margin: 8px 4px 0; color: var(--muted); font-size: 13px; }
+
+.directory-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+    .directory-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+    .directory-filter-grid { grid-template-columns: 1fr; }
 }
 
 /* ---------- Empty states ---------- */
