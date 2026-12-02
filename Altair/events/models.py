@@ -70,6 +70,8 @@ class Event(models.Model):
     # Leave blank for no limit
     capacity = models.PositiveIntegerField(null=True, blank=True)
 
+    image = models.ImageField(upload_to="event_images/", blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

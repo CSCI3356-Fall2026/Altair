@@ -473,3 +473,18 @@
     margin-top: 0;
     margin-bottom: 16px;
 }
+
+/* Event pictures */
+
+.event-image {
+    display: block;
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 10px;
+    margin-bottom: 14px;
+}
+
+.event-image-large {
+    height: 300px;
+}

@@ -66,6 +66,7 @@
 <div class="event-list">
     {% for event in events %}
         <a href="{% url 'event_detail' event.pk %}" class="event-card">
+            {% if event.image %}<img class="event-image" src="{{ event.image.url }}" alt="">{% endif %}
             <div class="tag-row">
                 <span class="tag">{{ event.get_category_display }}</span>
                 {% for tag in event.tags.all %}

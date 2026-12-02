@@ -7,6 +7,7 @@
 {% if clear_draft %}<span data-clear-draft="{{ clear_draft }}" hidden></span>{% endif %}
 
 <div class="card detail-card">
+    {% if event.image %}<img class="event-image event-image-large" src="{{ event.image.url }}" alt="">{% endif %}
     <div class="tag-row">
         <span class="tag">{{ event.get_category_display }}</span>
         {% for tag in event.tags.all %}

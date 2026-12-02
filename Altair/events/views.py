@@ -160,7 +160,8 @@ def event_create(request):
         club = get_object_or_404(Club, pk=club_id)
         require_manager(club, request.user)
         initial["club"] = club
-    form = EventForm(request.POST if request.method == "POST" else None, user=request.user, initial=initial)
+    form = EventForm(request.POST if request.method == "POST" else None, request.FILES or None,
+                     user=request.user, initial=initial)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             event = form.save(commit=False)
@@ -185,7 +186,8 @@ def event_edit(request, pk):
             Club.objects.select_for_update().get(pk=event.club_id)
         if not event.can_manage(request.user):
             raise PermissionDenied
-        form = EventForm(request.POST if request.method == "POST" else None, instance=event, user=request.user)
+        form = EventForm(request.POST if request.method == "POST" else None, request.FILES or None,
+                         instance=event, user=request.user)
         if request.method == "POST" and form.is_valid():
             form.save()
             # If the audience got narrower, drop RSVPs from students who can no longer see it

@@ -1,6 +1,11 @@
+import tempfile
 from datetime import timedelta
+from io import BytesIO
+from unittest import mock
 
-from django.test import TestCase
+from PIL import Image
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -400,3 +405,61 @@ class ConnectionsGoingTests(TestCase):
         card = next(event for event in response.context["events"] if event.pk == self.event.pk)
         self.assertEqual(card.friends_going, [self.friend])
         self.assertContains(response, "1 connection going")
+
+
+def png_upload(name="pic.png", size=(40, 30)):
+    buffer = BytesIO()
+    Image.new("RGB", size, "maroon").save(buffer, format="PNG")
+    return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/png")
+
+
+class EventImageTests(TestCase):
+    def setUp(self):
+        media = tempfile.TemporaryDirectory()
+        self.addCleanup(media.cleanup)
+        settings_override = override_settings(MEDIA_ROOT=media.name)
+        settings_override.enable()
+        self.addCleanup(settings_override.disable)
+
+        self.student = make_student("student")
+        self.client.force_login(self.student)
+        self.start = (timezone.localtime() + timedelta(days=3)).replace(hour=15, minute=0).strftime("%Y-%m-%dT%H:%M")
+
+    def post(self, **extra):
+        data = {"title": "Picnic", "category": "other", "start_time": self.start,
+                "location": "Middle Campus", "description": "x", **extra}
+        return self.client.post(reverse("event_create"), data)
+
+    def test_picture_is_saved_and_shown(self):
+        self.post(image=png_upload())
+
+        event = Event.objects.get(title="Picnic")
+        self.assertTrue(event.image.name.startswith("event_images/"))
+        page = self.client.get(reverse("event_detail", args=[event.pk]))
+        self.assertContains(page, event.image.url)
+
+    def test_picture_is_optional(self):
+        self.post()
+
+        self.assertFalse(Event.objects.get(title="Picnic").image)
+
+    def test_non_image_is_rejected(self):
+        response = self.post(image=SimpleUploadedFile("notes.png", b"not really a picture", content_type="image/png"))
+
+        self.assertFalse(Event.objects.exists())
+        self.assertIn("image", response.context["form"].errors)
+
+    def test_picture_over_10_mb_is_rejected(self):
+        with mock.patch("events.forms.MAX_IMAGE_BYTES", 10):
+            response = self.post(image=png_upload())
+
+        self.assertFalse(Event.objects.exists())
+        self.assertIn("under 10 MB", str(response.context["form"].errors["image"]))
+
+    def test_gif_is_rejected(self):
+        buffer = BytesIO()
+        Image.new("RGB", (10, 10)).save(buffer, format="GIF")
+        response = self.post(image=SimpleUploadedFile("a.gif", buffer.getvalue(), content_type="image/gif"))
+
+        self.assertFalse(Event.objects.exists())
+        self.assertIn("JPG, PNG, or WebP", str(response.context["form"].errors["image"]))

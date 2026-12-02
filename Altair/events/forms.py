@@ -1,8 +1,12 @@
+from PIL import Image
 from django import forms
 from django.utils import timezone
 
 from .models import Event
 from clubs.models import Club
+
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 
 class EventForm(forms.ModelForm):
@@ -32,13 +36,16 @@ class EventForm(forms.ModelForm):
 
     class Meta:
         model = Event
-        fields = ["club", "title", "category", "start_time", "location", "description", "tags", "capacity", "visibility"]
+        fields = ["club", "title", "category", "start_time", "location", "description", "image", "tags",
+                  "capacity", "visibility"]
         labels = {
+            "image": "Picture (optional)",
             "start_time": "Date and time",
             "tags": "Interest tags",
             "capacity": "Capacity (leave blank for no limit)",
         }
         widgets = {
+            "image": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
             "title": forms.TextInput(attrs={"placeholder": "e.g. Eagles Tailgate: BC vs. Louisville"}),
             "start_time": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
             "location": forms.TextInput(attrs={"placeholder": "e.g. Alumni Stadium Lot A"}),
@@ -52,6 +59,19 @@ class EventForm(forms.ModelForm):
         if start_time < timezone.now():
             raise forms.ValidationError("The event can't start in the past.")
         return start_time
+
+    def clean_image(self):
+        image = self.cleaned_data.get("image")
+        # Only check new uploads; an image already saved on the event was checked when it was added
+        if not image or not hasattr(image, "content_type"):
+            return image
+        if image.size > MAX_IMAGE_BYTES:
+            raise forms.ValidationError("Choose a picture under 10 MB.")
+        image.seek(0)
+        if Image.open(image).format not in ALLOWED_IMAGE_FORMATS:
+            raise forms.ValidationError("Choose a JPG, PNG, or WebP picture.")
+        image.seek(0)
+        return image
 
     def clean_capacity(self):
         capacity = self.cleaned_data["capacity"]
