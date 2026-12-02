@@ -1,16 +1,35 @@
 from datetime import date
 
 from django import forms
+from django.utils.html import format_html, format_html_join
 from clubs.models import ClubMembership
 
 from .models import Profile
 from .image_editing import ImageEditorFormMixin
+from .majors import MAJORS, UNDECLARED, official_major
 
 
 def graduation_years():
     """Class years students can pick: last year through six years out."""
     current_year = date.today().year
     return list(range(current_year - 1, current_year + 7))
+
+
+class MajorInput(forms.TextInput):
+    """A text box that suggests BC majors as you type, using the browser's built-in datalist (no JavaScript)."""
+
+    def __init__(self, attrs=None, include_undeclared=False):
+        super().__init__(attrs)
+        self.include_undeclared = include_undeclared
+
+    def render(self, name, value, attrs=None, renderer=None):
+        list_id = f"{name}-options"
+        box = super().render(name, value, {**(attrs or {}), "list": list_id, "autocomplete": "off"}, renderer)
+        choices = sorted(MAJORS.items())
+        if self.include_undeclared:
+            choices = [(UNDECLARED, "Haven't picked yet")] + choices
+        options = format_html_join("", '<option value="{}" label="{}"></option>', choices)
+        return format_html('{}<datalist id="{}">{}</datalist>', box, list_id, options)
 
 
 class ProfileClubChoiceField(forms.ModelMultipleChoiceField):
@@ -52,11 +71,11 @@ class ProfileForm(ImageEditorFormMixin, forms.ModelForm):
             "interests": "Interest tags",
         }
         widgets = {
-            "major_1": forms.TextInput(
-                attrs={"placeholder": "Enter your first major"}
+            "major_1": MajorInput(
+                attrs={"placeholder": "Start typing, e.g. Finance"}, include_undeclared=True
             ),
-            "major_2": forms.TextInput(
-                attrs={"placeholder": "Enter your second major"}
+            "major_2": MajorInput(
+                attrs={"placeholder": "Start typing, e.g. Economics"}
             ),
             "bio": forms.Textarea(attrs={
                 "rows": 4,
@@ -96,6 +115,21 @@ class ProfileForm(ImageEditorFormMixin, forms.ModelForm):
             required=True,
         )
         self.fields["major_1"].required = True
+
+    def clean_major_1(self):
+        return self._official_major(self.cleaned_data["major_1"], allow_undeclared=True)
+
+    def clean_major_2(self):
+        if not self.cleaned_data["major_2"].strip():
+            return ""
+        return self._official_major(self.cleaned_data["major_2"], allow_undeclared=False)
+
+    def _official_major(self, typed, allow_undeclared):
+        # Only BC's own major names are saved, so the same major is always spelled the same way
+        major = official_major(typed)
+        if major is None or (major == UNDECLARED and not allow_undeclared):
+            raise forms.ValidationError("Pick a major from BC's list. Start typing to see the options.")
+        return major
 
     def _save_m2m(self):
         super()._save_m2m()

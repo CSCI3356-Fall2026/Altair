@@ -75,7 +75,7 @@ STUDENTS = [
     ("demo_priya", "Priya", "Shah", 2027, "Computer Science", "",
      ["Software Engineering", "Web Development", "UX Design", "Product Management", "Dance", "Cooking"],
      "Full-stack dev, Bollywood dance team."),
-    ("demo_marcus", "Marcus", "Johnson", 2026, "Communications", "",
+    ("demo_marcus", "Marcus", "Johnson", 2026, "Communication", "",
      ["Journalism", "Communications", "Basketball", "Podcasts", "DJing", "Live Music", "Public Speaking"],
      "Sports editor at the paper. DJ on weekends."),
     ("demo_hannah", "Hannah", "Fitzgerald", 2028, "Environmental Studies", "",
