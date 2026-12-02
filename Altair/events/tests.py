@@ -326,7 +326,7 @@ class EventDraftTests(TestCase):
         response = self.client.get(reverse("event_create"))
 
         self.assertContains(response, 'data-draft-key="event-new"')
-        self.assertContains(response, "form_drafts.js")
+        self.assertContains(response, "users/form_drafts.")  # hashed outside debug
 
     def test_draft_is_cleared_after_posting(self):
         start = (timezone.localtime() + timedelta(days=3)).replace(hour=15, minute=0).strftime("%Y-%m-%dT%H:%M")

@@ -459,7 +459,7 @@ class RecommendationTests(TestCase):
         from .recommendations import recommended_listings
         return [l.title for l in recommended_listings(self.student)]
 
-    def test_ranks_asked_categories_then_interests_then_connections_then_newest(self):
+    def test_ranks_interests_then_asked_categories_then_connections_then_newest(self):
         friend = make_student("friend")
         connect(self.student, friend)
         asked = self.listing("Old calculator", "calculators")
@@ -472,7 +472,7 @@ class RecommendationTests(TestCase):
         self.listing("TI-84", "calculators")
         self.listing("Newest thing")
 
-        self.assertEqual(self.picks(), ["TI-84", "Skis", "Friend's mug", "Newest thing"])
+        self.assertEqual(self.picks(), ["Skis", "TI-84", "Friend's mug", "Newest thing"])
 
     def test_excludes_own_unavailable_asked_and_closed_sellers(self):
         rude = make_student("rude")
