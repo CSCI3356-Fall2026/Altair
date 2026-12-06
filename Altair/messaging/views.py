@@ -10,13 +10,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.dateformat import format as date_format
 from django.utils.timezone import localtime
+from django.views.decorators.http import require_GET, require_POST
 
 from notifications.models import Notification
 
 from .club_chats import club_chats_for
 from .directory import DirectoryFilterForm, class_standing, discoverable_students, filter_students, is_filtering
 from .forms import ConnectionRequestForm, MessageForm
-from .models import Block, Connection, Conversation, Message
+from .models import Block, Connection, Conversation, Message, MessageReaction
 from .permissions import can_message, live_inquiries_by_conversation, messageable_user_ids
 from .safety import warning_for
 from .suggestions import rank_students
@@ -333,7 +334,7 @@ def conversation_detail(request, conversation_id):
         "autofocus": True,
     })
 
-    chat_messages = list(conversation.messages.select_related("listing"))
+    chat_messages = list(conversation.messages.select_related("listing").prefetch_related("reactions"))
     identities = {u.pk: chat_identity(u) for u in (request.user, other_user)}
     is_marketplace_chat = conversation.inquiries.exists()
     previous = None
@@ -342,6 +343,7 @@ def conversation_detail(request, conversation_id):
         m.safety_warning = warning_for(m, request.user, is_marketplace_chat)
         m.identity = identities[m.sender_id]
         m.continuation = continues(m, previous)
+        m.reaction_summary = reaction_summary(m, request.user)
         previous = m
     my_messages = [m for m in chat_messages if m.sender_id == request.user.id]
     connection = Connection.objects.filter(
@@ -384,7 +386,7 @@ def conversation_poll(request, conversation_id):
     except ValueError:
         after_id = 0
 
-    new_messages = conversation.messages.filter(id__gt=after_id).select_related("listing")
+    new_messages = conversation.messages.filter(id__gt=after_id).select_related("listing").prefetch_related("reactions")
     identities = {u.pk: chat_identity(u) for u in (request.user, other_user)}
     read_ids = conversation.messages.filter(sender=request.user, is_read=True).values_list("id", flat=True)
     is_marketplace_chat = conversation.inquiries.exists()
@@ -404,11 +406,71 @@ def conversation_poll(request, conversation_id):
                 "day_label": day_label(m.timestamp),
                 "listing": listing_card(m, request.user, other_user),
                 "warning": warning_for(m, request.user, is_marketplace_chat),
+                "reaction_url": reverse("message_react", args=[conversation.pk, m.pk]),
+                "reactions": reaction_summary(m, request.user),
             }
             for m in new_messages
         ],
         "read_ids": list(read_ids),
     })
+
+
+def reaction_summary(message, user):
+    """Every emoji with its count and whether you picked it; expects message.reactions prefetched."""
+    reactions = list(message.reactions.all())
+    return [{"emoji": emoji, "label": label,
+             "count": sum(r.emoji == emoji for r in reactions),
+             "mine": any(r.emoji == emoji and r.user_id == user.pk for r in reactions)}
+            for emoji, label in MessageReaction.EMOJIS]
+
+
+def open_conversation_or_error(request, conversation_id):
+    """The conversation if you can still message in it, else a JSON error response."""
+    conversation = get_object_or_404(Conversation, id=conversation_id)
+    if request.user not in conversation.participants.all():
+        return None, JsonResponse({"error": "You are not a participant in this conversation."}, status=403)
+    if not can_message(request.user, conversation.get_other_participant(request.user)):
+        return None, JsonResponse({"error": "Messaging in this conversation is closed."}, status=403)
+    return conversation, None
+
+
+@login_required
+@require_POST
+def message_react(request, conversation_id, message_id):
+    """Add or remove your reaction; picking a different emoji replaces your old one."""
+    conversation, error = open_conversation_or_error(request, conversation_id)
+    if error:
+        return error
+    message = get_object_or_404(conversation.messages, pk=message_id)
+    emoji = request.POST.get("emoji")
+    action = request.POST.get("action")
+    if emoji not in dict(MessageReaction.EMOJIS) or action not in ("add", "remove"):
+        return JsonResponse({"error": "Choose a supported reaction and action."}, status=400)
+    with transaction.atomic():
+        if action == "add":
+            message.reactions.update_or_create(user=request.user, defaults={"emoji": emoji})
+        else:
+            message.reactions.filter(user=request.user, emoji=emoji).delete()
+    return JsonResponse({"id": message.pk, "reactions": reaction_summary(message, request.user)})
+
+
+@login_required
+@require_GET
+def conversation_reactions(request, conversation_id):
+    """Current reactions for up to 100 message ids, polled so the other student's reactions show up live."""
+    conversation, error = open_conversation_or_error(request, conversation_id)
+    if error:
+        return error
+    try:
+        ids = [int(value) for value in request.GET.get("ids", "").split(",") if value]
+    except ValueError:
+        return JsonResponse({"error": "Invalid message id."}, status=400)
+    if len(ids) > 100:
+        return JsonResponse({"error": "Too many messages."}, status=400)
+    return JsonResponse({"messages": [
+        {"id": m.pk, "reactions": reaction_summary(m, request.user)}
+        for m in conversation.messages.filter(pk__in=ids).prefetch_related("reactions")
+    ]})
 
 
 @login_required

@@ -591,6 +591,13 @@ a.person-name:hover { color: var(--maroon); text-decoration: underline; }
     font-size: .75rem;
 }
 
+/* Reactions sit under your bubble on the right, so the receipt moves to the left side when they show */
+.club-chat-message:has(.has-reactions) > .read-receipt,
+.club-chat-message.selected > .read-receipt {
+    right: auto;
+    left: 14px;
+}
+
 /* ---------- Marketplace inquiries ---------- */
 .conv-about {
     margin-left: 6px;

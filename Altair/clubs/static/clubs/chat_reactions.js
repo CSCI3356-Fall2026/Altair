@@ -1,5 +1,6 @@
 (() => {
-    const room = document.querySelector('.club-chat');
+    // Club chat and direct messages both mark their chat with the reactions poll URL.
+    const room = document.querySelector('[data-reactions-url]');
     const token = document.querySelector('#chat-reaction-token input').value;
     const status = room.querySelector('.chat-status');
     const pending = new Set();
@@ -42,7 +43,7 @@
             body.set('emoji', button.dataset.emoji);
             body.set('action', button.getAttribute('aria-pressed') === 'true' ? 'remove' : 'add');
             const response = await fetch(container.dataset.url, {method: 'POST', body});
-            if (!response.ok || response.redirected) throw new Error('Could not save your reaction. Check your connection and club membership.');
+            if (!response.ok || response.redirected) throw new Error('Could not save your reaction. Check your connection and try again.');
             update(await response.json());
             status.textContent = '';
         } catch (error) { status.textContent = error.message; }

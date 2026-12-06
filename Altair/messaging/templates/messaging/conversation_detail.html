@@ -12,7 +12,7 @@
 {% block content %}
 <a href="{% url 'inbox' %}" class="back-link"> All messages</a>
 
-<div class="msg-card chat-card">
+<div class="msg-card chat-card" data-reactions-url="{% url 'conversation_reactions' conversation.id %}">
     <header class="chat-header">
         <div class="person">
             <span class="avatar avatar-lg" aria-hidden="true">{% if other_identity.avatar_url %}<img src="{{ other_identity.avatar_url }}" alt="">{% else %}{{ other_identity.initials }}{% endif %}</span>
@@ -59,7 +59,7 @@
             {% ifchanged msg.timestamp|date:"Y-m-d" %}
                 <div class="day-divider" data-day="{{ msg.timestamp|date:'Y-m-d' }}"><span>{{ msg.timestamp|day_label }}</span></div>
             {% endifchanged %}
-            <article class="club-chat-message{% if msg.sender_id == user.id %} own{% endif %}{% if msg.continuation %} continuation{% endif %}" data-id="{{ msg.id }}" data-sender-id="{{ msg.sender_id }}" data-datetime="{{ msg.timestamp|date:'c' }}"{% if msg.is_listing_card %} data-listing="true"{% endif %}>
+            <article class="club-chat-message{% if msg.sender_id == user.id %} own{% endif %}{% if msg.continuation %} continuation{% endif %}" data-id="{{ msg.id }}" data-sender-id="{{ msg.sender_id }}" data-datetime="{{ msg.timestamp|date:'c' }}"{% if msg.is_listing_card %} data-listing="true"{% endif %} tabindex="0" aria-label="Message from {{ msg.identity.sender }}. Select to react.">
                 <span class="chat-avatar" aria-hidden="true">{% if msg.identity.avatar_url %}<img src="{{ msg.identity.avatar_url }}" alt="">{% else %}{{ msg.identity.initials }}{% endif %}</span>
                 <div class="chat-bubble-body">
                     <div class="chat-message-meta"><strong>{{ msg.identity.sender }}</strong><time datetime="{{ msg.timestamp|date:'c' }}">{{ msg.timestamp|date:"g:i A" }}</time></div>
@@ -72,6 +72,11 @@
                         <p>{{ msg.content }}</p>
                         {% if msg.safety_warning %}<p class="chat-safety" role="note">{{ msg.safety_warning }}</p>{% endif %}
                     {% endif %}
+                    <div class="chat-reactions" data-url="{% url 'message_react' conversation.id msg.id %}">
+                    {% for reaction in msg.reaction_summary %}
+                        <button type="button" class="chat-reaction{% if reaction.count %} has-reactions{% endif %}" data-emoji="{{ reaction.emoji }}" aria-label="{{ reaction.label }}" aria-pressed="{{ reaction.mine|yesno:'true,false' }}">{{ reaction.emoji }}{% if reaction.count %} {{ reaction.count }}{% endif %}</button>
+                    {% endfor %}
+                    </div>
                 </div>
                 {% if msg.id == last_sent_id %}<span class="read-receipt">{% if msg.is_read %}Read{% else %}Sent{% endif %}</span>{% endif %}
             </article>
@@ -80,6 +85,7 @@
         {% endfor %}
     </div>
 
+    <p class="chat-status" role="status" aria-live="polite"></p>
     <form method="post" class="chat-input-form club-chat-form">
         {% csrf_token %}
         {{ form.content }}
@@ -87,6 +93,8 @@
     </form>
     <p class="chat-hint">Press Enter to send</p>
 </div>
+<div id="chat-reaction-token" hidden>{% csrf_token %}</div>
+<script src="{% static 'clubs/chat_reactions.js' %}" defer></script>
 
 <script>
     // Live thread: poll for new messages and read receipts, and send without a full page reload
@@ -143,11 +151,13 @@
         return card;
     }
 
-    // Same markup as a club chat bubble (clubs/chat.js), minus pins and reactions
+    // Same markup as a club chat bubble (clubs/chat.js), minus pins
     function renderMessage(m) {
         const bubble = document.createElement("article");
         bubble.className = "club-chat-message" + (m.sent ? " own" : "");
         bubble.dataset.id = m.id;
+        bubble.tabIndex = 0;
+        bubble.setAttribute("aria-label", `Message from ${m.sender}. Select to react.`);
 
         const avatar = document.createElement("span");
         avatar.className = "chat-avatar";
@@ -184,6 +194,11 @@
             warning.textContent = m.warning;
             body.appendChild(warning);
         }
+        const reactions = document.createElement("div");
+        reactions.className = "chat-reactions";
+        reactions.dataset.url = m.reaction_url;
+        window.clubChatReactions.render(reactions, m.reactions);
+        body.appendChild(reactions);
         bubble.append(avatar, body);
 
         if (m.sent) {
@@ -250,6 +265,25 @@
         chatInput.value = "";
         await fetch(window.location.href, { method: "POST", body });
         poll();
+    });
+
+    // Select a bubble to show the reaction picker, like club chat (clubs/chat.js)
+    function selectMessage(message) {
+        const selected = message?.classList.contains("selected");
+        stream.querySelectorAll(".club-chat-message.selected").forEach((item) => item.classList.remove("selected"));
+        if (message && !selected) message.classList.add("selected");
+    }
+    document.addEventListener("click", (event) => {
+        // Reacting keeps the picker open; listing cards are links, so let them navigate
+        if (event.target.closest(".chat-reactions, .listing-card-msg")) return;
+        selectMessage(event.target.closest("#chat-stream .club-chat-message"));
+    });
+    stream.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") selectMessage(null);
+        if (["Enter", " "].includes(event.key) && event.target.matches(".club-chat-message")) {
+            event.preventDefault();
+            selectMessage(event.target);
+        }
     });
 
     scrollToBottom();

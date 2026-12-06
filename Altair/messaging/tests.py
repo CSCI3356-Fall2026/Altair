@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Block, Connection, Conversation, Message
+from .models import Block, Connection, Conversation, Message, MessageReaction
 from .safety import LINK_WARNING, PAYMENT_WARNING, safety_warning
 
 User = get_user_model()
@@ -361,6 +361,75 @@ class MessagingModelTestCase(TestCase):
         self.assertTrue(first_json["initials"])
         self.assertIn("datetime", first_json)
         self.assertEqual(quick.pk, data["messages"][1]["id"])
+
+
+class MessageReactionTestCase(TestCase):
+    def setUp(self):
+        self.a = User.objects.create_user(username="student_a", email="a@bc.edu", password="password123")
+        self.b = User.objects.create_user(username="student_b", email="b@bc.edu", password="password123")
+        self.c = User.objects.create_user(username="student_c", email="c@bc.edu", password="password123")
+        Connection.objects.create(requester=self.a, receiver=self.b, status="ACCEPTED")
+        self.conv = Conversation.get_or_create_for_users(self.a, self.b)
+        self.message = Message.objects.create(conversation=self.conv, sender=self.a, content="Hi")
+        self.react_url = reverse("message_react", args=[self.conv.id, self.message.id])
+        self.reactions_url = reverse("conversation_reactions", args=[self.conv.id])
+
+    def react(self, emoji, action="add"):
+        return self.client.post(self.react_url, {"emoji": emoji, "action": action})
+
+    @staticmethod
+    def counts(data):
+        return {r["emoji"]: (r["count"], r["mine"]) for r in data["reactions"] if r["count"]}
+
+    def test_add_switch_and_remove_reaction(self):
+        self.client.login(username="student_b", password="password123")
+        self.assertEqual(self.counts(self.react("🔥").json()), {"🔥": (1, True)})
+        # One reaction per student: a new emoji replaces the old one
+        self.assertEqual(self.counts(self.react("❤️").json()), {"❤️": (1, True)})
+        self.assertEqual(MessageReaction.objects.count(), 1)
+        self.assertEqual(self.counts(self.react("❤️", "remove").json()), {})
+
+    def test_both_students_can_react_and_see_each_other(self):
+        self.client.login(username="student_b", password="password123")
+        self.react("👍")
+        self.client.login(username="student_a", password="password123")
+        self.react("👍")
+        data = self.client.get(self.reactions_url, {"ids": str(self.message.id)}).json()
+        self.assertEqual(self.counts(data["messages"][0]), {"👍": (2, True)})
+
+    def test_page_and_poll_include_reactions(self):
+        MessageReaction.objects.create(message=self.message, user=self.b, emoji="😂")
+        self.client.login(username="student_a", password="password123")
+        page = self.client.get(reverse("conversation_detail", args=[self.conv.id]))
+        self.assertContains(page, self.react_url)
+        self.assertContains(page, 'aria-pressed="false">😂 1</button>')
+        polled = self.client.get(reverse("conversation_poll", args=[self.conv.id])).json()["messages"][0]
+        self.assertEqual(polled["reaction_url"], self.react_url)
+        self.assertEqual(self.counts(polled), {"😂": (1, False)})
+
+    def test_rejects_unknown_emoji_and_action(self):
+        self.client.login(username="student_b", password="password123")
+        self.assertEqual(self.react("💩").status_code, 400)
+        self.assertEqual(self.react("🔥", "toggle").status_code, 400)
+        self.assertEqual(self.client.get(self.react_url).status_code, 405)
+        self.assertEqual(self.client.get(self.reactions_url, {"ids": "x"}).status_code, 400)
+
+    def test_outsiders_and_former_connections_cannot_react(self):
+        self.client.login(username="student_c", password="password123")
+        self.assertEqual(self.react("🔥").status_code, 403)
+        self.assertEqual(self.client.get(self.reactions_url, {"ids": str(self.message.id)}).status_code, 403)
+        # Once the connection is gone the chat is closed, reactions included
+        Connection.objects.all().delete()
+        self.client.login(username="student_b", password="password123")
+        self.assertEqual(self.react("🔥").status_code, 403)
+        self.assertFalse(MessageReaction.objects.exists())
+
+    def test_message_from_another_conversation_is_not_found(self):
+        Connection.objects.create(requester=self.a, receiver=self.c, status="ACCEPTED")
+        other = Conversation.get_or_create_for_users(self.a, self.c)
+        url = reverse("message_react", args=[other.id, self.message.id])
+        self.client.login(username="student_c", password="password123")
+        self.assertEqual(self.client.post(url, {"emoji": "🔥", "action": "add"}).status_code, 404)
 
 
 class BlockTestCase(TestCase):
