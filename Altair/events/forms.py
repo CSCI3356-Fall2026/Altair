@@ -33,6 +33,8 @@ class EventForm(forms.ModelForm):
                 memberships__user=user, memberships__role__in=["admin", "mod"])
         if self.instance.pk:
             self.fields.pop("club")
+        # Lets the date picker grey out past days and times; clean_start_time still enforces it
+        self.fields["start_time"].widget.attrs["min"] = timezone.localtime().strftime("%Y-%m-%dT%H:%M")
 
     class Meta:
         model = Event
