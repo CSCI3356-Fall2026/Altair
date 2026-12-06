@@ -15,7 +15,7 @@
 <div class="msg-layout{% if not incoming_requests and not sent_requests %} msg-layout--single{% endif %}">
     <div class="msg-main">
         <!-- Active Conversations: the most frequent task, so it comes first -->
-        <section class="msg-card" aria-labelledby="conversations-heading">
+        <section class="msg-card" id="conversations" data-live-section aria-labelledby="conversations-heading">
             <div class="msg-section-head">
                 <h2 id="conversations-heading">Active Conversations</h2>
                 {% if total_unread %}<span class="count-pill">{{ total_unread }} unread</span>{% endif %}
@@ -54,7 +54,7 @@
         </section>
 
         <!-- Club Chats: the group chats from your clubs, which open on the club's own chat tab -->
-        <section class="msg-card" id="club-chats" aria-labelledby="club-chats-heading">
+        <section class="msg-card" id="club-chats" data-live-section aria-labelledby="club-chats-heading">
             <div class="msg-section-head">
                 <h2 id="club-chats-heading">Club Chats</h2>
                 {% if club_unread %}<span class="count-pill">{{ club_unread }} unread</span>{% endif %}
@@ -254,6 +254,32 @@
 {% endblock %}
 
 {% block extra_js %}
+<script>
+// Live inbox: re-fetch this page every few seconds and swap in only the chat lists,
+// so new messages show up without a reload wiping the directory search or filters
+(() => {
+    const sections = document.querySelectorAll("[data-live-section]");
+    if (!sections.length) return;
+
+    async function refresh() {
+        if (document.hidden) return;
+        try {
+            const response = await fetch(window.location.href, { headers: { Accept: "text/html" } });
+            if (!response.ok) return;
+            const page = new DOMParser().parseFromString(await response.text(), "text/html");
+            sections.forEach((section) => {
+                const fresh = page.getElementById(section.id);
+                if (fresh && fresh.innerHTML !== section.innerHTML) section.innerHTML = fresh.innerHTML;
+            });
+        } catch (error) {
+            // Offline or the server hiccuped; try again on the next tick
+        }
+    }
+
+    setInterval(refresh, 5000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+})();
+</script>
 <script>
 (() => {
     const dropdown = document.querySelector(".interest-dropdown");

@@ -11,6 +11,8 @@ from django.urls import reverse
 from django.utils.dateformat import format as date_format
 from django.utils.timezone import localtime
 
+from notifications.models import Notification
+
 from .club_chats import club_chats_for
 from .directory import DirectoryFilterForm, class_standing, discoverable_students, filter_students, is_filtering
 from .forms import ConnectionRequestForm, MessageForm
@@ -284,6 +286,16 @@ def continues(message, previous):
     return timedelta(0) <= message.timestamp - previous.timestamp <= GROUP_WINDOW
 
 
+def mark_conversation_read(conversation, user):
+    """Marks the other student's messages read, and clears this chat's message notification with them."""
+    conversation.messages.filter(is_read=False).exclude(sender=user).update(is_read=True)
+    user.notifications.filter(
+        kind=Notification.MESSAGE,
+        url=reverse("conversation_detail", args=[conversation.pk]),
+        is_read=False,
+    ).update(is_read=True)
+
+
 @login_required
 def conversation_detail(request, conversation_id):
     conversation = get_object_or_404(Conversation, id=conversation_id)
@@ -301,7 +313,7 @@ def conversation_detail(request, conversation_id):
         return redirect("inbox")
 
     # Mark incoming unread messages as read
-    conversation.messages.filter(is_read=False).exclude(sender=request.user).update(is_read=True)
+    mark_conversation_read(conversation, request.user)
 
     if request.method == "POST":
         # Pre-fill sender/conversation so Message.clean() can validate participation
@@ -365,7 +377,7 @@ def conversation_poll(request, conversation_id):
     if not can_message(request.user, other_user):
         return JsonResponse({"error": "Messaging in this conversation is closed."}, status=403)
 
-    conversation.messages.filter(is_read=False).exclude(sender=request.user).update(is_read=True)
+    mark_conversation_read(conversation, request.user)
 
     try:
         after_id = int(request.GET.get("after", 0))

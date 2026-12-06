@@ -47,6 +47,30 @@ class MessagingModelTestCase(TestCase):
         self.assertEqual(response.context["other_identity"]["avatar_url"], image_url)
         self.assertEqual(response.context["chat_messages"][0].identity["avatar_url"], image_url)
 
+    def test_opening_or_polling_a_chat_clears_its_message_notification(self):
+        Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="ACCEPTED")
+        Connection.objects.create(requester=self.user_a, receiver=self.user_c, status="ACCEPTED")
+        conversation = Conversation.get_or_create_for_users(self.user_a, self.user_b)
+        other_chat = Conversation.get_or_create_for_users(self.user_a, self.user_c)
+        self.user_a.notifications.update(is_read=True)  # the "accepted your request" ones
+        Message.objects.create(conversation=conversation, sender=self.user_b, content="Hello")
+        Message.objects.create(conversation=other_chat, sender=self.user_c, content="Hi")
+        notifications = self.user_a.notifications
+        self.assertEqual(notifications.filter(is_read=False).count(), 2)
+
+        self.client.force_login(self.user_a)
+        response = self.client.get(reverse("conversation_detail", args=[conversation.pk]))
+        # The sidebar badge on this very page already leaves this chat out
+        self.assertEqual(response.context["notifications_badge"], 1)
+        self.assertFalse(notifications.filter(actor=self.user_b, is_read=False).exists())
+        self.assertTrue(notifications.filter(actor=self.user_c, is_read=False).exists())
+
+        # A message that arrives while the chat is open is cleared by the next poll
+        Message.objects.create(conversation=conversation, sender=self.user_b, content="Still there?")
+        self.assertTrue(notifications.filter(actor=self.user_b, is_read=False).exists())
+        self.client.get(reverse("conversation_poll", args=[conversation.pk]))
+        self.assertFalse(notifications.filter(actor=self.user_b, is_read=False).exists())
+
     def test_inbox_and_directory_show_uploaded_profile_photos(self):
         for user in (self.user_a, self.user_b, self.user_c):
             user.profile.class_year = 2028
