@@ -13,6 +13,10 @@ from clubs.models import Club, ClubMembership, ClubJoinRequest
 from marketplace.recommendations import recommended_listings
 
 
+# Rank only the 100 newest eligible posts in each discovery section.
+RECOMMENDATION_POOL = 100
+
+
 # Fallback categories when event/club creators haven't added specific tags.
 # Exact InterestTag matches always rank ahead of these broader matches.
 ACADEMIC_INTERESTS = {
@@ -95,12 +99,19 @@ def home(request):
     interest_ids = [pk for pk, _ in selected_interests]
     interest_names = [name for _, name in selected_interests]
 
-    # Discovery only: don't suggest events the user hosts or has RSVP'd to.
-    # Restrict event visibility before ranking, so private events don't leak.
-    upcoming = (Event.objects.visible_to(request.user)
-                .filter(start_time__gte=now)
-                .exclude(host=request.user)
-                .exclude(rsvps__user=request.user)
+    # Step 1: find the newest 100 eligible events, BEFORE scoring interests.
+    # A newest-first candidate pool keeps the ranking bounded as the site grows.
+    event_candidate_ids = list(
+        Event.objects.visible_to(request.user)
+        .filter(start_time__gte=now)
+        .exclude(host=request.user)
+        .exclude(rsvps__user=request.user)
+        .order_by("-created_at", "-pk")
+        .values_list("pk", flat=True)[:RECOMMENDATION_POOL]
+    )
+
+    # Step 2: only the candidate pool participates in tag/category ranking.
+    upcoming = (Event.objects.filter(pk__in=event_candidate_ids)
                 .prefetch_related("tags"))
     if interest_ids:
         matching_categories = _relevant_categories(
@@ -178,14 +189,20 @@ def home(request):
             })
         weeks.append(row)
 
-    # Recommend clubs with matching InterestTags first. When untagged,
-    # category offers a broad fallback before popularity breaks ties.
-    # Already-joined, pending, and self-created clubs aren't discoveries.
-    clubs_qs = (Club.objects
+    # Step 1: consider only the newest 100 eligible clubs.
+    # Exclude joined, pending, and self-created clubs before the cutoff.
+    club_candidate_ids = list(
+        Club.objects
         .exclude(creator=request.user)
         .exclude(memberships__user=request.user)
         .exclude(join_requests__applicant=request.user,
                  join_requests__status=ClubJoinRequest.Status.PENDING)
+        .order_by("-created_at", "-pk")
+        .values_list("pk", flat=True)[:RECOMMENDATION_POOL]
+    )
+
+    # Step 2: count memberships and rank interests within those 100 only.
+    clubs_qs = (Club.objects.filter(pk__in=club_candidate_ids)
         .annotate(member_count=Count("memberships", distinct=True)))
     if interest_ids:
         matching_categories = _relevant_categories(

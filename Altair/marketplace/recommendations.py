@@ -18,8 +18,8 @@ from messaging.models import Connection
 from .categories import CATEGORY_INTERESTS
 from .models import Inquiry, Listing
 
-# Limit processing while keeping the newest listings available as fallback.
-CANDIDATE_POOL = 200
+# Score only the 100 newest eligible listings, newest-first before scoring.
+CANDIDATE_POOL = 100
 
 
 def _normalized_csv_tags(value):
