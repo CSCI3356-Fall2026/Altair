@@ -696,6 +696,14 @@ class DirectoryTestCase(TestCase):
         self.assertEqual(class_standing(2027, date(2027, 4, 1)), "Senior")
         self.assertEqual(class_standing(2027, date(2027, 9, 1)), "")
 
+    def test_school_year_rolls_over_in_august(self):
+        from datetime import date
+        from users.forms import senior_class_year
+
+        self.assertEqual(senior_class_year(date(2027, 1, 1)), 2027)   # New Year changes nothing
+        self.assertEqual(senior_class_year(date(2027, 7, 31)), 2027)  # summer still belongs to last year
+        self.assertEqual(senior_class_year(date(2027, 8, 1)), 2028)   # new school year
+
 
 class ClubChatsTestCase(TestCase):
     """Club group chats listed in Messages, with unread counts that also feed the sidebar badge."""
