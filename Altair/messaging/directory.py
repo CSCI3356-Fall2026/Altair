@@ -77,7 +77,7 @@ def is_filtering(filters):
     return any(filters.values())
 
 
-def filter_students(students, filters):
+def filter_students(students, filters, *, connected=False):
     q, major = filters["q"], filters["major"]
     if q:
         students = students.annotate(
@@ -93,15 +93,14 @@ def filter_students(students, filters):
     if filters["year"]:
         students = students.filter(profile__class_year=filters["year"])
 
-    # Interests and clubs are hidden on connections-only profiles, so they can't be matched there
-    public = Q(profile__visibility=Profile.Visibility.ALL)
+    visible_profile = Q() if connected else Q(profile__visibility=Profile.Visibility.ALL)
     if filters["interests"]:
         # Any of the picked interests; ranking still puts the closest matches first
-        students = students.filter(public, profile__interests__in=filters["interests"])
+        students = students.filter(visible_profile, profile__interests__in=filters["interests"])
     if filters["club"]:
         # Only memberships the student shows on their profile
         students = students.filter(
-            public,
+            visible_profile,
             club_memberships__club=filters["club"],
             club_memberships__show_on_profile=True,
         )

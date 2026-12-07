@@ -4,7 +4,7 @@
 {% block title %}Remove {{ other_user.get_full_name|default:other_user.username }}{% endblock %}
 
 {% block content %}
-<a href="{% url 'inbox' %}" class="back-link"> All messages</a>
+<a href="{{ return_url }}" class="back-link"> {% if request.GET.tab == "connections" %}My Connections{% else %}All messages{% endif %}</a>
 
 <div class="msg-card form-card">
     <div class="person">
@@ -23,7 +23,7 @@
 
     <form method="post" class="form-actions">
         {% csrf_token %}
-        <a href="{% url 'inbox' %}" class="btn-outline">Keep Connection</a>
+        <a href="{{ return_url }}" class="btn-outline">Keep Connection</a>
         <button type="submit" class="btn-danger">Remove Connection</button>
     </form>
     <p class="privacy-note">Want {{ other_user.first_name|default:other_user.username }} to stop contacting you entirely? <a href="{% url 'block_user' other_user.id %}">Block them instead</a>.</p>

@@ -326,6 +326,25 @@ a.person-name:hover { color: var(--maroon); text-decoration: underline; }
     font-size: 13px;
 }
 
+.directory-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+.directory-tabs a {
+    padding: 8px 2px;
+    color: var(--muted);
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+}
+.directory-tabs a[aria-current="page"] {
+    color: var(--maroon);
+    border-color: currentColor;
+}
+
 /* ---------- Find & Connect filters ---------- */
 .directory-form { margin-bottom: 8px; }
 

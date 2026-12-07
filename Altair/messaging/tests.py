@@ -637,6 +637,23 @@ class DirectoryTestCase(TestCase):
         self.assertEqual(self.results(q="una"), [])
         self.assertNotIn("unfinished", self.results())
 
+    def test_my_connections_filters_and_removal(self):
+        Connection.objects.create(requester=self.me, receiver=self.senior, status="ACCEPTED")
+        Connection.objects.create(requester=self.private, receiver=self.me, status="ACCEPTED")
+        Connection.objects.create(requester=self.junior, receiver=self.me, status="PENDING")
+        self.assertEqual(self.results(tab="connections"), ["private", "senior"])
+        params = {"tab": "connections", "q": "Pat", "year": 2027, "major": "computer",
+                  "interest": self.coding.pk, "club": self.robotics.pk}
+        self.assertEqual(self.results(**params), ["private"])
+        self.assertEqual(self.results(q="Pat"), [])
+        remove_url = reverse("remove_connection", args=[self.private.pk], query=params)
+        response = self.client.get(reverse("inbox"), params)
+        self.assertContains(response, f'<a href="{remove_url}" class="btn-primary btn-sm">Remove</a>', html=True)
+        self.assertEqual(self.client.get(remove_url).status_code, 200)
+        response = self.client.post(remove_url)
+        self.assertRedirects(response, reverse("inbox", query=params, fragment="find-students"))
+        self.assertEqual(self.results(tab="connections"), ["senior"])
+
     def test_filter_by_major_matches_either_major(self):
         self.assertEqual(self.results(major="computer science"), ["private", "senior"])
         self.assertEqual(self.results(major="math"), ["senior"])
