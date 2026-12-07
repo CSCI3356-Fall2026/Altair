@@ -4,15 +4,13 @@ Only students who finished their profile show up, and blocks hide students from 
 Interests and clubs only match on public profiles; a connections-only profile can still be found by
 name, class year and major, which everyone can see.
 """
-from datetime import date
-
 from django import forms
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.db.models import Q, Value
 from django.db.models.functions import Concat
 
-from users.forms import graduation_years
+from users.forms import graduation_years, senior_class_year
 from users.models import InterestTag, Profile
 
 from .permissions import blocked_user_ids
@@ -20,12 +18,6 @@ from .permissions import blocked_user_ids
 User = get_user_model()
 
 STANDINGS = ["Senior", "Junior", "Sophomore", "Freshman"]
-
-
-def senior_class_year(today=None):
-    """The class year of this academic year's seniors; a new academic year starts in August."""
-    today = today or date.today()
-    return today.year + 1 if today.month >= 8 else today.year
 
 
 def class_standing(class_year, today=None):

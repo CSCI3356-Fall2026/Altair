@@ -4,6 +4,7 @@ from django.utils import timezone
 
 from .models import Event
 from clubs.models import Club
+from users.forms import senior_class_year
 from users.image_editing import PhotoEditorFormMixin, strip_metadata
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
@@ -27,14 +28,15 @@ class EventForm(PhotoEditorFormMixin, forms.ModelForm):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        # From June on, the current senior class graduates next calendar year
-        today = timezone.localdate()
-        senior_year = today.year + 1 if today.month >= 6 else today.year
-        self.fields["allowed_class_years"].choices = [
-            (str(year), f"Class of {year}") for year in range(senior_year, senior_year + 4)
-        ]
+        # The four current classes, rolling over in August with the school year
+        senior_year = senior_class_year()
+        years = set(range(senior_year, senior_year + 4))
         if self.instance.pk:
+            # Keep years this event already targets, even ones that have since graduated,
+            # so saving an edit never silently changes who can see the event
+            years.update(self.instance.class_year_list)
             self.initial["allowed_class_years"] = [str(y) for y in self.instance.class_year_list]
+        self.fields["allowed_class_years"].choices = [(str(year), f"Class of {year}") for year in sorted(years)]
         if user:
             self.fields["club"].queryset = Club.objects.filter(
                 memberships__user=user, memberships__role__in=["admin", "mod"])
