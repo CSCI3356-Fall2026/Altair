@@ -1,10 +1,16 @@
+import tempfile
 from datetime import timedelta
+from io import BytesIO
+from unittest import mock
 
-from django.test import TestCase
+from PIL import Image
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from messaging.models import Connection
+from notifications.models import Notification
 from users.models import User
 
 from .models import RSVP, Event
@@ -326,7 +332,7 @@ class EventDraftTests(TestCase):
         response = self.client.get(reverse("event_create"))
 
         self.assertContains(response, 'data-draft-key="event-new"')
-        self.assertContains(response, "form_drafts.js")
+        self.assertContains(response, "users/form_drafts.")  # hashed outside debug
 
     def test_draft_is_cleared_after_posting(self):
         start = (timezone.localtime() + timedelta(days=3)).replace(hour=15, minute=0).strftime("%Y-%m-%dT%H:%M")
@@ -400,3 +406,151 @@ class ConnectionsGoingTests(TestCase):
         card = next(event for event in response.context["events"] if event.pk == self.event.pk)
         self.assertEqual(card.friends_going, [self.friend])
         self.assertContains(response, "1 connection going")
+
+
+def png_upload(name="pic.png", size=(40, 30)):
+    buffer = BytesIO()
+    Image.new("RGB", size, "maroon").save(buffer, format="PNG")
+    return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/png")
+
+
+class EventImageTests(TestCase):
+    def setUp(self):
+        media = tempfile.TemporaryDirectory()
+        self.addCleanup(media.cleanup)
+        settings_override = override_settings(MEDIA_ROOT=media.name)
+        settings_override.enable()
+        self.addCleanup(settings_override.disable)
+
+        self.student = make_student("student")
+        self.client.force_login(self.student)
+        self.start = (timezone.localtime() + timedelta(days=3)).replace(hour=15, minute=0).strftime("%Y-%m-%dT%H:%M")
+
+    def post(self, **extra):
+        data = {"title": "Picnic", "category": "other", "start_time": self.start,
+                "location": "Middle Campus", "description": "x", **extra}
+        return self.client.post(reverse("event_create"), data)
+
+    def test_picture_is_saved_and_shown(self):
+        self.post(image=png_upload())
+
+        event = Event.objects.get(title="Picnic")
+        self.assertTrue(event.image.name.startswith("event_images/"))
+        page = self.client.get(reverse("event_detail", args=[event.pk]))
+        self.assertContains(page, event.image.url)
+
+    def test_picture_is_optional(self):
+        self.post()
+
+        self.assertFalse(Event.objects.get(title="Picnic").image)
+
+    def test_non_image_is_rejected(self):
+        response = self.post(image=SimpleUploadedFile("notes.png", b"not really a picture", content_type="image/png"))
+
+        self.assertFalse(Event.objects.exists())
+        self.assertIn("image", response.context["form"].errors)
+
+    def test_picture_over_10_mb_is_rejected(self):
+        with mock.patch("events.forms.MAX_IMAGE_BYTES", 10):
+            response = self.post(image=png_upload())
+
+        self.assertFalse(Event.objects.exists())
+        self.assertIn("under 10 MB", str(response.context["form"].errors["image"]))
+
+    def test_gif_is_rejected(self):
+        buffer = BytesIO()
+        Image.new("RGB", (10, 10)).save(buffer, format="GIF")
+        response = self.post(image=SimpleUploadedFile("a.gif", buffer.getvalue(), content_type="image/gif"))
+
+        self.assertFalse(Event.objects.exists())
+        self.assertIn("JPG, PNG, or WebP", str(response.context["form"].errors["image"]))
+
+
+class CapacityChangeTests(TestCase):
+    """Raising or removing capacity moves people off the waitlist, oldest first."""
+
+    def setUp(self):
+        self.host = make_student("host")
+        self.event = Event.objects.create(host=self.host, title="Ski trip", description="x", location="Lot A",
+                                          start_time=timezone.now() + timedelta(days=3), capacity=1)
+        self.a, self.b, self.c = make_student("a"), make_student("b"), make_student("c")
+        for student in (self.a, self.b, self.c):
+            self.event.add_rsvp(student)
+        self.client.force_login(self.host)
+
+    def edit(self, capacity, start_time=None):
+        start = timezone.localtime(start_time or self.event.start_time).strftime("%Y-%m-%dT%H:%M")
+        return self.client.post(reverse("event_edit", args=[self.event.pk]), {
+            "title": "Ski trip", "category": "other", "location": "Lot A", "description": "x",
+            "start_time": start, "capacity": capacity, "visibility": "public"})
+
+    def status(self, student):
+        return self.event.rsvps.get(user=student).status
+
+    def test_raising_capacity_promotes_in_order_and_notifies(self):
+        self.assertRedirects(self.edit(2), reverse("event_detail", args=[self.event.pk]))
+        self.assertEqual(self.status(self.b), RSVP.GOING)
+        self.assertEqual(self.status(self.c), RSVP.WAITLIST)
+        self.assertTrue(self.b.notifications.filter(kind=Notification.WAITLIST_SPOT).exists())
+        self.assertFalse(self.c.notifications.filter(kind=Notification.WAITLIST_SPOT).exists())
+
+    def test_removing_capacity_promotes_everyone(self):
+        self.edit("")
+        self.assertFalse(self.event.waitlist().exists())
+
+    def test_lowering_capacity_leaves_people_going(self):
+        self.edit(5)
+        self.edit(1)
+        self.assertEqual(self.event.going().count(), 3)
+        # Someone cancelling doesn't promote anyone while it's still over capacity
+        d = make_student("d")
+        self.event.add_rsvp(d)
+        self.event.cancel_rsvp(self.a)
+        self.assertEqual(self.status(d), RSVP.WAITLIST)
+
+
+class StartedEventTests(TestCase):
+    """Once an event starts, its guest list is final, but the host can still fix its details."""
+
+    def setUp(self):
+        self.host = make_student("host")
+        self.student = make_student("student")
+        self.event = Event.objects.create(host=self.host, title="Open mic", description="x", location="Gasson",
+                                          start_time=timezone.now() - timedelta(hours=1))
+
+    def test_cannot_rsvp_after_it_starts(self):
+        self.client.force_login(self.student)
+        page = self.client.get(reverse("event_detail", args=[self.event.pk]))
+        self.assertNotContains(page, reverse("event_rsvp", args=[self.event.pk]))
+        self.assertContains(page, "This event has already started, so RSVPs are closed.")
+        self.client.post(reverse("event_rsvp", args=[self.event.pk]))
+        self.assertFalse(self.event.rsvps.exists())
+        self.assertFalse(self.host.notifications.exists())
+
+    def test_cannot_cancel_after_it_starts(self):
+        RSVP.objects.create(event=self.event, user=self.student, status=RSVP.GOING)
+        self.client.force_login(self.student)
+        page = self.client.get(reverse("event_detail", args=[self.event.pk]))
+        self.assertContains(page, "You're going. This event has already started")
+        self.client.post(reverse("event_cancel_rsvp", args=[self.event.pk]))
+        self.assertTrue(self.event.rsvps.filter(user=self.student).exists())
+
+    def test_host_can_edit_details_without_touching_the_time(self):
+        self.client.force_login(self.host)
+        start = timezone.localtime(self.event.start_time)
+        response = self.client.post(reverse("event_edit", args=[self.event.pk]), {
+            "title": "Open mic", "category": "other", "location": "Gasson 100", "description": "x",
+            "start_time": start.strftime("%Y-%m-%dT%H:%M"), "visibility": "public"})
+        self.assertRedirects(response, reverse("event_detail", args=[self.event.pk]))
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.location, "Gasson 100")
+        # The seconds the form can't show are kept, not rounded off
+        self.assertEqual(self.event.start_time, start)
+
+    def test_host_still_cannot_move_it_into_the_past(self):
+        self.client.force_login(self.host)
+        earlier = timezone.localtime(self.event.start_time) - timedelta(hours=2)
+        response = self.client.post(reverse("event_edit", args=[self.event.pk]), {
+            "title": "Open mic", "category": "other", "location": "Gasson", "description": "x",
+            "start_time": earlier.strftime("%Y-%m-%dT%H:%M"), "visibility": "public"})
+        self.assertContains(response, "The event can&#x27;t start in the past.")

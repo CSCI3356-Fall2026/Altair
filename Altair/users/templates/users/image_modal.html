@@ -1,0 +1,10 @@
+    {{ image_cards|json_script:"image-editor-data" }}
+    <dialog id="image-editor" aria-labelledby="image-editor-title" aria-describedby="image-editor-help">
+        <h2 id="image-editor-title">Adjust image</h2>
+        <p id="image-editor-help">Drag to reposition. Use the slider to zoom. Focus the image and use arrow keys to move it.</p>
+        <div class="crop-stage" tabindex="0" aria-label="Image crop position"><img alt="" draggable="false"><div class="crop-mask"></div></div>
+        <div class="zoom-controls"><label for="image-zoom">Zoom</label><button type="button" data-zoom="-0.1" aria-label="Zoom out">−</button><input id="image-zoom" type="range" min="1" max="5" step="0.01" value="1"><button type="button" data-zoom="0.1" aria-label="Zoom in">+</button></div>
+        <p id="crop-status" role="status"></p>
+        <div class="image-actions"><button type="button" id="crop-reset" class="image-button">Reset crop</button><button type="button" id="crop-replace" class="image-button">Choose another image</button></div>
+        <footer><button type="button" id="crop-cancel" class="image-button">Cancel</button><button type="button" id="crop-apply" class="btn-primary">Use image</button></footer>
+    </dialog>

@@ -137,16 +137,9 @@ def home(request):
     for event in recommended_events:
         event.home_rsvp_status = rsvp_statuses.get(event.pk)
 
-    # Calendar: show confirmed RSVPs plus upcoming events from clubs the
-    # student has joined. Unrelated public events belong in Explore Events,
-    # not in this student's personal calendar.
-    joined_club_ids = ClubMembership.objects.filter(
-        user=request.user
-    ).values_list("club_id", flat=True)
-    confirmed_event_ids = RSVP.objects.filter(
-        user=request.user, status=RSVP.GOING
-    ).values_list("event_id", flat=True)
-
+    # Calendar: every upcoming event this student can see, matching the legend.
+    # Days with an event they're going to are maroon ("RSVP'd"); days with only
+    # other events are grey ("Available events").
     monthly_events = list(
         Event.objects.visible_to(request.user)
         .filter(
@@ -154,8 +147,6 @@ def home(request):
             start_time__date__gte=first,
             start_time__date__lt=next_first,
         )
-        .filter(Q(pk__in=confirmed_event_ids) | Q(club_id__in=joined_club_ids))
-        .distinct()
         .only("id", "title", "start_time", "location", "club_id")
         .order_by("start_time", "pk")
     )

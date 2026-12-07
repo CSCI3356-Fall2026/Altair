@@ -162,3 +162,18 @@ class Message(models.Model):
 
     def __str__(self):
         return f"Message from {self.sender} at {self.timestamp.strftime('%Y-%m-%d %H:%M')}"
+
+
+class MessageReaction(models.Model):
+    """One emoji per student per message, the same set club chat offers."""
+
+    EMOJIS = [("🔥", "Fire"), ("❤️", "Heart"), ("😂", "Laughing"), ("👍", "Thumbs up")]
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="reactions")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    emoji = models.CharField(max_length=8, choices=EMOJIS)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["message", "user"], name="unique_message_reaction")]
+
+    def __str__(self):
+        return f"{self.user} reacted {self.emoji} to message {self.message_id}"

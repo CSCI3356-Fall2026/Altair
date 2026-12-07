@@ -1,5 +1,6 @@
 {% extends "clubs/base.html" %}
 {% load static %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'users/image_editor.css' %}">{% endblock %}
 {% block title %}
     Manage
     {{ club.name }}
@@ -17,6 +18,30 @@
             </h1>
         </div>
     </header>
+    <section class="panel section">
+        <h2>OSI verification</h2>
+        {% if club.osi_verified %}
+            <p>✓ OSI verified</p>
+        {% elif osi_application.status == "pending" %}
+            <p>Your application is awaiting administrator review.</p>
+            <p class="muted">Submitted {{ osi_application.submitted_at|date:"M j, Y" }}. A site administrator will check your club’s OSI recognition externally.</p>
+        {% else %}
+            {% if osi_application.status == "declined" %}
+                <p>Your previous application was declined. You may apply again if your club is recognized by OSI.</p>
+            {% endif %}
+            <p>Already recognized by OSI? Apply to display the OSI verified designation here. A site administrator will check your recognition externally before approving.</p>
+            {% if osi_eligible %}
+                <form method="post" action="{% url 'clubs:apply_osi' club.slug %}">
+                    {% csrf_token %}
+                    <p>{{ osi_form.asserted_osi_verified }} <label for="{{ osi_form.asserted_osi_verified.id_for_label }}">{{ osi_form.asserted_osi_verified.label }}</label></p>
+                    <button type="submit" class="btn-primary">Apply for OSI verification</button>
+                </form>
+            {% else %}
+                <p>Your club needs at least 10 members to apply. Current members: {{ members|length }}.</p>
+                <button type="button" class="btn-primary" disabled>Apply for OSI verification</button>
+            {% endif %}
+        {% endif %}
+    </section>
     <section class="panel section">
         <h2>
             Join requests
@@ -119,7 +144,9 @@
             </a>
         </section>
     {% endif %}
+{% include "users/image_modal.html" %}
 {% endblock %}
 {% block extra_js %}
+    <script src="{% static 'users/image_editor.js' %}"></script>
     <script src="{% static 'clubs/interest_picker.js' %}"></script>
 {% endblock %}

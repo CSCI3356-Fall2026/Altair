@@ -6,6 +6,8 @@ from django.utils import timezone
 from .categories import CATEGORY_CHOICES
 
 MAX_TAGS = 5
+# Reports from this many different students hide a listing until a moderator reviews it
+REPORTS_TO_HIDE = 3
 
 
 class Listing(models.Model):
@@ -31,6 +33,8 @@ class Listing(models.Model):
     tags = models.CharField(max_length=150, blank=True)
     photo = models.ImageField(upload_to="listing_photos/", blank=True)
     status = models.CharField(max_length=10, choices=Status, default=Status.ACTIVE)
+    # Set automatically once enough students report it; cleared by a moderator in the admin
+    hidden_for_review = models.BooleanField(default=False)
 
     # Set when the seller reserves the item for someone; both sides confirm the handoff
     buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
@@ -88,6 +92,24 @@ class Listing(models.Model):
             self.sold_at = timezone.now()
         self.save()
         return self.status == self.Status.SOLD
+
+
+    def visible_to(self, user):
+        """Hidden listings stay visible to the seller, the reserved buyer and staff, and nobody else."""
+        if not self.hidden_for_review:
+            return True
+        return user.is_staff or user.pk in (self.seller_id, self.buyer_id)
+
+    def hide_if_reported(self):
+        """Hides the listing once enough different students have open reports on it. Returns True if it hid."""
+        if self.hidden_for_review:
+            return False
+        reporters = self.reports.filter(status=Report.Status.OPEN).values("reporter").distinct().count()
+        if reporters < REPORTS_TO_HIDE:
+            return False
+        self.hidden_for_review = True
+        self.save(update_fields=["hidden_for_review"])
+        return True
 
 
 class InquiryQuerySet(models.QuerySet):
@@ -153,3 +175,45 @@ def seller_rating_summary(user):
     if not stats["count"]:
         return None, 0
     return round(stats["avg"], 1), stats["count"]
+
+
+class Report(models.Model):
+    """A student flagging a listing or another student for a moderator to review in the admin."""
+
+    class Reason(models.TextChoices):
+        SCAM = "scam", "Scam or fraud"
+        PAYMENT = "payment", "Asked me to pay before the handoff"
+        MISREPRESENTED = "misrepresented", "Fake, counterfeit or not as described"
+        PROHIBITED = "prohibited", "Prohibited item"
+        HARASSMENT = "harassment", "Harassment or abuse"
+        OTHER = "other", "Something else"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        DISMISSED = "dismissed", "Dismissed"
+        ACTIONED = "actioned", "Action taken"
+
+    reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reports_made")
+    reported_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                      related_name="reports_received")
+    # Empty for a report about a student rather than a listing. Kept if the seller deletes the listing.
+    listing = models.ForeignKey(Listing, on_delete=models.SET_NULL, null=True, blank=True, related_name="reports")
+    listing_title = models.CharField(max_length=100, blank=True)
+    reason = models.CharField(max_length=20, choices=Reason)
+    details = models.TextField(max_length=1000, blank=True)
+    status = models.CharField(max_length=10, choices=Status, default=Status.OPEN)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="+")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["reporter", "listing"], condition=models.Q(listing__isnull=False),
+                                    name="one_report_per_listing_per_student"),
+        ]
+
+    def __str__(self):
+        about = f"“{self.listing_title}”" if self.listing_title else str(self.reported_user)
+        return f"{self.reporter} reported {about}: {self.get_reason_display()}"

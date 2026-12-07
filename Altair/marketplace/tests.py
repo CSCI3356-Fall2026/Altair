@@ -11,8 +11,11 @@ from messaging.models import Connection, Conversation, Message
 from messaging.permissions import can_message
 from users.models import User
 
-from .models import Inquiry, Listing, SellerRating, seller_rating_summary
-from .views import MAX_NEW_INQUIRIES_PER_DAY
+from messaging.safety import LINK_WARNING, PAYMENT_WARNING
+
+from .models import REPORTS_TO_HIDE, Inquiry, Listing, Report, SellerRating, seller_rating_summary
+from .recommendations import recommended_listings
+from .views import MAX_NEW_INQUIRIES_PER_DAY, MAX_REPORTS_PER_DAY
 
 MEDIA = tempfile.mkdtemp()
 
@@ -456,7 +459,7 @@ class RecommendationTests(TestCase):
         from .recommendations import recommended_listings
         return [l.title for l in recommended_listings(self.student)]
 
-    def test_ranks_asked_categories_then_interests_then_connections_then_newest(self):
+    def test_ranks_interests_then_asked_categories_then_connections_then_newest(self):
         friend = make_student("friend")
         connect(self.student, friend)
         asked = self.listing("Old calculator", "calculators")
@@ -469,7 +472,7 @@ class RecommendationTests(TestCase):
         self.listing("TI-84", "calculators")
         self.listing("Newest thing")
 
-        self.assertEqual(self.picks(), ["TI-84", "Skis", "Friend's mug", "Newest thing"])
+        self.assertEqual(self.picks(), ["Skis", "TI-84", "Friend's mug", "Newest thing"])
 
     def test_excludes_own_unavailable_asked_and_closed_sellers(self):
         rude = make_student("rude")
@@ -492,3 +495,192 @@ class RecommendationTests(TestCase):
         response = self.client.get(reverse("home"))
         self.assertContains(response, "Items You Might Like")
         self.assertContains(response, "Skis")
+
+
+class ReportTests(TestCase):
+    def setUp(self):
+        self.seller = make_student("seller")
+        self.buyer = make_student("buyer")
+        self.listing = Listing.objects.create(seller=self.seller, title="MacBook Pro", price=80,
+                                              description="Like new, pay first.")
+
+    def report(self, user, reason="scam", details=""):
+        self.client.force_login(user)
+        return self.client.post(reverse("marketplace:report_listing", args=[self.listing.pk]),
+                                {"reason": reason, "details": details})
+
+    def test_report_form_renders(self):
+        self.client.force_login(self.buyer)
+        response = self.client.get(reverse("marketplace:report_listing", args=[self.listing.pk]))
+        self.assertContains(response, "Report “MacBook Pro”")
+        self.assertContains(response, "Fake, counterfeit or not as described")
+
+    def test_reporting_a_listing_saves_the_report(self):
+        response = self.report(self.buyer, details="Asked for Zelle up front")
+        self.assertRedirects(response, reverse("marketplace:detail", args=[self.listing.pk]))
+        report = Report.objects.get()
+        self.assertEqual((report.reporter, report.reported_user, report.listing), (self.buyer, self.seller, self.listing))
+        self.assertEqual(report.listing_title, "MacBook Pro")
+        self.assertEqual(report.status, Report.Status.OPEN)
+
+    def test_reason_is_required(self):
+        self.client.force_login(self.buyer)
+        response = self.client.post(reverse("marketplace:report_listing", args=[self.listing.pk]), {"reason": ""})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Report.objects.exists())
+
+    def test_cannot_report_own_listing(self):
+        self.report(self.seller)
+        self.assertFalse(Report.objects.exists())
+
+    def test_one_report_per_student_per_listing(self):
+        self.report(self.buyer)
+        self.report(self.buyer)
+        self.assertEqual(Report.objects.count(), 1)
+
+    def test_detail_page_shows_report_link_until_reported(self):
+        self.client.force_login(self.buyer)
+        url = reverse("marketplace:detail", args=[self.listing.pk])
+        self.assertContains(self.client.get(url), "Report this listing")
+        self.report(self.buyer)
+        self.assertContains(self.client.get(url), "You reported this listing.")
+
+    def test_enough_reports_hide_the_listing(self):
+        for i in range(REPORTS_TO_HIDE - 1):
+            self.report(make_student(f"reporter{i}"))
+        self.listing.refresh_from_db()
+        self.assertFalse(self.listing.hidden_for_review)
+
+        self.report(make_student("last_straw"))
+        self.listing.refresh_from_db()
+        self.assertTrue(self.listing.hidden_for_review)
+
+    def test_hidden_listing_is_off_the_marketplace(self):
+        Listing.objects.filter(pk=self.listing.pk).update(hidden_for_review=True)
+        self.client.force_login(self.buyer)
+        self.assertNotContains(self.client.get(reverse("marketplace:list")), "MacBook Pro")
+        self.assertEqual(self.client.get(reverse("marketplace:detail", args=[self.listing.pk])).status_code, 404)
+        self.client.post(reverse("marketplace:message", args=[self.listing.pk]))
+        self.assertFalse(Inquiry.objects.exists())
+        self.assertEqual(recommended_listings(self.buyer), [])
+
+    def test_seller_sees_hidden_listing_with_banner(self):
+        Listing.objects.filter(pk=self.listing.pk).update(hidden_for_review=True)
+        self.client.force_login(self.seller)
+        response = self.client.get(reverse("marketplace:detail", args=[self.listing.pk]))
+        self.assertContains(response, "hidden from the Marketplace while a moderator reviews")
+        self.assertContains(self.client.get(reverse("marketplace:mine")), "Under review")
+
+    def test_dismissed_reports_do_not_count_toward_hiding(self):
+        reporters = [make_student(f"reporter{i}") for i in range(REPORTS_TO_HIDE)]
+        for reporter in reporters[:-1]:
+            self.report(reporter)
+        Report.objects.update(status=Report.Status.DISMISSED)
+        self.report(reporters[-1])
+        self.listing.refresh_from_db()
+        self.assertFalse(self.listing.hidden_for_review)
+
+    def test_report_survives_listing_deletion(self):
+        self.report(self.buyer)
+        self.listing.delete()
+        report = Report.objects.get()
+        self.assertIsNone(report.listing)
+        self.assertEqual(report.listing_title, "MacBook Pro")
+
+    def test_daily_report_limit(self):
+        self.client.force_login(self.buyer)
+        for i in range(MAX_REPORTS_PER_DAY):
+            listing = Listing.objects.create(seller=self.seller, title=f"Item {i}", price=5, description="x")
+            self.client.post(reverse("marketplace:report_listing", args=[listing.pk]), {"reason": "scam"})
+        self.report(self.buyer)
+        self.assertEqual(Report.objects.count(), MAX_REPORTS_PER_DAY)
+
+    def ask_about_listing(self):
+        self.client.force_login(self.buyer)
+        self.client.post(reverse("marketplace:message", args=[self.listing.pk]))
+
+    def test_reporting_a_student(self):
+        self.ask_about_listing()
+        url = reverse("marketplace:report_user", args=[self.seller.pk])
+        self.assertNotContains(self.client.get(url), "Prohibited item")
+        response = self.client.post(url, {"reason": "harassment", "next": "/messages/"})
+        self.assertRedirects(response, "/messages/", fetch_redirect_response=False)
+        report = Report.objects.get()
+        self.assertEqual((report.reported_user, report.listing), (self.seller, None))
+
+    def test_seller_can_report_a_buyer(self):
+        self.ask_about_listing()
+        self.client.force_login(self.seller)
+        self.client.post(reverse("marketplace:report_user", args=[self.buyer.pk]), {"reason": "harassment"})
+        self.assertEqual(Report.objects.get().reported_user, self.buyer)
+
+    def test_cannot_report_a_student_without_a_marketplace_inquiry(self):
+        connect(self.buyer, self.seller)
+        self.client.force_login(self.buyer)
+        url = reverse("marketplace:report_user", args=[self.seller.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(url, {"reason": "scam"}).status_code, 404)
+        self.assertFalse(Report.objects.exists())
+
+    def test_report_ignores_offsite_next(self):
+        self.ask_about_listing()
+        response = self.client.post(reverse("marketplace:report_user", args=[self.seller.pk]),
+                                    {"reason": "scam", "next": "https://evil.example.com/"})
+        self.assertRedirects(response, reverse("student_profile", args=[self.seller.pk]),
+                             fetch_redirect_response=False)
+
+
+class ChatSafetyTests(TestCase):
+    def setUp(self):
+        self.seller = make_student("seller")
+        self.buyer = make_student("buyer")
+        self.listing = Listing.objects.create(seller=self.seller, title="Mini fridge", price=70, description="Works.")
+        self.client.force_login(self.buyer)
+        self.client.post(reverse("marketplace:message", args=[self.listing.pk]))
+        self.conversation = Inquiry.objects.get().conversation
+
+    def say(self, sender, text):
+        return Message.objects.create(conversation=self.conversation, sender=sender, content=text)
+
+    def test_buyer_sees_warning_on_upfront_payment_request(self):
+        self.say(self.seller, "Send $70 on Zelle first and I'll drop it off")
+        response = self.client.get(reverse("conversation_detail", args=[self.conversation.pk]))
+        self.assertContains(response, PAYMENT_WARNING)
+
+    def test_sender_does_not_see_their_own_warning(self):
+        self.say(self.seller, "Venmo me first")
+        self.client.force_login(self.seller)
+        response = self.client.get(reverse("conversation_detail", args=[self.conversation.pk]))
+        self.assertNotContains(response, PAYMENT_WARNING)
+
+    def test_poll_includes_link_warning(self):
+        message = self.say(self.seller, "pay here: https://pay-me-now.xyz/fridge")
+        response = self.client.get(reverse("conversation_poll", args=[self.conversation.pk]), {"after": 0})
+        polled = {m["id"]: m for m in response.json()["messages"]}
+        self.assertEqual(polled[message.pk]["warning"], LINK_WARNING)
+
+    def test_ordinary_messages_get_no_warning(self):
+        message = self.say(self.seller, "Sure, meet at the Rat at 3?")
+        response = self.client.get(reverse("conversation_poll", args=[self.conversation.pk]), {"after": 0})
+        self.assertTrue(all(m["warning"] == "" for m in response.json()["messages"]))
+        self.assertIn(message.pk, [m["id"] for m in response.json()["messages"]])
+
+    def test_report_button_only_in_marketplace_chats(self):
+        response = self.client.get(reverse("conversation_detail", args=[self.conversation.pk]))
+        self.assertContains(response, reverse("marketplace:report_user", args=[self.seller.pk]))
+
+        a, b = make_student("friend_a"), make_student("friend_b")
+        connect(a, b)
+        conversation = Conversation.get_or_create_for_users(a, b)
+        self.client.force_login(a)
+        response = self.client.get(reverse("conversation_detail", args=[conversation.pk]))
+        self.assertNotContains(response, reverse("marketplace:report_user", args=[b.pk]))
+
+    def test_regular_dms_between_friends_get_no_warning(self):
+        a, b = make_student("friend_a"), make_student("friend_b")
+        connect(a, b)
+        conversation = Conversation.get_or_create_for_users(a, b)
+        Message.objects.create(conversation=conversation, sender=b, content="venmo me for pizza")
+        self.client.force_login(a)
+        response = self.client.get(reverse("conversation_detail", args=[conversation.pk]))
+        self.assertNotContains(response, PAYMENT_WARNING)

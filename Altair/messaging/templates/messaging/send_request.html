@@ -8,7 +8,7 @@
 
 <div class="msg-card form-card">
     <div class="person">
-        <span class="avatar avatar-lg" aria-hidden="true">{{ receiver|initials }}</span>
+        <span class="avatar avatar-lg" aria-hidden="true">{% include "messaging/avatar_content.html" with person=receiver %}</span>
         <div>
             <h1 class="chat-title"><a href="{% url 'student_profile' receiver.id %}">{{ receiver.get_full_name|default:receiver.username }}</a></h1>
             <div class="person-meta">Class of {{ receiver.profile.class_year|default:"N/A" }} &middot; {{ receiver.profile.major_1|default:"BC Student" }}</div>

@@ -112,6 +112,9 @@ def event_rsvp(request, pk):
     Event.objects.select_for_update().get(pk=pk)
     if not event.can_view(request.user):
         raise PermissionDenied
+    if event.has_started:
+        messages.error(request, "This event has already started, so RSVPs are closed.")
+        return redirect("event_detail", pk=pk)
     event.add_rsvp(request.user)
     return redirect("event_detail", pk=pk)
 
@@ -126,6 +129,10 @@ def event_cancel_rsvp(request, pk):
     Event.objects.select_for_update().get(pk=pk)
     if not event.can_view(request.user):
         raise PermissionDenied
+    if event.has_started:
+        # The guest list is final once it starts; cancelling now would also pull people off the waitlist
+        messages.error(request, "This event has already started, so your RSVP can't be changed.")
+        return redirect("event_detail", pk=pk)
     event.cancel_rsvp(request.user)
     return redirect("event_detail", pk=pk)
 
@@ -160,7 +167,8 @@ def event_create(request):
         club = get_object_or_404(Club, pk=club_id)
         require_manager(club, request.user)
         initial["club"] = club
-    form = EventForm(request.POST if request.method == "POST" else None, user=request.user, initial=initial)
+    form = EventForm(request.POST if request.method == "POST" else None, request.FILES or None,
+                     user=request.user, initial=initial)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             event = form.save(commit=False)
@@ -185,13 +193,16 @@ def event_edit(request, pk):
             Club.objects.select_for_update().get(pk=event.club_id)
         if not event.can_manage(request.user):
             raise PermissionDenied
-        form = EventForm(request.POST if request.method == "POST" else None, instance=event, user=request.user)
+        form = EventForm(request.POST if request.method == "POST" else None, request.FILES or None,
+                         instance=event, user=request.user)
         if request.method == "POST" and form.is_valid():
             form.save()
             # If the audience got narrower, drop RSVPs from students who can no longer see it
             for rsvp in list(event.rsvps.select_related("user")):
                 if not event.can_view(rsvp.user):
                     event.cancel_rsvp(rsvp.user)
+            # A higher or removed capacity opens spots for people on the waitlist
+            event.fill_open_spots()
             messages.success(request, "Event updated.")
             return redirect("event_detail", pk=pk)
     return render(request, "events/event_form.html", {"form": form, "editing": True, "event": event})

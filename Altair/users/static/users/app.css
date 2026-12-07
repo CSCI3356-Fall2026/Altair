@@ -120,6 +120,12 @@ h3 {
     margin-bottom: 14px;
 }
 
+.profile-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
 .page-header .eyebrow {
     margin: 0 0 4px;
 }

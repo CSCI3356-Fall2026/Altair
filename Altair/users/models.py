@@ -28,6 +28,15 @@ class Profile(models.Model):
 
     visibility = models.CharField(max_length=12, choices=Visibility.choices, default=Visibility.ALL)
 
+    class PictureVisibility(models.TextChoices):
+        ALL = "all", "All students"
+        CONNECTIONS = "connections", "Only my connections"
+
+    # Who sees the profile picture anywhere on the site; everyone else gets initials (see users/privacy.py)
+    picture_visibility = models.CharField(
+        max_length=12, choices=PictureVisibility.choices, default=PictureVisibility.ALL
+    )
+
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -57,6 +66,11 @@ class Profile(models.Model):
         blank=True,
     )
     
+    profile_picture_original = models.ImageField(upload_to="profile_originals/", blank=True)
+    profile_banner_original = models.ImageField(upload_to="banner_originals/", blank=True)
+    profile_picture_crop = models.JSONField(default=dict, blank=True)
+    profile_banner_crop = models.JSONField(default=dict, blank=True)
+
     bio = models.TextField(max_length=1000, blank=True)
 
     interests = models.ManyToManyField(

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+  <defs>
+    <linearGradient id="enamel" x2="0.25" y2="1">
+      <stop stop-color="#b44965"/>
+      <stop offset=".45" stop-color="#861737"/>
+      <stop offset="1" stop-color="#590d26"/>
+    </linearGradient>
+    <linearGradient id="reflection" x2=".15" y2="1">
+      <stop stop-color="white" stop-opacity=".32"/>
+      <stop offset="1" stop-color="white" stop-opacity=".04"/>
+    </linearGradient>
+    <filter id="star-glow" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="17"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="72" height="72" rx="13" fill="#500d22"/>
+  <rect x=".5" y=".5" width="71" height="69.5" rx="12.5" fill="url(#enamel)"/>
+  <path d="M2 13Q2 2 13 2H59Q70 2 70 13V22Q39 21 2 41Z" fill="url(#reflection)"/>
+  <!-- Keep the reference chart's coordinates and scale both axes together. -->
+  <svg x="8" y="8" width="56" height="56" viewBox="187 90 700 700" overflow="visible">
+    <g fill="none" stroke="#fff4dc" stroke-width="12" stroke-linejoin="round">
+      <polyline points="367,384 409,297 456,240 613,500 802,141 853,100"/>
+      <polyline points="802,141 768,780 613,500 221,622 513,647 768,780"/>
+    </g>
+    <g fill="white" filter="url(#star-glow)">
+      <circle cx="367" cy="384" r="20"/>
+      <circle cx="409" cy="297" r="30"/>
+      <circle cx="456" cy="240" r="20"/>
+      <circle cx="613" cy="500" r="20"/>
+      <circle cx="802" cy="141" r="20"/>
+      <circle cx="853" cy="100" r="20"/>
+      <circle cx="768" cy="780" r="20"/>
+      <circle cx="221" cy="622" r="20"/>
+      <circle cx="513" cy="647" r="20"/>
+    </g>
+  </svg>
+</svg>

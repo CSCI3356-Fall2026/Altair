@@ -24,6 +24,10 @@ class Club(models.Model):
     description = models.TextField(max_length=3000, blank=True)
     logo = models.ImageField(upload_to="club_logos/", blank=True)
     banner = models.ImageField(upload_to="club_banners/", blank=True)
+    logo_original = models.ImageField(upload_to="club_logo_originals/", blank=True)
+    banner_original = models.ImageField(upload_to="club_banner_originals/", blank=True)
+    logo_crop = models.JSONField(default=dict, blank=True)
+    banner_crop = models.JSONField(default=dict, blank=True)
     category = models.CharField(max_length=20, choices=Category, default=Category.OTHER)
     tags = models.ManyToManyField("users.InterestTag", blank=True, related_name="clubs")
     join_policy = models.CharField(max_length=10, choices=JoinPolicy, default=JoinPolicy.APPROVAL)
@@ -139,3 +143,29 @@ class ClubMessageReaction(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["message", "user"], name="unique_club_message_reaction")]
+
+
+class OSIVerificationApplication(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        DECLINED = "declined", "Declined"
+
+    club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="osi_applications")
+    applicant = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL,
+                                  related_name="osi_applications")
+    asserted_osi_verified = models.BooleanField(default=False)
+    member_count_at_submission = models.PositiveIntegerField()
+    status = models.CharField(max_length=10, choices=Status, default=Status.PENDING)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                 on_delete=models.SET_NULL, related_name="reviewed_osi_applications")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-submitted_at", "-pk"]
+        constraints = [models.UniqueConstraint(fields=["club"], condition=models.Q(status="pending"),
+                                              name="one_pending_osi_application")]
+
+    def __str__(self):
+        return f"{self.club}: {self.get_status_display()}"

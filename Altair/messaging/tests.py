@@ -3,7 +3,8 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Block, Connection, Conversation, Message
+from .models import Block, Connection, Conversation, Message, MessageReaction
+from .safety import LINK_WARNING, PAYMENT_WARNING, safety_warning
 
 User = get_user_model()
 
@@ -19,6 +20,71 @@ class MessagingModelTestCase(TestCase):
         self.user_c = User.objects.create_user(
             username="student_c", email="studentc@bc.edu", password="password123"
         )
+
+    def test_chat_header_shares_profile_photo_with_bubbles_and_falls_back_to_initials(self):
+        from unittest.mock import patch
+        from django.core.files.storage import default_storage
+
+        self.user_b.first_name = "Nicholas"
+        self.user_b.last_name = "Patafio"
+        self.user_b.save()
+        Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="ACCEPTED")
+        conversation = Conversation.get_or_create_for_users(self.user_a, self.user_b)
+        Message.objects.create(conversation=conversation, sender=self.user_b, content="Hello")
+        self.client.force_login(self.user_a)
+        url = reverse("conversation_detail", args=[conversation.pk])
+        response = self.client.get(url)
+        self.assertContains(response, '<span class="avatar avatar-lg" aria-hidden="true">NP</span>', html=True)
+
+        self.user_b.profile.profile_picture = "profile_pictures/nicholas"
+        self.user_b.profile.save()
+        image_url = "https://res.cloudinary.com/test/image/upload/profile_pictures/nicholas"
+        with patch.object(default_storage, "url", return_value=image_url):
+            response = self.client.get(url)
+        self.assertContains(response,
+            f'<span class="avatar avatar-lg" aria-hidden="true"><img src="{image_url}" alt=""></span>',
+            html=True)
+        self.assertEqual(response.context["other_identity"]["avatar_url"], image_url)
+        self.assertEqual(response.context["chat_messages"][0].identity["avatar_url"], image_url)
+
+    def test_opening_or_polling_a_chat_clears_its_message_notification(self):
+        Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="ACCEPTED")
+        Connection.objects.create(requester=self.user_a, receiver=self.user_c, status="ACCEPTED")
+        conversation = Conversation.get_or_create_for_users(self.user_a, self.user_b)
+        other_chat = Conversation.get_or_create_for_users(self.user_a, self.user_c)
+        self.user_a.notifications.update(is_read=True)  # the "accepted your request" ones
+        Message.objects.create(conversation=conversation, sender=self.user_b, content="Hello")
+        Message.objects.create(conversation=other_chat, sender=self.user_c, content="Hi")
+        notifications = self.user_a.notifications
+        self.assertEqual(notifications.filter(is_read=False).count(), 2)
+
+        self.client.force_login(self.user_a)
+        response = self.client.get(reverse("conversation_detail", args=[conversation.pk]))
+        # The sidebar badge on this very page already leaves this chat out
+        self.assertEqual(response.context["notifications_badge"], 1)
+        self.assertFalse(notifications.filter(actor=self.user_b, is_read=False).exists())
+        self.assertTrue(notifications.filter(actor=self.user_c, is_read=False).exists())
+
+        # A message that arrives while the chat is open is cleared by the next poll
+        Message.objects.create(conversation=conversation, sender=self.user_b, content="Still there?")
+        self.assertTrue(notifications.filter(actor=self.user_b, is_read=False).exists())
+        self.client.get(reverse("conversation_poll", args=[conversation.pk]))
+        self.assertFalse(notifications.filter(actor=self.user_b, is_read=False).exists())
+
+    def test_inbox_and_directory_show_uploaded_profile_photos(self):
+        for user in (self.user_a, self.user_b, self.user_c):
+            user.profile.class_year = 2028
+            user.profile.major_1 = "Computer Science"
+            user.profile.profile_picture = f"profile_pictures/{user.username}.jpg"
+            user.profile.save()
+        Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="ACCEPTED")
+        conversation = Conversation.get_or_create_for_users(self.user_a, self.user_b)
+        Message.objects.create(conversation=conversation, sender=self.user_b, content="Hello")
+        self.client.force_login(self.user_a)
+        response = self.client.get(reverse("inbox"))
+        self.assertContains(response, f'src="{self.user_b.profile.profile_picture.url}"')
+        response = self.client.get(reverse("inbox"), {"q": "student_c"})
+        self.assertContains(response, f'src="{self.user_c.profile.profile_picture.url}"')
 
     def test_connection_request_with_optional_note(self):
         conn = Connection.objects.create(
@@ -224,6 +290,10 @@ class MessagingModelTestCase(TestCase):
     def test_directory_distinguishes_sent_and_received_requests(self):
         Connection.objects.create(requester=self.user_a, receiver=self.user_b, status="PENDING")
         Connection.objects.create(requester=self.user_c, receiver=self.user_a, status="PENDING")
+        for user in (self.user_b, self.user_c):
+            user.profile.class_year = 2026
+            user.profile.major_1 = "History"
+            user.profile.save()
 
         self.client.login(username="student_a", password="password123")
         # Students with pending requests aren't suggested, but search still shows where you stand
@@ -291,6 +361,75 @@ class MessagingModelTestCase(TestCase):
         self.assertTrue(first_json["initials"])
         self.assertIn("datetime", first_json)
         self.assertEqual(quick.pk, data["messages"][1]["id"])
+
+
+class MessageReactionTestCase(TestCase):
+    def setUp(self):
+        self.a = User.objects.create_user(username="student_a", email="a@bc.edu", password="password123")
+        self.b = User.objects.create_user(username="student_b", email="b@bc.edu", password="password123")
+        self.c = User.objects.create_user(username="student_c", email="c@bc.edu", password="password123")
+        Connection.objects.create(requester=self.a, receiver=self.b, status="ACCEPTED")
+        self.conv = Conversation.get_or_create_for_users(self.a, self.b)
+        self.message = Message.objects.create(conversation=self.conv, sender=self.a, content="Hi")
+        self.react_url = reverse("message_react", args=[self.conv.id, self.message.id])
+        self.reactions_url = reverse("conversation_reactions", args=[self.conv.id])
+
+    def react(self, emoji, action="add"):
+        return self.client.post(self.react_url, {"emoji": emoji, "action": action})
+
+    @staticmethod
+    def counts(data):
+        return {r["emoji"]: (r["count"], r["mine"]) for r in data["reactions"] if r["count"]}
+
+    def test_add_switch_and_remove_reaction(self):
+        self.client.login(username="student_b", password="password123")
+        self.assertEqual(self.counts(self.react("🔥").json()), {"🔥": (1, True)})
+        # One reaction per student: a new emoji replaces the old one
+        self.assertEqual(self.counts(self.react("❤️").json()), {"❤️": (1, True)})
+        self.assertEqual(MessageReaction.objects.count(), 1)
+        self.assertEqual(self.counts(self.react("❤️", "remove").json()), {})
+
+    def test_both_students_can_react_and_see_each_other(self):
+        self.client.login(username="student_b", password="password123")
+        self.react("👍")
+        self.client.login(username="student_a", password="password123")
+        self.react("👍")
+        data = self.client.get(self.reactions_url, {"ids": str(self.message.id)}).json()
+        self.assertEqual(self.counts(data["messages"][0]), {"👍": (2, True)})
+
+    def test_page_and_poll_include_reactions(self):
+        MessageReaction.objects.create(message=self.message, user=self.b, emoji="😂")
+        self.client.login(username="student_a", password="password123")
+        page = self.client.get(reverse("conversation_detail", args=[self.conv.id]))
+        self.assertContains(page, self.react_url)
+        self.assertContains(page, 'aria-pressed="false">😂 1</button>')
+        polled = self.client.get(reverse("conversation_poll", args=[self.conv.id])).json()["messages"][0]
+        self.assertEqual(polled["reaction_url"], self.react_url)
+        self.assertEqual(self.counts(polled), {"😂": (1, False)})
+
+    def test_rejects_unknown_emoji_and_action(self):
+        self.client.login(username="student_b", password="password123")
+        self.assertEqual(self.react("💩").status_code, 400)
+        self.assertEqual(self.react("🔥", "toggle").status_code, 400)
+        self.assertEqual(self.client.get(self.react_url).status_code, 405)
+        self.assertEqual(self.client.get(self.reactions_url, {"ids": "x"}).status_code, 400)
+
+    def test_outsiders_and_former_connections_cannot_react(self):
+        self.client.login(username="student_c", password="password123")
+        self.assertEqual(self.react("🔥").status_code, 403)
+        self.assertEqual(self.client.get(self.reactions_url, {"ids": str(self.message.id)}).status_code, 403)
+        # Once the connection is gone the chat is closed, reactions included
+        Connection.objects.all().delete()
+        self.client.login(username="student_b", password="password123")
+        self.assertEqual(self.react("🔥").status_code, 403)
+        self.assertFalse(MessageReaction.objects.exists())
+
+    def test_message_from_another_conversation_is_not_found(self):
+        Connection.objects.create(requester=self.a, receiver=self.c, status="ACCEPTED")
+        other = Conversation.get_or_create_for_users(self.a, self.c)
+        url = reverse("message_react", args=[other.id, self.message.id])
+        self.client.login(username="student_c", password="password123")
+        self.assertEqual(self.client.post(url, {"emoji": "🔥", "action": "add"}).status_code, 404)
 
 
 class BlockTestCase(TestCase):
@@ -426,6 +565,221 @@ class SuggestionTestCase(TestCase):
         self.assertNotIn("mutual", self.suggestions())
         self.assertNotIn("clubmate", self.suggestions())
 
-    def test_search_still_finds_anyone(self):
+    def test_search_leaves_out_existing_connections(self):
         response = self.client.get(reverse("inbox"), {"q": "colin"})
-        self.assertEqual([u.username for u in response.context["other_users"]], ["friend"])
+        self.assertEqual(response.context["other_users"], [])
+
+    def test_search_finds_students_you_have_pending_requests_with(self):
+        Connection.objects.create(requester=self.me, receiver=self.mutual)
+        response = self.client.get(reverse("inbox"), {"q": "mia"})
+        self.assertEqual([u.username for u in response.context["other_users"]], ["mutual"])
+
+    def test_suggestions_show_top_five(self):
+        for i in range(3):
+            self.make(f"extra{i}", f"Extra{i}", "Art")
+        self.assertEqual(len(self.suggestions()), 5)
+
+
+class DirectoryTestCase(TestCase):
+    """Find & Connect search and filters."""
+
+    def setUp(self):
+        from clubs.models import Club, ClubMembership
+        from users.models import InterestTag
+
+        self.me = self.make("me", "Fran", "Fresh", 2030, "Computer Science")
+        self.senior = self.make("senior", "Sara", "Senior", 2027, "Computer Science", "Mathematics")
+        self.junior = self.make("junior", "Jack", "Junior", 2028, "Economics")
+        self.private = self.make("private", "Pat", "Private", 2027, "Computer Science")
+        self.private.profile.visibility = "connections"
+        self.private.profile.save()
+        self.unfinished = User.objects.create_user(username="unfinished", first_name="Una", password="password123")
+
+        self.robotics = Club.objects.create(name="Robotics Club", slug="robotics")
+        self.chess = Club.objects.create(name="Chess Club", slug="chess")
+        ClubMembership.objects.create(club=self.robotics, user=self.senior)
+        ClubMembership.objects.create(club=self.robotics, user=self.private)
+        ClubMembership.objects.create(club=self.chess, user=self.junior, show_on_profile=False)
+
+        self.hiking = InterestTag.objects.create(name="Hiking")
+        self.coding = InterestTag.objects.create(name="Coding")
+        self.senior.profile.interests.add(self.coding)
+        self.junior.profile.interests.add(self.hiking)
+        self.private.profile.interests.add(self.coding)
+
+        self.client.login(username="me", password="password123")
+
+    def make(self, username, first_name, last_name, class_year, major_1, major_2=""):
+        user = User.objects.create_user(
+            username=username, first_name=first_name, last_name=last_name, password="password123"
+        )
+        user.profile.class_year = class_year
+        user.profile.major_1 = major_1
+        user.profile.major_2 = major_2
+        user.profile.save()
+        return user
+
+    def results(self, **params):
+        response = self.client.get(reverse("inbox"), params)
+        return sorted(u.username for u in response.context["other_users"])
+
+    def test_search_by_first_last_or_full_name(self):
+        self.assertEqual(self.results(q="sara"), ["senior"])
+        self.assertEqual(self.results(q="junior"), ["junior"])
+        self.assertEqual(self.results(q="Sara Senior"), ["senior"])
+
+    def test_search_ignores_email(self):
+        self.senior.email = "sara@bc.edu"
+        self.senior.save()
+        self.assertEqual(self.results(q="sara@bc.edu"), [])
+
+    def test_unfinished_profiles_are_hidden(self):
+        self.assertEqual(self.results(q="una"), [])
+        self.assertNotIn("unfinished", self.results())
+
+    def test_filter_by_major_matches_either_major(self):
+        self.assertEqual(self.results(major="computer science"), ["private", "senior"])
+        self.assertEqual(self.results(major="math"), ["senior"])
+
+    def test_filter_by_class_year(self):
+        self.assertEqual(self.results(year=2028), ["junior"])
+
+    def test_filters_combine(self):
+        self.assertEqual(self.results(major="Computer Science", year=2027, q="sara"), ["senior"])
+
+    def test_filter_by_interest_skips_connections_only_profiles(self):
+        self.assertEqual(self.results(interest=self.coding.pk), ["senior"])
+        self.assertEqual(self.results(interest=[self.coding.pk, self.hiking.pk]), ["junior", "senior"])
+
+    def test_filter_by_club_skips_hidden_memberships_and_connections_only_profiles(self):
+        self.assertEqual(self.results(club=self.robotics.pk), ["senior"])
+        self.assertEqual(self.results(club=self.chess.pk), [])
+
+    def test_connections_only_profiles_match_on_name_year_and_major(self):
+        self.assertIn("private", self.results(q="pat"))
+        self.assertIn("private", self.results(year=2027, major="computer"))
+
+    def test_invalid_filter_values_are_ignored(self):
+        response = self.client.get(reverse("inbox"), {"year": "abc", "club": "999", "major": "Economics"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([u.username for u in response.context["other_users"]], ["junior"])
+
+    def test_blocked_students_are_not_found(self):
+        Block.objects.create(blocker=self.senior, blocked=self.me)
+        self.assertEqual(self.results(major="math"), [])
+
+    def test_year_filter_shows_class_standing(self):
+        from datetime import date
+        from .directory import class_standing
+
+        today = date(2026, 12, 1)
+        self.assertEqual(class_standing(2027, today), "Senior")
+        self.assertEqual(class_standing(2030, today), "Freshman")
+        self.assertEqual(class_standing(2031, today), "")
+        self.assertEqual(class_standing(2027, date(2027, 4, 1)), "Senior")
+        self.assertEqual(class_standing(2027, date(2027, 9, 1)), "")
+
+
+class ClubChatsTestCase(TestCase):
+    """Club group chats listed in Messages, with unread counts that also feed the sidebar badge."""
+
+    def setUp(self):
+        from clubs.models import Club, ClubMembership
+
+        self.me = User.objects.create_user(username="me", first_name="Malek", password="password123")
+        self.priya = User.objects.create_user(username="priya", first_name="Priya", password="password123")
+        self.hack = Club.objects.create(name="Hack BC", slug="hack-bc")
+        self.finance = Club.objects.create(name="Finance Club", slug="finance-club")
+        self.other = Club.objects.create(name="Chess Club", slug="chess-club")  # I'm not in this one
+        self.my_hack = ClubMembership.objects.create(club=self.hack, user=self.me)
+        ClubMembership.objects.create(club=self.finance, user=self.me)
+        for club in (self.hack, self.finance, self.other):
+            ClubMembership.objects.create(club=club, user=self.priya)
+        self.client.login(username="me", password="password123")
+
+    def club_chats(self):
+        return self.client.get(reverse("inbox")).context["club_chats"]
+
+    def test_lists_only_my_clubs_newest_chat_first(self):
+        self.finance.chat_messages.create(sender=self.priya, content="Meeting moved")
+        self.hack.chat_messages.create(sender=self.priya, content="Hackathon Saturday")
+        self.other.chat_messages.create(sender=self.priya, content="Not for me")
+
+        self.assertEqual([c.club.name for c in self.club_chats()], ["Hack BC", "Finance Club"])
+
+    def test_clubs_without_messages_still_listed_last(self):
+        self.finance.chat_messages.create(sender=self.priya, content="Hi all")
+
+        chats = self.club_chats()
+        self.assertEqual([c.club.name for c in chats], ["Finance Club", "Hack BC"])
+        self.assertIsNone(chats[1].last_message)
+        self.assertContains(self.client.get(reverse("inbox")), "No messages yet. Start the conversation!")
+
+    def test_preview_shows_latest_message_and_who_sent_it(self):
+        self.hack.chat_messages.create(sender=self.priya, content="First")
+        self.hack.chat_messages.create(sender=self.priya, content="See you at 7")
+
+        response = self.client.get(reverse("inbox"))
+        self.assertContains(response, "Priya: See you at 7")
+        self.assertContains(response, f'href="{self.hack.get_absolute_url()}?tab=chat"')
+
+        self.hack.chat_messages.create(sender=self.me, content="On my way")
+        self.assertContains(self.client.get(reverse("inbox")), "You: On my way")
+
+    def test_unread_counts_skip_my_messages_and_what_i_have_read(self):
+        first = self.hack.chat_messages.create(sender=self.priya, content="One")
+        self.hack.chat_messages.create(sender=self.priya, content="Two")
+        self.hack.chat_messages.create(sender=self.me, content="Mine")  # never unread for me
+        self.finance.chat_messages.create(sender=self.priya, content="Three")
+
+        chats = {c.club.name: c for c in self.club_chats()}
+        self.assertEqual(chats["Hack BC"].unread_count, 2)
+        self.assertEqual(chats["Finance Club"].unread_count, 1)
+
+        # Opening the club chat moves the read position forward (clubs' mark_read view)
+        self.my_hack.last_read_message_id = first.pk
+        self.my_hack.save()
+        chats = {c.club.name: c for c in self.club_chats()}
+        self.assertEqual(chats["Hack BC"].unread_count, 1)
+        self.assertEqual(self.client.get(reverse("inbox")).context["club_unread"], 2)
+
+    def test_sidebar_badge_includes_unread_club_messages(self):
+        self.hack.chat_messages.create(sender=self.priya, content="One")
+        self.other.chat_messages.create(sender=self.priya, content="Not my club")
+        Connection.objects.create(requester=self.priya, receiver=self.me, status="PENDING")
+
+        # 1 connection request + 1 unread club message
+        self.assertEqual(self.client.get(reverse("inbox")).context["messaging_badge"], 2)
+
+    def test_leaving_a_club_removes_its_chat(self):
+        self.hack.chat_messages.create(sender=self.priya, content="One")
+        self.my_hack.delete()
+
+        self.assertEqual([c.club.name for c in self.club_chats()], ["Finance Club"])
+        self.assertEqual(self.client.get(reverse("inbox")).context["messaging_badge"], 0)
+
+    def test_empty_state_points_to_clubs(self):
+        self.me.club_memberships.all().delete()
+
+        response = self.client.get(reverse("inbox"))
+        self.assertContains(response, "No club chats yet")
+        self.assertContains(response, f'href="{reverse("clubs:hub")}?tab=find"')
+
+
+class SafetyWarningTestCase(TestCase):
+    def test_upfront_payment_phrases(self):
+        for text in ["Venmo me $40", "can you zelle it", "Cash App works", "pay first please",
+                     "I need a $20 deposit", "Pay me upfront", "Buy a gift card", "paypal?"]:
+            with self.subTest(text=text):
+                self.assertEqual(safety_warning(text), PAYMENT_WARNING)
+
+    def test_links(self):
+        for text in ["https://example.com/pay", "go to www.deals.com", "check bit.ly/abc", "fridge-deals.xyz"]:
+            with self.subTest(text=text):
+                self.assertEqual(safety_warning(text), LINK_WARNING)
+
+    def test_ordinary_messages(self):
+        for text in ["Is this still available?", "Meet at the Rat at 3", "my email is me@bc.edu",
+                     "Can you do $50?", "I'll pay when we meet", ""]:
+            with self.subTest(text=text):
+                self.assertEqual(safety_warning(text), "")

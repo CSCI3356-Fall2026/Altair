@@ -5,14 +5,15 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Count, Q, F
-from django.http import Http404, HttpResponseBadRequest
+from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from events.models import Event
+from events.models import Event, notify_upcoming_cancelled
 from users.models import InterestTag
-from .forms import AnnouncementForm, ClubForm
+from users.image_editing import image_cards
+from .forms import AnnouncementForm, ClubForm, OSIVerificationForm
 from .models import Club, ClubAnnouncement, ClubJoinRequest, ClubMembership
 from . import services
 
@@ -34,7 +35,9 @@ def hub(request):
         chat_unread=Count("club__chat_messages", filter=(
             Q(club__chat_messages__pk__gt=F("last_read_message_id")) &
             ~Q(club__chat_messages__sender=request.user)
-        ))).order_by("club__name")
+        ), distinct=True),
+        member_count=Count("club__memberships", distinct=True),
+    ).order_by("club__name")
     clubs = Club.objects.annotate(member_count=Count("memberships", distinct=True)).order_by("name")
     query = request.GET.get("q", "").strip()
     category = request.GET.get("category", "")
@@ -77,8 +80,13 @@ def create(request):
             form.save_m2m()
             ClubMembership.objects.create(club=club, user=request.user, role="admin")
         messages.success(request, "Your club is ready. You're its first admin.")
+        if request.headers.get("X-Image-Editor") == "1":
+            return JsonResponse({"redirect": club.get_absolute_url()})
         return redirect(club)
-    return render(request, "clubs/form.html", {"form": form, "heading": "Create a club"})
+    if request.method == "POST" and request.headers.get("X-Image-Editor") == "1":
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
+    return render(request, "clubs/form.html", {"form": form, "heading": "Create a club",
+        "image_cards": image_cards(form.instance, (("logo", "Club logo", False), ("banner", "Club banner", True)))})
 
 
 @student_required
@@ -130,18 +138,39 @@ def manage(request, slug):
     with transaction.atomic():
         club = get_object_or_404(Club.objects.select_for_update(), slug=slug)
         member = services.require_manager(club, request.user)
+        previous_images = [(field.storage, field.name) for field in (
+            club.logo, club.banner, club.logo_original, club.banner_original) if field.name]
         form = ClubForm(request.POST if request.method == "POST" else None, request.FILES or None, instance=club)
         if request.method == "POST" and form.is_valid():
             form.save()
+            current_names = {field.name for field in (club.logo, club.banner, club.logo_original, club.banner_original)}
+            def clean_replaced_images():
+                import logging
+                for storage, name in previous_images:
+                    if name not in current_names:
+                        try:
+                            storage.delete(name)
+                        except Exception:
+                            logging.getLogger(__name__).warning("Could not delete replaced club image", exc_info=True)
+            transaction.on_commit(clean_replaced_images)
             messages.success(request, "Club details saved.")
+            if request.headers.get("X-Image-Editor") == "1":
+                from django.urls import reverse
+                return JsonResponse({"redirect": reverse("clubs:manage", kwargs={"slug": slug})})
             return redirect("clubs:manage", slug=slug)
+    if request.method == "POST" and request.headers.get("X-Image-Editor") == "1":
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
     members = list(club.memberships.select_related("user"))
     for target in members:
         target.removable = member.rank > target.rank
     return render(request, "clubs/manage.html", {
         "club": club, "membership": member, "form": form, "members": members,
+        "image_cards": image_cards(club, (("logo", "Club logo", False), ("banner", "Club banner", True))),
         "requests": club.join_requests.filter(status="pending").select_related("applicant"),
         "roles": ClubMembership.Role.choices,
+        "osi_form": OSIVerificationForm(),
+        "osi_application": club.osi_applications.first(),
+        "osi_eligible": len(members) >= 10,
     })
 
 
@@ -188,6 +217,8 @@ def delete(request, slug):
         error = None
         if request.method == "POST":
             if request.POST.get("confirmation") == club.name:
+                # The club's events go with it, so tell everyone who RSVP'd to an upcoming one
+                notify_upcoming_cancelled(club.events.all(), request.user)
                 club.delete()
                 messages.success(request, "Club deleted.")
                 return redirect("clubs:hub")
@@ -220,3 +251,21 @@ def announcement_delete(request, slug, pk):
         get_object_or_404(club.announcements, pk=pk).delete()
     messages.success(request, "Announcement deleted.")
     return redirect(f"{club.get_absolute_url()}?tab=announcements")
+
+
+@student_required
+@require_POST
+def apply_osi(request, slug):
+    club = get_object_or_404(Club, slug=slug)
+    services.require_manager(club, request.user)
+    form = OSIVerificationForm(request.POST)
+    if form.is_valid():
+        try:
+            services.apply_for_osi_verification(club, request.user, form.cleaned_data["asserted_osi_verified"])
+        except ValidationError as error:
+            messages.error(request, " ".join(error.messages))
+        else:
+            messages.success(request, "Your OSI verification application has been submitted for administrator review.")
+    else:
+        messages.error(request, "Confirm that your club is already recognized by OSI before applying.")
+    return redirect("clubs:manage", slug=slug)

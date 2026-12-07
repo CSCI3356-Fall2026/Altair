@@ -15,7 +15,7 @@
 <div class="msg-layout{% if not incoming_requests and not sent_requests %} msg-layout--single{% endif %}">
     <div class="msg-main">
         <!-- Active Conversations: the most frequent task, so it comes first -->
-        <section class="msg-card" aria-labelledby="conversations-heading">
+        <section class="msg-card" id="conversations" data-live-section aria-labelledby="conversations-heading">
             <div class="msg-section-head">
                 <h2 id="conversations-heading">Active Conversations</h2>
                 {% if total_unread %}<span class="count-pill">{{ total_unread }} unread</span>{% endif %}
@@ -23,7 +23,7 @@
 
             {% for conv in conversations %}
                 <a class="conv-row{% if conv.unread_count %} is-unread{% endif %}" href="{% url 'conversation_detail' conv.id %}">
-                    <span class="avatar" aria-hidden="true">{{ conv.other_user|initials }}</span>
+                    <span class="avatar" aria-hidden="true">{% include "messaging/avatar_content.html" with person=conv.other_user %}</span>
                     <span class="conv-body">
                         <span class="conv-top">
                             <span class="conv-name">{{ conv.other_user.get_full_name|default:conv.other_user.username }}{% for listing in conv.listings %}{% if forloop.first %} <span class="conv-about">About: {{ listing.title }}{% if conv.listings|length > 1 %} +{{ conv.listings|length|add:"-1" }}{% endif %}</span>{% endif %}{% endfor %}</span>
@@ -53,37 +53,131 @@
             {% endfor %}
         </section>
 
+        <!-- Club Chats: the group chats from your clubs, which open on the club's own chat tab -->
+        <section class="msg-card" id="club-chats" data-live-section aria-labelledby="club-chats-heading">
+            <div class="msg-section-head">
+                <h2 id="club-chats-heading">Club Chats</h2>
+                {% if club_unread %}<span class="count-pill">{{ club_unread }} unread</span>{% endif %}
+            </div>
+
+            {% for chat in club_chats %}
+                <a class="conv-row club-chat-row{% if chat.unread_count %} is-unread{% endif %}" href="{{ chat.club.get_absolute_url }}?tab=chat">
+                    {% include "clubs/logo.html" with club=chat.club %}
+                    <span class="conv-body">
+                        <span class="conv-top">
+                            <span class="conv-name">{{ chat.club.name }}</span>
+                            {% if chat.last_message %}
+                                <time class="conv-time" datetime="{{ chat.last_message.created_at|date:'c' }}" title="{{ chat.last_message.created_at|date:'M j, g:i a' }}">{{ chat.last_message.created_at|short_time }}</time>
+                            {% endif %}
+                        </span>
+                        <span class="conv-bottom">
+                            <span class="conv-preview">
+                                {% if chat.last_message %}
+                                    {% if chat.last_message.sender_id == user.id %}You{% elif chat.last_message.sender %}{{ chat.last_message.sender.first_name|default:chat.last_message.sender.username }}{% else %}Former member{% endif %}: {{ chat.last_message.content|truncatechars:80 }}
+                                {% else %}
+                                    No messages yet. Start the conversation!
+                                {% endif %}
+                            </span>
+                            {% if chat.unread_count %}<span class="unread-badge">{{ chat.unread_count }} new</span>{% endif %}
+                        </span>
+                    </span>
+                </a>
+            {% empty %}
+                <div class="empty-state conversation-empty-state">
+                    <div class="conversation-empty-center">
+                        <p class="empty-title">No club chats yet</p>
+                    </div>
+                    <p class="conversation-empty-help">Every club has a group chat. <a href="{% url 'clubs:hub' %}?tab=find">Find a club to join</a> and its chat shows up here.</p>
+                </div>
+            {% endfor %}
+        </section>
+
         <!-- Student Directory & Connection Initiation Section -->
         <section class="msg-card" id="find-students" aria-labelledby="find-heading">
             <div class="msg-section-head">
                 <h2 id="find-heading">Find &amp; Connect with BC Students</h2>
             </div>
-            <form method="get" class="search-form" role="search">
-                <input type="search" name="q" value="{{ search_query }}" placeholder="Search by name or major" aria-label="Search students by name or major">
-                <button type="submit" class="btn-primary">Search</button>
+            <form method="get" action="#find-students" class="directory-form" role="search">
+                <div class="search-form">
+                    <input type="search" name="q" value="{{ filters.q }}" placeholder="Search students by name" aria-label="Search students by name" maxlength="100">
+                    <button type="submit" class="btn-primary">Search</button>
+                </div>
+
+                <details class="directory-filters"{% if filter_count %} open{% endif %}>
+                    <summary>Filters{% if filter_count %} <span class="count-pill">{{ filter_count }}</span>{% endif %}</summary>
+                    <div class="directory-filter-grid">
+                        <label>Major
+                            <input type="text" name="major" value="{{ filters.major }}" placeholder="e.g. Computer Science" maxlength="100">
+                        </label>
+                        <label>Class year
+                            <select name="year">
+                                {% for value, label in directory_form.fields.year.choices %}
+                                    <option value="{{ value }}"{% if value == filters.year %} selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <label>Club
+                            <select name="club">
+                                <option value="">Any club</option>
+                                {% for club in directory_form.fields.club.queryset %}
+                                    <option value="{{ club.pk }}"{% if club == filters.club %} selected{% endif %}>{{ club.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <div class="interest-filter">
+                            <span class="interest-filter-label" id="interest-filter-label">Interests</span>
+                            <details class="interest-dropdown">
+                                <summary aria-labelledby="interest-filter-label interest-dropdown-value">
+                                    <span id="interest-dropdown-value">{% if filters.interests %}{{ filters.interests|length }} selected{% else %}Any interest{% endif %}</span>
+                                </summary>
+                                <div class="interest-dropdown-menu">
+                                    <input type="search" id="interest-search" placeholder="Search interests..." aria-label="Search interests" aria-controls="interest-options">
+                                    <div class="interest-options" id="interest-options">
+                                        {% for tag in directory_form.fields.interest.queryset %}
+                                            <label class="interest-option">
+                                                <input type="checkbox" name="interest" value="{{ tag.pk }}"{% if tag in filters.interests %} checked{% endif %}>
+                                                <span>{{ tag.name }}</span>
+                                            </label>
+                                        {% empty %}
+                                            <p class="interest-empty">No interest tags available yet.</p>
+                                        {% endfor %}
+                                    </div>
+                                    <p class="interest-empty" id="interest-no-results" hidden>No matching interests.</p>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                    <div class="directory-filter-actions">
+                        <button type="submit" class="btn-primary btn-sm">Apply filters</button>
+                        {% if filters.interests %}<span class="filter-hint">Interests match any you pick</span>{% endif %}
+                        {% if searching %}<a href="{% url 'inbox' %}#find-students" class="clear-link">Clear all</a>{% endif %}
+                    </div>
+                </details>
             </form>
-            {% if search_query %}
+
+            {% if searching %}
                 <p class="search-summary">
-                    {{ other_users|length }} result{{ other_users|length|pluralize }} for &ldquo;{{ search_query }}&rdquo;
-                    &middot; <a href="{% url 'inbox' %}" class="clear-link">Clear</a>
+                    {% if result_count > result_limit %}
+                        Showing the top {{ result_limit }} of {{ result_count }} students &middot; narrow your search to see more
+                    {% else %}
+                        {{ result_count }} student{{ result_count|pluralize }} found
+                    {% endif %}
+                    &middot; <a href="{% url 'inbox' %}#find-students" class="clear-link">Clear</a>
                 </p>
+            {% elif other_users %}
+                <h3 class="msg-subhead">Suggested for you</h3>
             {% endif %}
 
             {% for u in other_users %}
                 <div class="person-row">
-                    <span class="avatar avatar-sm" aria-hidden="true">{{ u|initials }}</span>
+                    <span class="avatar avatar-sm" aria-hidden="true">{% include "messaging/avatar_content.html" with person=u %}</span>
                     <div class="person-info">
                         <a class="person-name" href="{% url 'student_profile' u.id %}">{{ u.get_full_name|default:u.username }}</a>
-                        <span class="person-meta">Class of {{ u.profile.class_year|default:"N/A" }} &middot; {{ u.profile.major_1|default:"BC Student" }}</span>
+                        <span class="person-meta">Class of {{ u.profile.class_year }}{% if u.class_standing %} ({{ u.class_standing }}){% endif %} &middot; {{ u.profile.major_1 }}{% if u.profile.major_2 %} &amp; {{ u.profile.major_2 }}{% endif %}</span>
+                        {% if u.suggestion_reason %}<span class="person-reason">{{ u.suggestion_reason }}</span>{% endif %}
                     </div>
                     <div class="person-action">
-                        {% if u.connection_status == "ACCEPTED" %}
-                            {% if u.conversation_id %}
-                                <a href="{% url 'conversation_detail' u.conversation_id %}" class="btn-outline btn-sm">Message</a>
-                            {% else %}
-                                <span class="status-text status-connected">Connected &check;</span>
-                            {% endif %}
-                        {% elif u.connection_status == "SENT" %}
+                        {% if u.connection_status == "SENT" %}
                             <span class="status-text">Requested</span>
                         {% elif u.connection_status == "RECEIVED" %}
                             <a href="#requests" class="btn-primary btn-sm">Respond</a>
@@ -93,8 +187,15 @@
                     </div>
                 </div>
             {% empty %}
-                <p class="empty-inline">No students match your search.</p>
+                {% if searching %}
+                    <p class="empty-inline">No students match your search. Try fewer filters or a shorter major, like &ldquo;Math&rdquo;.</p>
+                {% else %}
+                    <p class="empty-inline">No suggestions right now. Search by name or use the filters to find students.</p>
+                {% endif %}
             {% endfor %}
+            {% if showing_suggestions and other_users %}
+                <p class="search-hint">Suggestions are based on mutual connections, shared clubs, interests, and major. Search or use the filters to find anyone else.</p>
+            {% endif %}
         </section>
     </div>
 
@@ -109,7 +210,7 @@
             {% for req in incoming_requests %}
                 <article class="request">
                     <div class="person">
-                        <span class="avatar" aria-hidden="true">{{ req.requester|initials }}</span>
+                        <span class="avatar" aria-hidden="true">{% include "messaging/avatar_content.html" with person=req.requester %}</span>
                         <div>
                             <a class="person-name" href="{% url 'student_profile' req.requester.id %}">{{ req.requester.get_full_name|default:req.requester.username }}</a>
                             <div class="person-meta">
@@ -125,6 +226,7 @@
                         {% csrf_token %}
                         <button type="submit" name="action" value="accept" class="btn-primary">Accept</button>
                         <button type="submit" name="action" value="decline" class="btn-outline">Decline</button>
+                        <a href="{% url 'block_user' req.requester.id %}" class="link-button link-danger request-block">Block</a>
                     </form>
                 </article>
             {% endfor %}
@@ -133,7 +235,7 @@
                 <h3 class="msg-subhead">Sent &middot; waiting for a reply</h3>
                 {% for req in sent_requests %}
                     <div class="person-row">
-                        <span class="avatar avatar-sm" aria-hidden="true">{{ req.receiver|initials }}</span>
+                        <span class="avatar avatar-sm" aria-hidden="true">{% include "messaging/avatar_content.html" with person=req.receiver %}</span>
                         <div class="person-info">
                             <span class="person-name">{{ req.receiver.get_full_name|default:req.receiver.username }}</span>
                             <span class="person-meta">Sent {{ req.created_at|timesince }} ago</span>
@@ -149,4 +251,75 @@
     </div>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Live inbox: re-fetch this page every few seconds and swap in only the chat lists,
+// so new messages show up without a reload wiping the directory search or filters
+(() => {
+    const sections = document.querySelectorAll("[data-live-section]");
+    if (!sections.length) return;
+
+    async function refresh() {
+        if (document.hidden) return;
+        try {
+            const response = await fetch(window.location.href, { headers: { Accept: "text/html" } });
+            if (!response.ok) return;
+            const page = new DOMParser().parseFromString(await response.text(), "text/html");
+            sections.forEach((section) => {
+                const fresh = page.getElementById(section.id);
+                if (fresh && fresh.innerHTML !== section.innerHTML) section.innerHTML = fresh.innerHTML;
+            });
+        } catch (error) {
+            // Offline or the server hiccuped; try again on the next tick
+        }
+    }
+
+    setInterval(refresh, 5000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+})();
+</script>
+<script>
+(() => {
+    const dropdown = document.querySelector(".interest-dropdown");
+    if (!dropdown) return;
+    const search = document.getElementById("interest-search");
+    const options = dropdown.querySelectorAll(".interest-option");
+    const noResults = document.getElementById("interest-no-results");
+    const value = document.getElementById("interest-dropdown-value");
+
+    search.addEventListener("input", () => {
+        const query = search.value.trim().toLowerCase();
+        let visible = 0;
+        options.forEach((option) => {
+            const matches = option.textContent.toLowerCase().includes(query);
+            option.hidden = !matches;
+            if (matches) visible += 1;
+        });
+        noResults.hidden = visible !== 0 || options.length === 0;
+    });
+    // Enter in the search box filters the list instead of submitting the form
+    search.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") event.preventDefault();
+    });
+
+    dropdown.addEventListener("change", () => {
+        const count = dropdown.querySelectorAll("input[type=checkbox]:checked").length;
+        value.textContent = count ? `${count} selected` : "Any interest";
+    });
+    dropdown.addEventListener("toggle", () => {
+        if (dropdown.open) search.focus();
+    });
+    document.addEventListener("click", (event) => {
+        if (dropdown.open && !dropdown.contains(event.target)) dropdown.open = false;
+    });
+    dropdown.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            dropdown.open = false;
+            dropdown.querySelector("summary").focus();
+        }
+    });
+})();
+</script>
 {% endblock %}

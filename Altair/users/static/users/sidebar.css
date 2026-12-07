@@ -3,6 +3,9 @@
 
 .sidebar {
     position: fixed;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
     inset: 0 auto 0 0;
     width: var(--sidebar-width);
     background: white;
@@ -14,15 +17,13 @@
 }
 
 .sidebar .bc-logo {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 84px;
-    height: 76px;
-    margin: 0 auto 26px;
+    display: block;
+    flex: none;
+    width: 100%;
+    margin-bottom: 26px;
     text-decoration: none;
     background: transparent;
-    border-radius: 12px;
+    border-radius: 18%;
 }
 
 .side-nav a {
@@ -60,10 +61,8 @@
 }
 
 .side-sign-out {
-    position: absolute;
-    left: 16px;
-    right: 16px;
-    bottom: 30px;
+    margin-top: auto;
+    padding-top: 12px;
 }
 
 .side-sign-out button {
@@ -93,24 +92,26 @@
 }
 @media(max-width:600px) {
     :root {--sidebar-width:76px;}
-    .sidebar {padding:18px 6px;font-size:12px;}
+    .sidebar {padding:18px 6px 30px;font-size:12px;}
     .sidebar .side-nav a {padding:9px 3px;font-size:11px;text-align:center;}
-    .sidebar .bc-logo {margin-inline:auto;}
-    .side-sign-out {left:4px;right:4px;}
     .sidebar .side-sign-out button {font-size:11px;padding:8px 3px;}
 }
 
 /* Brand artwork remains proportional on both desktop and compact sidebars. */
 .sidebar .bc-logo img {
     display: block;
-    max-width: 100%;
-    max-height: 100%;
-    width: 72px;
-    height: 72px;
-    object-fit: contain;
+    width: 100%;
+    height: auto;
 }
 .sidebar .bc-logo:hover { background: var(--tag-bg); }
-@media (max-width: 600px) {
-    .sidebar .bc-logo { width: 56px; height: 62px; }
-    .sidebar .bc-logo img { width: 52px; height: 52px; }
+
+/* Inset borders avoid shifting navigation items on hover. */
+.sidebar .side-nav a { transition: background-color .15s, box-shadow .15s, color .15s; }
+.sidebar .side-nav a:not(.active):hover,
+.sidebar .side-nav a:not(.active):focus-visible {
+    background: var(--tag-bg, #f5edef);
+    color: var(--maroon);
+    box-shadow: inset 0 0 0 1px var(--maroon);
 }
+.sidebar .side-nav a.active:hover { box-shadow: inset 0 0 0 2px #ffffff66; }
+.sidebar .side-nav a:focus-visible { outline: 2px solid var(--maroon); outline-offset: 2px; }

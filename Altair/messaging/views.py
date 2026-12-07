@@ -9,23 +9,36 @@ from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.dateformat import format as date_format
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.timezone import localtime
+from django.views.decorators.http import require_GET, require_POST
 
+from notifications.models import Notification
+
+from users.privacy import visible_picture_url
+
+from .club_chats import club_chats_for
+from .directory import DirectoryFilterForm, class_standing, discoverable_students, filter_students, is_filtering
 from .forms import ConnectionRequestForm, MessageForm
-from .models import Block, Connection, Conversation, Message
-from .permissions import blocked_user_ids, can_message, live_inquiries_by_conversation, messageable_user_ids
+from .models import Block, Connection, Conversation, Message, MessageReaction
+from .permissions import can_message, live_inquiries_by_conversation, messageable_user_ids
+from .safety import warning_for
 from .suggestions import rank_students
 from .templatetags.messaging_extras import day_label
 
 User = get_user_model()
 
-# How many suggestions Find & Connect shows before you search
-SUGGESTION_LIMIT = 6
+# How many suggestions Find & Connect shows before you search or filter
+SUGGESTION_LIMIT = 5
+# Most students a search or filter lists at once; the best matches come first
+RESULT_LIMIT = 50
 
 
 @login_required
 def inbox(request):
-    search_query = request.GET.get("q", "").strip()
+    directory_form = DirectoryFilterForm(request.GET or None)
+    filters = directory_form.filters()
+    searching = is_filtering(filters)
 
     incoming_requests = list(
         Connection.objects.filter(receiver=request.user, status="PENDING")
@@ -36,24 +49,8 @@ def inbox(request):
         .select_related("receiver__profile")
     )
 
-    # Student Discovery / Search Directory right from Messages inbox
-    # Blocks hide students from each other in both directions
-    other_users = list(
-        User.objects.filter(is_active=True)
-        .exclude(id=request.user.id)
-        .exclude(id__in=blocked_user_ids(request.user))
-        .select_related("profile")
-    )
-    if search_query:
-        search_lower = search_query.lower()
-        other_users = [
-            u for u in other_users
-            if search_lower in u.username.lower()
-            or search_lower in u.first_name.lower()
-            or search_lower in u.last_name.lower()
-            or search_lower in u.email.lower()
-            or (u.profile and search_lower in u.profile.major_1.lower())
-        ]
+    # Find & Connect: students you can discover, narrowed by any search or filters
+    other_users = list(filter_students(discoverable_students(request.user), filters))
 
     # Direction matters for pending requests, so the directory can say "Requested" vs "Respond"
     connection_status_map = {}
@@ -71,7 +68,6 @@ def inbox(request):
     messageable_ids = messageable_user_ids(request.user)
     inquiries_by_conv = live_inquiries_by_conversation(request.user)
     conversations = []
-    conversation_by_user = {}
     for conv in request.user.conversations.prefetch_related("messages", "participants").order_by("-updated_at"):
         # Templates can't pass request.user to get_other_participant(), so resolve it here
         conv.other_user = conv.get_other_participant(request.user)
@@ -85,24 +81,40 @@ def inbox(request):
             1 for m in thread if not m.is_read and m.sender_id != request.user.id
         )
         conversations.append(conv)
-        conversation_by_user[conv.other_user.id] = conv.id
 
+    # Find & Connect is for meeting new students, so existing connections never show up there.
+    # Pending requests still show in results so you can see where you stand.
+    other_users = [u for u in other_users if connection_status_map.get(u.id) != "ACCEPTED"]
     for u in other_users:
         u.connection_status = connection_status_map.get(u.id)
-        u.conversation_id = conversation_by_user.get(u.id)
+        u.class_standing = class_standing(u.profile.class_year)
     other_users = rank_students(request.user, other_users)
-    if not search_query:
+    if searching:
+        result_count = len(other_users)
+        other_users = other_users[:RESULT_LIMIT]
+    else:
         # Without a search, suggest students you have no connection or request with yet
         other_users = [u for u in other_users if u.connection_status is None][:SUGGESTION_LIMIT]
+        result_count = len(other_users)
+
+    # Group chats from the clubs you're in; each row links to that club's chat tab
+    club_chats = club_chats_for(request.user)
 
     context = {
         "incoming_requests": incoming_requests,
         "sent_requests": sent_requests,
         "conversations": conversations,
         "total_unread": sum(conv.unread_count for conv in conversations),
+        "club_chats": club_chats,
+        "club_unread": sum(chat.unread_count for chat in club_chats),
         "other_users": other_users,
-        "search_query": search_query,
-        "showing_suggestions": not search_query,
+        "result_count": result_count,
+        "result_limit": RESULT_LIMIT,
+        "directory_form": directory_form,
+        "filters": filters,
+        "filter_count": sum(bool(filters[k]) for k in ("major", "year", "club", "interests")),
+        "searching": searching,
+        "showing_suggestions": not searching,
     }
     return render(request, "messaging/inbox.html", context)
 
@@ -226,6 +238,11 @@ def block_user(request, user_id):
         messages.error(request, "You cannot block yourself.")
         return redirect("inbox")
     other_name = other_user.get_full_name() or other_user.username
+    # Where Cancel goes, e.g. back to their profile; after blocking, that page is hidden, so it's Messages
+    back_url = request.GET.get("next", "")
+    if not url_has_allowed_host_and_scheme(back_url, allowed_hosts={request.get_host()},
+                                           require_https=request.is_secure()):
+        back_url = reverse("inbox")
 
     if request.method == "POST":
         with transaction.atomic():
@@ -237,7 +254,7 @@ def block_user(request, user_id):
         messages.success(request, f"Blocked {other_name}. You can unblock them in Settings.")
         return redirect("inbox")
 
-    return render(request, "messaging/block_user.html", {"other_user": other_user})
+    return render(request, "messaging/block_user.html", {"other_user": other_user, "back_url": back_url})
 
 
 @login_required
@@ -254,14 +271,12 @@ def unblock_user(request, user_id):
 GROUP_WINDOW = timedelta(seconds=120)
 
 
-def chat_identity(user):
-    """Name, avatar and initials shown on a chat bubble, matching the club chat."""
+def chat_identity(user, viewer):
+    """Name, avatar and initials shared by the chat header and bubbles, as the viewer may see them."""
     name = user.get_full_name() or user.username
-    profile = getattr(user, "profile", None)
-    picture = profile.profile_picture if profile else None
     return {
         "sender": name,
-        "avatar_url": picture.url if picture else "",
+        "avatar_url": visible_picture_url(viewer, user),
         "initials": "".join(word[0] for word in name.split()[:2]).upper(),
     }
 
@@ -276,6 +291,16 @@ def continues(message, previous):
     if localtime(message.timestamp).date() != localtime(previous.timestamp).date():
         return False
     return timedelta(0) <= message.timestamp - previous.timestamp <= GROUP_WINDOW
+
+
+def mark_conversation_read(conversation, user):
+    """Marks the other student's messages read, and clears this chat's message notification with them."""
+    conversation.messages.filter(is_read=False).exclude(sender=user).update(is_read=True)
+    user.notifications.filter(
+        kind=Notification.MESSAGE,
+        url=reverse("conversation_detail", args=[conversation.pk]),
+        is_read=False,
+    ).update(is_read=True)
 
 
 @login_required
@@ -295,7 +320,7 @@ def conversation_detail(request, conversation_id):
         return redirect("inbox")
 
     # Mark incoming unread messages as read
-    conversation.messages.filter(is_read=False).exclude(sender=request.user).update(is_read=True)
+    mark_conversation_read(conversation, request.user)
 
     if request.method == "POST":
         # Pre-fill sender/conversation so Message.clean() can validate participation
@@ -315,13 +340,16 @@ def conversation_detail(request, conversation_id):
         "autofocus": True,
     })
 
-    chat_messages = list(conversation.messages.select_related("listing"))
-    identities = {u.pk: chat_identity(u) for u in (request.user, other_user)}
+    chat_messages = list(conversation.messages.select_related("listing").prefetch_related("reactions"))
+    identities = {u.pk: chat_identity(u, request.user) for u in (request.user, other_user)}
+    is_marketplace_chat = conversation.inquiries.exists()
     previous = None
     for m in chat_messages:
         m.card_kicker = card_kicker(m, request.user, other_user)
+        m.safety_warning = warning_for(m, request.user, is_marketplace_chat)
         m.identity = identities[m.sender_id]
         m.continuation = continues(m, previous)
+        m.reaction_summary = reaction_summary(m, request.user)
         previous = m
     my_messages = [m for m in chat_messages if m.sender_id == request.user.id]
     connection = Connection.objects.filter(
@@ -333,10 +361,13 @@ def conversation_detail(request, conversation_id):
         "conversation": conversation,
         "other_user": other_user,
         "chat_messages": chat_messages,
+        "other_identity": identities[other_user.pk],
         # Only the newest sent message carries a Sent/Read receipt
         "last_sent_id": my_messages[-1].id if my_messages else None,
         "connected_since": connection.updated_at if connection else None,
         "inquiries": live_inquiries_by_conversation(request.user).get(conversation.id, []),
+        # Reporting is a marketplace feature, so plain DMs between connections don't offer it
+        "is_marketplace_chat": is_marketplace_chat,
         "form": form,
     }
     return render(request, "messaging/conversation_detail.html", context)
@@ -354,16 +385,17 @@ def conversation_poll(request, conversation_id):
     if not can_message(request.user, other_user):
         return JsonResponse({"error": "Messaging in this conversation is closed."}, status=403)
 
-    conversation.messages.filter(is_read=False).exclude(sender=request.user).update(is_read=True)
+    mark_conversation_read(conversation, request.user)
 
     try:
         after_id = int(request.GET.get("after", 0))
     except ValueError:
         after_id = 0
 
-    new_messages = conversation.messages.filter(id__gt=after_id).select_related("listing")
-    identities = {u.pk: chat_identity(u) for u in (request.user, other_user)}
+    new_messages = conversation.messages.filter(id__gt=after_id).select_related("listing").prefetch_related("reactions")
+    identities = {u.pk: chat_identity(u, request.user) for u in (request.user, other_user)}
     read_ids = conversation.messages.filter(sender=request.user, is_read=True).values_list("id", flat=True)
+    is_marketplace_chat = conversation.inquiries.exists()
 
     return JsonResponse({
         "messages": [
@@ -379,11 +411,72 @@ def conversation_poll(request, conversation_id):
                 "day": date_format(localtime(m.timestamp), "Y-m-d"),
                 "day_label": day_label(m.timestamp),
                 "listing": listing_card(m, request.user, other_user),
+                "warning": warning_for(m, request.user, is_marketplace_chat),
+                "reaction_url": reverse("message_react", args=[conversation.pk, m.pk]),
+                "reactions": reaction_summary(m, request.user),
             }
             for m in new_messages
         ],
         "read_ids": list(read_ids),
     })
+
+
+def reaction_summary(message, user):
+    """Every emoji with its count and whether you picked it; expects message.reactions prefetched."""
+    reactions = list(message.reactions.all())
+    return [{"emoji": emoji, "label": label,
+             "count": sum(r.emoji == emoji for r in reactions),
+             "mine": any(r.emoji == emoji and r.user_id == user.pk for r in reactions)}
+            for emoji, label in MessageReaction.EMOJIS]
+
+
+def open_conversation_or_error(request, conversation_id):
+    """The conversation if you can still message in it, else a JSON error response."""
+    conversation = get_object_or_404(Conversation, id=conversation_id)
+    if request.user not in conversation.participants.all():
+        return None, JsonResponse({"error": "You are not a participant in this conversation."}, status=403)
+    if not can_message(request.user, conversation.get_other_participant(request.user)):
+        return None, JsonResponse({"error": "Messaging in this conversation is closed."}, status=403)
+    return conversation, None
+
+
+@login_required
+@require_POST
+def message_react(request, conversation_id, message_id):
+    """Add or remove your reaction; picking a different emoji replaces your old one."""
+    conversation, error = open_conversation_or_error(request, conversation_id)
+    if error:
+        return error
+    message = get_object_or_404(conversation.messages, pk=message_id)
+    emoji = request.POST.get("emoji")
+    action = request.POST.get("action")
+    if emoji not in dict(MessageReaction.EMOJIS) or action not in ("add", "remove"):
+        return JsonResponse({"error": "Choose a supported reaction and action."}, status=400)
+    with transaction.atomic():
+        if action == "add":
+            message.reactions.update_or_create(user=request.user, defaults={"emoji": emoji})
+        else:
+            message.reactions.filter(user=request.user, emoji=emoji).delete()
+    return JsonResponse({"id": message.pk, "reactions": reaction_summary(message, request.user)})
+
+
+@login_required
+@require_GET
+def conversation_reactions(request, conversation_id):
+    """Current reactions for up to 100 message ids, polled so the other student's reactions show up live."""
+    conversation, error = open_conversation_or_error(request, conversation_id)
+    if error:
+        return error
+    try:
+        ids = [int(value) for value in request.GET.get("ids", "").split(",") if value]
+    except ValueError:
+        return JsonResponse({"error": "Invalid message id."}, status=400)
+    if len(ids) > 100:
+        return JsonResponse({"error": "Too many messages."}, status=400)
+    return JsonResponse({"messages": [
+        {"id": m.pk, "reactions": reaction_summary(m, request.user)}
+        for m in conversation.messages.filter(pk__in=ids).prefetch_related("reactions")
+    ]})
 
 
 @login_required

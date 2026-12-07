@@ -1,0 +1,18 @@
+                    <section class="image-fields" aria-label="Profile images">
+                        {% for card in image_cards %}
+                        <section class="image-card {% if card.banner %}image-card-banner{% endif %}" data-image-field="{{ card.name }}">
+                            <h3>{{ card.title }} <span class="optional">Optional</span></h3>
+                            <div class="image-actions">
+                                <button type="button" data-action="choose" class="image-button">{% if card.url %}Replace{% else %}Choose image{% endif %}</button>
+                                <button type="button" data-action="adjust" class="image-button" {% if not card.url %}hidden{% endif %}>Adjust crop</button>
+                                <button type="button" data-action="remove" class="image-button danger" {% if not card.url %}hidden{% endif %}>Remove</button>
+                                <button type="button" data-action="undo" class="image-button" hidden>Undo</button>
+                            </div>
+                            <p class="image-status" role="status"></p>
+                            <input type="file" name="{{ card.name }}" accept="image/jpeg,image/png,image/webp" hidden>
+                            <input type="checkbox" name="{{ card.name }}-clear" hidden>
+                            <input type="hidden" name="{{ card.name }}_crop">
+                        </section>
+                        {% endfor %}
+                        <div id="editor-form-errors" role="alert" tabindex="-1"></div>
+                    </section>

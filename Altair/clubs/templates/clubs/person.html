@@ -1,11 +1,13 @@
-<div class="person">
+{% load profile_privacy %}<div class="person">
     <a class="person-link" href="{% url 'student_profile' member.user_id %}">
         <span class="person-avatar">
-            {% if member.user.profile.profile_picture %}
-                <img src="{{ member.user.profile.profile_picture.url }}" alt="">
+            {% with picture=member.user|picture_url:request.user %}
+            {% if picture %}
+                <img src="{{ picture }}" alt="">
             {% else %}
                 {{ member.user.username|first|upper }}
             {% endif %}
+            {% endwith %}
         </span>
         <span>
             <strong>

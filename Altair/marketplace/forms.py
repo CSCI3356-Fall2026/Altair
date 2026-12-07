@@ -1,7 +1,7 @@
 from django import forms
 
 from .categories import CATEGORY_GROUPS
-from .models import MAX_TAGS, Listing, SellerRating
+from .models import MAX_TAGS, Listing, Report, SellerRating
 
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
@@ -62,3 +62,24 @@ class RatingForm(forms.ModelForm):
         widgets = {
             "note": forms.TextInput(attrs={"placeholder": "Add a note for their rating (optional)"}),
         }
+
+
+class ReportForm(forms.ModelForm):
+    class Meta:
+        model = Report
+        fields = ["reason", "details"]
+        labels = {"reason": "What's wrong?", "details": "Details"}
+        help_texts = {"details": "Optional. What happened, and when? Moderators read every report."}
+        widgets = {
+            "reason": forms.RadioSelect,
+            "details": forms.Textarea(attrs={"rows": 4, "maxlength": 1000}),
+        }
+
+    def __init__(self, *args, about_listing=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        choices = [c for c in Report.Reason.choices if c[0]]
+        if not about_listing:
+            # A student report has no item to be fake or prohibited
+            excluded = {Report.Reason.MISREPRESENTED, Report.Reason.PROHIBITED}
+            choices = [c for c in choices if c[0] not in excluded]
+        self.fields["reason"].choices = choices

@@ -16,5 +16,7 @@ urlpatterns = [
     path("<int:pk>/confirm/", views.listing_confirm, name="confirm"),
     path("<int:pk>/rate/", views.listing_rate, name="rate"),
     path("<int:pk>/message/", views.listing_message, name="message"),
+    path("<int:pk>/report/", views.report_listing, name="report_listing"),
+    path("report/student/<int:user_id>/", views.report_user, name="report_user"),
     path("inquiries/<int:inquiry_id>/close/", views.close_inquiry, name="close_inquiry"),
 ]
