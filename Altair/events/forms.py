@@ -4,6 +4,7 @@ from django.utils import timezone
 
 from .models import Event
 from clubs.models import Club
+from users.image_editing import strip_metadata
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
@@ -77,8 +78,7 @@ class EventForm(forms.ModelForm):
         image.seek(0)
         if Image.open(image).format not in ALLOWED_IMAGE_FORMATS:
             raise forms.ValidationError("Choose a JPG, PNG, or WebP picture.")
-        image.seek(0)
-        return image
+        return strip_metadata(image)
 
     def clean_capacity(self):
         capacity = self.cleaned_data["capacity"]

@@ -48,6 +48,39 @@ def render_crop(source, crop, banner=False):
         source.close()
 
 
+def strip_metadata(upload):
+    """Re-encode an uploaded image so no EXIF (GPS location, time, device) or other metadata survives.
+
+    Rotation from the EXIF orientation tag is applied first, so the picture still looks the same.
+    Returns a new file named generically, so the student's original filename isn't published either.
+    """
+    try:
+        upload.seek(0)
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', Image.DecompressionBombWarning)
+            image = Image.open(upload)
+            source_format = image.format
+            image = ImageOps.exif_transpose(image)
+            image.load()
+    except (OSError, UnidentifiedImageError, Image.DecompressionBombError, Image.DecompressionBombWarning):
+        raise ValidationError('We could not process this image. Choose another image.')
+    finally:
+        upload.seek(0)
+    has_alpha = image.mode in ('RGBA', 'LA', 'PA') or (image.mode == 'P' and 'transparency' in image.info)
+    output = BytesIO()
+    # Only pixels are written: no exif=, pnginfo= or icc_profile= arguments, so nothing else is carried over
+    if source_format == 'WEBP':
+        image.save(output, format='WEBP', quality=90)
+        name = 'photo.webp'
+    elif has_alpha:
+        image.convert('RGBA').save(output, format='PNG', optimize=True)
+        name = 'photo.png'
+    else:
+        image.convert('RGB').save(output, format='JPEG', quality=90)
+        name = 'photo.jpg'
+    return ContentFile(output.getvalue(), name=name)
+
+
 from django import forms
 
 

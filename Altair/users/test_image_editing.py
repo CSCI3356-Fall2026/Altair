@@ -81,3 +81,84 @@ class ProfileImageEditorTests(TestCase):
         self.assertContains(response,'id="image-editor"')
         self.assertContains(response,'data-image-field="profile_picture"')
         self.assertNotContains(response,'Currently:')
+
+
+class StripMetadataTests(TestCase):
+    def jpeg_with_gps(self, size=(40, 20), orientation=None):
+        image = Image.new('RGB', size, 'red')
+        exif = Image.Exif()
+        exif[0x8825] = {1: 'N', 2: (42.0, 20.0, 9.0), 3: 'W', 4: (71.0, 10.0, 7.0)}  # GPS IFD
+        exif[0x0110] = 'Test Phone'  # camera model
+        if orientation:
+            exif[0x0112] = orientation
+        output = BytesIO()
+        image.save(output, format='JPEG', exif=exif)
+        return SimpleUploadedFile('IMG_dorm_room.jpg', output.getvalue(), content_type='image/jpeg')
+
+    def test_gps_and_camera_metadata_removed(self):
+        from .image_editing import strip_metadata
+        upload = self.jpeg_with_gps()
+        self.assertIn(0x8825, Image.open(upload).getexif())
+        cleaned = strip_metadata(upload)
+        result = Image.open(BytesIO(cleaned.read()))
+        self.assertEqual(dict(result.getexif()), {})
+        self.assertNotIn('exif', result.info)
+        self.assertEqual(cleaned.name, 'photo.jpg')
+
+    def test_orientation_applied_before_stripping(self):
+        from .image_editing import strip_metadata
+        # Orientation 6 means "rotate 90°", so a 40x20 photo should come out 20x40
+        cleaned = strip_metadata(self.jpeg_with_gps(orientation=6))
+        self.assertEqual(Image.open(BytesIO(cleaned.read())).size, (20, 40))
+
+    def test_transparent_png_stays_png(self):
+        from .image_editing import strip_metadata
+        output = BytesIO()
+        Image.new('RGBA', (10, 10), (0, 0, 0, 0)).save(output, format='PNG')
+        cleaned = strip_metadata(SimpleUploadedFile('x.png', output.getvalue(), content_type='image/png'))
+        self.assertEqual(Image.open(BytesIO(cleaned.read())).format, 'PNG')
+
+
+class StripPhotoMetadataCommandTests(TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        override = override_settings(MEDIA_ROOT=self.directory.name, STORAGES={
+            'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+            'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+        })
+        override.enable()
+        self.addCleanup(override.disable)
+
+    def gps_jpeg(self):
+        exif = Image.Exif()
+        exif[0x8825] = {1: 'N', 2: (42.0, 20.0, 9.0)}
+        output = BytesIO()
+        Image.new('RGB', (8, 8), 'red').save(output, format='JPEG', exif=exif)
+        return SimpleUploadedFile('IMG_1.jpg', output.getvalue(), content_type='image/jpeg')
+
+    def test_cleans_existing_listing_photo_and_removes_old_file(self):
+        import os
+        from io import StringIO
+        from django.core.management import call_command
+        from marketplace.models import Listing
+        seller = User.objects.create_user(username='seller')
+        listing = Listing.objects.create(seller=seller, title='Lamp', price=5, description='x',
+                                         condition='good', photo=self.gps_jpeg())
+        old_path = listing.photo.path
+
+        call_command('strip_photo_metadata', '--dry-run', stdout=StringIO())
+        listing.refresh_from_db()
+        self.assertEqual(listing.photo.path, old_path)
+
+        out = StringIO()
+        call_command('strip_photo_metadata', stdout=out)
+        listing.refresh_from_db()
+        self.assertNotEqual(listing.photo.path, old_path)
+        self.assertFalse(os.path.exists(old_path))
+        self.assertEqual(dict(Image.open(listing.photo.path).getexif()), {})
+        self.assertIn('Cleaned 1', out.getvalue())
+
+        out = StringIO()
+        call_command('strip_photo_metadata', stdout=out)
+        self.assertIn('Cleaned 0; already clean 1', out.getvalue())
