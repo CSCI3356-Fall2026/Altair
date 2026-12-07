@@ -14,11 +14,11 @@
     gap: 24px;
 }
 
+/* No requests to show: one column, kept on the same left edge as every other page */
 .msg-layout--single {
     grid-template-columns: minmax(0, 1fr);
     width: 100%;
     max-width: 800px;
-    margin-inline: auto;
 }
 
 .msg-sticky { position: sticky; top: 24px; }
