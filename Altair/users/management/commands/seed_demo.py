@@ -387,7 +387,12 @@ class Command(BaseCommand):
                 SignupSlot.objects.create(event=event, item=item)
             for user in rng.sample(everyone, rng.randint(3, 9)):
                 if user != event.host and event.can_view(user):
-                    event.add_rsvp(user)
+                    if event.has_started:
+                        # Students can't RSVP once an event starts, but "happening now" demo events still need a crowd
+                        RSVP.objects.get_or_create(event=event, user=user, defaults={
+                            "status": RSVP.WAITLIST if event.is_full else RSVP.GOING})
+                    else:
+                        event.add_rsvp(user)
             first_slot = event.slots.first()
             going = event.going().first()
             if first_slot and going:

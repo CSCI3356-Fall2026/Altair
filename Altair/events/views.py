@@ -112,6 +112,9 @@ def event_rsvp(request, pk):
     Event.objects.select_for_update().get(pk=pk)
     if not event.can_view(request.user):
         raise PermissionDenied
+    if event.has_started:
+        messages.error(request, "This event has already started, so RSVPs are closed.")
+        return redirect("event_detail", pk=pk)
     event.add_rsvp(request.user)
     return redirect("event_detail", pk=pk)
 
@@ -126,6 +129,10 @@ def event_cancel_rsvp(request, pk):
     Event.objects.select_for_update().get(pk=pk)
     if not event.can_view(request.user):
         raise PermissionDenied
+    if event.has_started:
+        # The guest list is final once it starts; cancelling now would also pull people off the waitlist
+        messages.error(request, "This event has already started, so your RSVP can't be changed.")
+        return redirect("event_detail", pk=pk)
     event.cancel_rsvp(request.user)
     return redirect("event_detail", pk=pk)
 
@@ -194,6 +201,8 @@ def event_edit(request, pk):
             for rsvp in list(event.rsvps.select_related("user")):
                 if not event.can_view(rsvp.user):
                     event.cancel_rsvp(rsvp.user)
+            # A higher or removed capacity opens spots for people on the waitlist
+            event.fill_open_spots()
             messages.success(request, "Event updated.")
             return redirect("event_detail", pk=pk)
     return render(request, "events/event_form.html", {"form": form, "editing": True, "event": event})

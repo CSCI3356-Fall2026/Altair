@@ -58,6 +58,11 @@ class EventForm(forms.ModelForm):
 
     def clean_start_time(self):
         start_time = self.cleaned_data["start_time"]
+        # Editing an event that already started is fine as long as its time isn't being changed.
+        # The form only has minute precision, so compare to the minute.
+        if self.instance.pk and self.instance.start_time and \
+                abs(start_time - self.instance.start_time).total_seconds() < 60:
+            return self.instance.start_time
         if start_time < timezone.now():
             raise forms.ValidationError("The event can't start in the past.")
         return start_time

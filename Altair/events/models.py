@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -111,9 +111,15 @@ class Event(models.Model):
             return None
         return max(self.capacity - self.going_count, 0)
 
+    @property
+    def has_started(self):
+        return self.start_time <= timezone.now()
+
     def add_rsvp(self, user):
         if not self.can_view(user):
             raise PermissionDenied
+        if self.has_started:
+            raise ValidationError("This event has already started, so RSVPs are closed.")
         status = RSVP.WAITLIST if self.is_full else RSVP.GOING
         rsvp, created = RSVP.objects.get_or_create(event=self, user=user, defaults={"status": status})
 
@@ -139,14 +145,26 @@ class Event(models.Model):
 
         # A spot opened up, so the first eligible person on the waitlist gets it
         if was_going:
-            for waiting in self.waitlist().select_related("user"):
-                if self.can_view(waiting.user):
-                    waiting.status = RSVP.GOING
-                    waiting.save()
-                    notify(waiting.user, Notification.WAITLIST_SPOT,
-                           f"A spot opened up. You're now going to {self.title}",
-                           url=self.get_absolute_url())
-                    break
+            self.fill_open_spots()
+
+    def fill_open_spots(self):
+        """Moves waitlisted students to going, oldest first, while there's room.
+
+        Runs when someone cancels and when the host raises or removes the capacity.
+        Skips students who can no longer see the event, and does nothing once it has started.
+        """
+        if self.has_started:
+            return
+        for waiting in self.waitlist().order_by("created_at", "pk").select_related("user"):
+            if self.is_full:
+                break
+            if not self.can_view(waiting.user):
+                continue
+            waiting.status = RSVP.GOING
+            waiting.save(update_fields=["status"])
+            notify(waiting.user, Notification.WAITLIST_SPOT,
+                   f"A spot opened up. You're now going to {self.title}",
+                   url=self.get_absolute_url())
 
     @property
     def class_year_list(self):

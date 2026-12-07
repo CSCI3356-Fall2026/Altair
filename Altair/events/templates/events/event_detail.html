@@ -46,7 +46,9 @@
             {% endif %}
         </div>
 
-        {% if my_rsvp %}
+        {% if event.has_started %}
+            <p class="my-status">{% if my_rsvp.status == "going" %}You're going. {% endif %}This event has already started, so RSVPs are closed.</p>
+        {% elif my_rsvp %}
             <form method="post" action="{% url 'event_cancel_rsvp' event.pk %}">
                 {% csrf_token %}
                 <span class="my-status">
