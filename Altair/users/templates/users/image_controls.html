@@ -2,6 +2,12 @@
                         {% for card in image_cards %}
                         <section class="image-card {% if card.banner %}image-card-banner{% endif %}" data-image-field="{{ card.name }}">
                             <h3>{{ card.title }} <span class="optional">Optional</span></h3>
+                            <div class="image-preview-shell {% if card.banner %}image-preview-shell-banner{% else %}image-preview-shell-square{% endif %}"{% if not card.url %} hidden{% endif %}>
+                                <img class="image-preview{% if card.banner %} preview-cover{% endif %}"
+                                     src="{{ card.url }}"
+                                     alt="{{ card.title }} preview"
+                                     {% if not card.url %}hidden{% endif %}>
+                            </div>
                             <div class="image-actions">
                                 <button type="button" data-action="choose" class="image-button">{% if card.url %}Replace{% else %}Choose image{% endif %}</button>
                                 <button type="button" data-action="adjust" class="image-button" {% if not card.url %}hidden{% endif %}>Adjust crop</button>

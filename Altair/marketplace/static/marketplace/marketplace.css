@@ -743,51 +743,36 @@ a.market-tag:hover {
     font-size: 13px;
 }
 
-.upload {
-    display: flex;
-    flex-direction: column;
+.listing-image-card {
+    margin: 0;
+}
+
+.listing-image-preview-shell {
+    margin-bottom: 14px;
+}
+
+.listing-upload-button {
+    display: inline-flex;
     align-items: center;
-    gap: 2px;
-    padding: 28px;
-    border: 1.5px dashed var(--input-border);
-    border-radius: 12px;
-    background: var(--background);
-    text-align: center;
-    cursor: pointer;
-}
-
-.upload:hover,
-.field:focus-within .upload {
-    border-color: var(--maroon);
-}
-
-.upload-preview {
-    max-width: 100%;
-    max-height: 220px;
-    margin-bottom: 10px;
-    border-radius: 8px;
-    object-fit: cover;
-}
-
-.upload-title {
-    font-size: 14px;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-}
-
-.upload-sub {
-    color: var(--muted);
-    font-size: 12px;
+    justify-content: center;
 }
 
 .clear-photo {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    margin-top: 8px;
     color: var(--muted);
     font-size: 13px;
 }
+
+.clear-photo input {
+    accent-color: var(--maroon);
+}
+
+.listing-upload-status {
+    margin-top: 12px;
+}
+
 
 .form-actions {
     display: flex;

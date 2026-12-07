@@ -1,4 +1,7 @@
 {% extends "marketplace/base.html" %}
+{% load static %}
+
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'users/image_editor.css' %}?v=1">{% endblock %}
 
 {% block title %}{% if editing %}Edit listing{% else %}Post an item{% endif %}{% endblock %}
 
@@ -18,15 +21,20 @@
 
         {% with photo=form.photo %}
             <div class="field">
-                <label class="upload" for="{{ photo.id_for_label }}">
-                    <img class="upload-preview" alt=""{% if editing and listing.photo %} src="{{ listing.photo.url }}"{% else %} hidden{% endif %}>
-                    <span class="upload-title">{% if editing and listing.photo %}Change photo{% else %}Add a photo{% endif %}</span>
-                    <span class="upload-sub">Take one or choose from your library</span>
-                </label>
+                <section class="image-card listing-image-card">
+                    <h3>Listing photo <span class="optional">Optional</span></h3>
+                    <div class="image-preview-shell image-preview-shell-square listing-image-preview-shell"{% if not editing or not listing.photo %} hidden{% endif %}>
+                        <img class="image-preview listing-upload-preview" alt="Listing photo preview"{% if editing and listing.photo %} src="{{ listing.photo.url }}"{% else %} hidden{% endif %}>
+                    </div>
+                    <div class="image-actions">
+                        <label class="image-button listing-upload-button" for="{{ photo.id_for_label }}">{% if editing and listing.photo %}Replace{% else %}Choose photo{% endif %}</label>
+                        {% if editing and listing.photo %}
+                            <label class="clear-photo"><input type="checkbox" name="{{ photo.html_name }}-clear"> Remove</label>
+                        {% endif %}
+                    </div>
+                    <p class="image-status listing-upload-status">Take one or choose from your library.</p>
+                </section>
                 <input type="file" name="{{ photo.html_name }}" id="{{ photo.id_for_label }}" accept="image/*" class="visually-hidden">
-                {% if editing and listing.photo %}
-                    <label class="clear-photo"><input type="checkbox" name="{{ photo.html_name }}-clear"> Remove current photo</label>
-                {% endif %}
                 {% for error in photo.errors %}<p class="error">{{ error }}</p>{% endfor %}
             </div>
         {% endwith %}
@@ -52,16 +60,20 @@
 
 {% block extra_js %}
 <script>
-    // Show the chosen photo in the upload box before posting
     document.querySelectorAll(".market-form input[type=file]").forEach((input) => {
-        const box = document.querySelector(`label.upload[for="${input.id}"]`);
-        const preview = box.querySelector(".upload-preview");
+        const card = input.closest('.field').querySelector('.listing-image-card');
+        const previewShell = card.querySelector('.listing-image-preview-shell');
+        const preview = card.querySelector('.listing-upload-preview');
+        const button = card.querySelector('.listing-upload-button');
+        const status = card.querySelector('.listing-upload-status');
         input.addEventListener("change", () => {
             const file = input.files[0];
             if (!file) return;
             preview.src = URL.createObjectURL(file);
             preview.hidden = false;
-            box.querySelector(".upload-title").textContent = file.name;
+            previewShell.hidden = false;
+            button.textContent = 'Replace';
+            status.textContent = file.name;
         });
     });
 </script>

@@ -123,6 +123,13 @@
         ['adjust','remove'].forEach(action => card.element.querySelector(`[data-action="${action}"]`).hidden = !exists);
         card.element.querySelector('[data-action="undo"]').hidden = !card.undo;
         card.element.querySelector('.image-status').textContent = state.removed ? 'Image removed. Save changes to apply.' : state.edited ? 'Unsaved changes' : '';
+        const fieldPreview = card.element.querySelector('.image-preview');
+        const fieldPreviewShell = card.element.querySelector('.image-preview-shell');
+        if (fieldPreviewShell) fieldPreviewShell.hidden = !exists;
+        if (fieldPreview) {
+            fieldPreview.hidden = !exists;
+            if (exists) fieldPreview.src = state.edited ? state.source : state.url;
+        }
         const preview = document.querySelector(card.banner ? '#preview-banner' : '#preview-photo');
         [preview].filter(Boolean).forEach(img => {
             img.hidden = !exists;
