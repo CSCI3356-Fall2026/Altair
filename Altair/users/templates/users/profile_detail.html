@@ -1,5 +1,5 @@
 {% extends "base_app.html" %}
-{% load static %}
+{% load static profile_privacy %}
 
 {% block title %}{{ display_name }}{% endblock %}
 
@@ -63,12 +63,14 @@
             {% endif %}
 
             <div class="profile-avatar">
-                {% if profile.profile_picture %}
-                    <img src="{{ profile.profile_picture.url }}"
+                {% with picture=profile.user|picture_url:request.user %}
+                {% if picture %}
+                    <img src="{{ picture }}"
                          alt="{{ display_name }}'s profile picture">
                 {% else %}
                     <span>{{ heading_name|first|upper }}</span>
                 {% endif %}
+                {% endwith %}
             </div>
         </section>
 

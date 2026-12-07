@@ -36,6 +36,17 @@
                         {{ privacy_form.visibility.errors }}
                     </div>
                 </div>
+                <div class="setting-row">
+                    <div>
+                        <h3>Profile picture</h3>
+                        <p class="muted" id="picture-visibility-help">Students you aren't connected with see your initials instead, everywhere on Altair.</p>
+                    </div>
+                    <div>
+                        {{ privacy_form.picture_visibility.label_tag }}
+                        {{ privacy_form.picture_visibility }}
+                        {{ privacy_form.picture_visibility.errors }}
+                    </div>
+                </div>
                 <button class="btn-primary save-privacy-button" type="submit">Save privacy settings</button>
             </form>
         </section>

@@ -7,6 +7,8 @@ from django.utils.timezone import localtime, localdate, now
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
+from users.privacy import visible_picture_url
+
 from .forms import ClubMessageForm
 from .models import Club, ClubMembership, ClubMessageReaction
 
@@ -34,8 +36,6 @@ def reaction_summary(message, user):
 def serialize(message, user):
     sender = message.sender
     name = (sender.get_full_name() or sender.username) if sender else "Former member"
-    profile = getattr(sender, "profile", None)
-    picture = profile.profile_picture if profile else None
     timestamp = localtime(message.created_at)
     time_label = timestamp.strftime("%I:%M %p").lstrip("0")
     today = localdate()
@@ -51,7 +51,7 @@ def serialize(message, user):
         "is_pinned": message.is_pinned,
         "pin_url": reverse("clubs:chat_pin", args=[message.club.slug, message.pk]),
         "sender_id": message.sender_id,
-        "sender": name, "avatar_url": picture.url if picture else "",
+        "sender": name, "avatar_url": visible_picture_url(user, sender),
         "initials": "".join(word[0] for word in name.split()[:2]).upper(),
         "datetime": message.created_at.isoformat(),
         "sent": message.sender_id == user.pk,

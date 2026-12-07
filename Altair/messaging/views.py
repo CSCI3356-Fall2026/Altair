@@ -15,6 +15,8 @@ from django.views.decorators.http import require_GET, require_POST
 
 from notifications.models import Notification
 
+from users.privacy import visible_picture_url
+
 from .club_chats import club_chats_for
 from .directory import DirectoryFilterForm, class_standing, discoverable_students, filter_students, is_filtering
 from .forms import ConnectionRequestForm, MessageForm
@@ -269,14 +271,12 @@ def unblock_user(request, user_id):
 GROUP_WINDOW = timedelta(seconds=120)
 
 
-def chat_identity(user):
-    """Name, avatar and initials shared by the chat header and bubbles."""
+def chat_identity(user, viewer):
+    """Name, avatar and initials shared by the chat header and bubbles, as the viewer may see them."""
     name = user.get_full_name() or user.username
-    profile = getattr(user, "profile", None)
-    picture = profile.profile_picture if profile else None
     return {
         "sender": name,
-        "avatar_url": picture.url if picture else "",
+        "avatar_url": visible_picture_url(viewer, user),
         "initials": "".join(word[0] for word in name.split()[:2]).upper(),
     }
 
@@ -341,7 +341,7 @@ def conversation_detail(request, conversation_id):
     })
 
     chat_messages = list(conversation.messages.select_related("listing").prefetch_related("reactions"))
-    identities = {u.pk: chat_identity(u) for u in (request.user, other_user)}
+    identities = {u.pk: chat_identity(u, request.user) for u in (request.user, other_user)}
     is_marketplace_chat = conversation.inquiries.exists()
     previous = None
     for m in chat_messages:
@@ -393,7 +393,7 @@ def conversation_poll(request, conversation_id):
         after_id = 0
 
     new_messages = conversation.messages.filter(id__gt=after_id).select_related("listing").prefetch_related("reactions")
-    identities = {u.pk: chat_identity(u) for u in (request.user, other_user)}
+    identities = {u.pk: chat_identity(u, request.user) for u in (request.user, other_user)}
     read_ids = conversation.messages.filter(sender=request.user, is_read=True).values_list("id", flat=True)
     is_marketplace_chat = conversation.inquiries.exists()
 

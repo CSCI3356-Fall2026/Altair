@@ -142,6 +142,12 @@ class ProfileForm(ImageEditorFormMixin, forms.ModelForm):
 class ProfilePrivacyForm(forms.ModelForm):
     class Meta:
         model = Profile
-        fields = ["visibility"]
-        labels = {"visibility": "Who can view your profile?"}
-        widgets = {"visibility": forms.Select(attrs={"aria-describedby": "visibility-help"})}
+        fields = ["visibility", "picture_visibility"]
+        labels = {
+            "visibility": "Who can view your profile?",
+            "picture_visibility": "Who can see your profile picture?",
+        }
+        widgets = {
+            "visibility": forms.Select(attrs={"aria-describedby": "visibility-help"}),
+            "picture_visibility": forms.Select(attrs={"aria-describedby": "picture-visibility-help"}),
+        }

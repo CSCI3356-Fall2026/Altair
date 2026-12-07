@@ -1,4 +1,5 @@
 {% extends "base_app.html" %}
+{% load profile_privacy %}
 {% load static %}
 
 {% block title %}Notifications{% endblock %}
@@ -33,8 +34,8 @@
     {% for notification in notifications %}
         <li>
             <a href="{% url 'notifications:open' notification.pk %}" class="notif{% if not notification.is_read %} notif-unread{% endif %}">
-                {% if notification.actor.profile.profile_picture %}
-                    <img class="notif-avatar" src="{{ notification.actor.profile.profile_picture.url }}" alt="">
+                {% if notification.actor|picture_url:request.user %}
+                    <img class="notif-avatar" src="{{ notification.actor|picture_url:request.user }}" alt="">
                 {% elif notification.actor %}
                     <span class="notif-avatar" aria-hidden="true">{{ notification.actor.first_name|default:notification.actor.email|first|upper }}</span>
                 {% else %}

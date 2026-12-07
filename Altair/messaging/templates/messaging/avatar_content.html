@@ -1,1 +1,1 @@
-{% load messaging_extras %}{% if person.profile.profile_picture %}<img src="{{ person.profile.profile_picture.url }}" alt="">{% else %}{{ person|initials }}{% endif %}
+{% load messaging_extras profile_privacy %}{% with picture=person|picture_url:request.user %}{% if picture %}<img src="{{ picture }}" alt="">{% else %}{{ person|initials }}{% endif %}{% endwith %}

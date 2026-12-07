@@ -1,6 +1,8 @@
 {# Round avatar for a user. Include with: {% include "marketplace/avatar.html" with person=listing.seller %} #}
-{% if person.profile.profile_picture %}
-    <img class="avatar" src="{{ person.profile.profile_picture.url }}" alt="">
+{% load profile_privacy %}{% with picture=person|picture_url:request.user %}
+{% if picture %}
+    <img class="avatar" src="{{ picture }}" alt="">
 {% else %}
     <span class="avatar" aria-hidden="true">{{ person.first_name|default:person.email|first|upper }}</span>
 {% endif %}
+{% endwith %}
