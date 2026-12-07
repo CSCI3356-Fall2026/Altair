@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from events.models import Event
+from events.models import Event, notify_upcoming_cancelled
 from users.models import InterestTag
 from users.image_editing import image_cards
 from .forms import AnnouncementForm, ClubForm, OSIVerificationForm
@@ -217,6 +217,8 @@ def delete(request, slug):
         error = None
         if request.method == "POST":
             if request.POST.get("confirmation") == club.name:
+                # The club's events go with it, so tell everyone who RSVP'd to an upcoming one
+                notify_upcoming_cancelled(club.events.all(), request.user)
                 club.delete()
                 messages.success(request, "Club deleted.")
                 return redirect("clubs:hub")

@@ -241,3 +241,18 @@ class SignupSlot(models.Model):
 
     def __str__(self):
         return f"{self.item} ({self.event})"
+
+
+# Bulk cleanup for when a club or an account is deleted, so those deletes do what deleting one
+# event or cancelling one RSVP does instead of silently dropping rows.
+
+def notify_upcoming_cancelled(events, cancelled_by):
+    """Sends "was cancelled" notices for the events that haven't started yet, before they're deleted."""
+    for event in events.filter(start_time__gt=timezone.now()):
+        event.notify_cancelled(cancelled_by)
+
+
+def withdraw_all_rsvps(user):
+    """Cancels every RSVP a student has, so each freed spot goes to the next person on the waitlist."""
+    for rsvp in list(user.rsvps.select_related("event")):
+        rsvp.event.cancel_rsvp(user)

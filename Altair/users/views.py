@@ -11,6 +11,8 @@ from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 from clubs.models import Club
 from clubs.services import protect_last_admin
+from events.models import notify_upcoming_cancelled, withdraw_all_rsvps
+from marketplace.services import release_reservations_for
 
 from .forms import ProfileForm, ProfilePrivacyForm
 from .models import Profile, User
@@ -175,11 +177,16 @@ def delete_account(request):
                 "privacy_form": ProfilePrivacyForm(instance=request.user.profile),
                 "delete_error": f"You are the last admin of {club.name}. Appoint another admin or delete the club first.",
             }, status=400)
-        # Club events survive their creator's account; personal events do not.
-        request.user.hosted_events.filter(club__isnull=True).delete()
+        # Club events survive their creator's account; personal events do not, so tell their guests.
+        personal_events = request.user.hosted_events.filter(club__isnull=True)
+        notify_upcoming_cancelled(personal_events, request.user)
+        personal_events.delete()
         from clubs.services import remove_membership
         for member in list(request.user.club_memberships.select_related("club")):
             remove_membership(member)
+        # Free their spots at other events and the items reserved for them, instead of leaving both stuck
+        withdraw_all_rsvps(request.user)
+        release_reservations_for(request.user)
         request.user.delete()
 
     logout(request)

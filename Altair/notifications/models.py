@@ -9,6 +9,7 @@ class Notification(models.Model):
     CONNECTION_ACCEPTED = "connection_accepted"
     MESSAGE = "message"
     EVENT_CANCELLED = "event_cancelled"
+    RESERVATION_CANCELLED = "reservation_cancelled"
     KIND_CHOICES = [
         (RSVP, "New RSVP"),
         (WAITLIST_SPOT, "Off the waitlist"),
@@ -16,6 +17,7 @@ class Notification(models.Model):
         (CONNECTION_ACCEPTED, "New connection"),
         (MESSAGE, "New message"),
         (EVENT_CANCELLED, "Event cancelled"),
+        (RESERVATION_CANCELLED, "Reservation cancelled"),
     ]
 
     recipient = models.ForeignKey(
