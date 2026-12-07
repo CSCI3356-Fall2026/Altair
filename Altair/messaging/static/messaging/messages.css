@@ -1,9 +1,10 @@
 /* Messaging & Connections. Tokens, typography, buttons and inputs come from users/app.css. */
 
 /* ---------- Layout ---------- */
+/* Chats on the left, connections (requests + directory) on the right */
 .msg-layout {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 24px;
     align-items: start;
 }
@@ -15,19 +16,14 @@
     gap: 24px;
 }
 
-/* No requests to show: one column, kept on the same left edge as every other page */
-.msg-layout--single {
-    grid-template-columns: minmax(0, 1fr);
-    width: 100%;
-    max-width: 800px;
+/* The directory sits in the narrower right column, so its four filters go two per row */
+@media (min-width: 1001px) {
+    .msg-side .directory-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-.msg-sticky { position: sticky; top: 24px; }
 
 @media (max-width: 1000px) {
     /* minmax(0, ...) lets the column shrink to the screen instead of growing to fit its widest content */
     .msg-layout { grid-template-columns: minmax(0, 1fr); }
-    .msg-sticky { position: static; }
 }
 
 .msg-card {
