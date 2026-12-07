@@ -19,6 +19,7 @@
                 <h1>{{ heading_name }}'s Profile</h1>
             </div>
 
+            {% if not is_owner %}<div class="profile-header-actions">{% endif %}
             {% if is_owner %}
                 <a class="btn-primary edit-button" href="{% url 'profile_edit' %}">
                     <span aria-hidden="true">✎</span>
@@ -39,6 +40,11 @@
                     <input type="hidden" name="from_profile" value="1">
                     <button type="submit" class="btn-primary edit-button">Connect Now</button>
                 </form>
+            {% endif %}
+            {% if not is_owner %}
+                {# Anyone can block from a profile, connected or not #}
+                <a class="btn-outline block-button" href="{% url 'block_user' profile.user_id %}?next={{ request.path|urlencode }}">Block</a>
+            </div>
             {% endif %}
         </header>
 

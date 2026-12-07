@@ -4,7 +4,7 @@
 {% block title %}Block {{ other_user.get_full_name|default:other_user.username }}{% endblock %}
 
 {% block content %}
-<a href="{% url 'inbox' %}" class="back-link"> All messages</a>
+<a href="{{ back_url }}" class="back-link"> Back</a>
 
 <div class="msg-card form-card">
     <div class="person">
@@ -25,7 +25,7 @@
 
     <form method="post" class="form-actions">
         {% csrf_token %}
-        <a href="{% url 'inbox' %}" class="btn-outline">Cancel</a>
+        <a href="{{ back_url }}" class="btn-outline">Cancel</a>
         <button type="submit" class="btn-danger">Block {{ other_user.first_name|default:other_user.username }}</button>
     </form>
 </div>

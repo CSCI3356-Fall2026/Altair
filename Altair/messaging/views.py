@@ -9,6 +9,7 @@ from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.dateformat import format as date_format
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.timezone import localtime
 from django.views.decorators.http import require_GET, require_POST
 
@@ -235,6 +236,11 @@ def block_user(request, user_id):
         messages.error(request, "You cannot block yourself.")
         return redirect("inbox")
     other_name = other_user.get_full_name() or other_user.username
+    # Where Cancel goes, e.g. back to their profile; after blocking, that page is hidden, so it's Messages
+    back_url = request.GET.get("next", "")
+    if not url_has_allowed_host_and_scheme(back_url, allowed_hosts={request.get_host()},
+                                           require_https=request.is_secure()):
+        back_url = reverse("inbox")
 
     if request.method == "POST":
         with transaction.atomic():
@@ -246,7 +252,7 @@ def block_user(request, user_id):
         messages.success(request, f"Blocked {other_name}. You can unblock them in Settings.")
         return redirect("inbox")
 
-    return render(request, "messaging/block_user.html", {"other_user": other_user})
+    return render(request, "messaging/block_user.html", {"other_user": other_user, "back_url": back_url})
 
 
 @login_required

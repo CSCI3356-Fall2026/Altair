@@ -82,3 +82,55 @@ class ProfileConnectionsTests(TestCase):
         preview = response.content.decode().split('<details class="mutual-expand">')[0]
         self.assertIn('Friend4', preview)
         self.assertIn('Friend3', preview)
+
+
+class ProfileBlockTests(TestCase):
+    """Issue #14: you can block a student from their profile without being connected."""
+
+    def student(self, name, visibility=None):
+        user = User.objects.create_user(username=name, first_name=name, email=f'{name}@example.com')
+        user.profile.class_year = 2028
+        user.profile.major_1 = 'Mathematics'
+        if visibility:
+            user.profile.visibility = visibility
+        user.profile.save()
+        return user
+
+    def setUp(self):
+        self.viewer = self.student('Viewer')
+        self.client.force_login(self.viewer)
+
+    def block_link(self, user):
+        profile_url = reverse('student_profile', args=[user.pk])
+        return f"{reverse('block_user', args=[user.pk])}?next={profile_url}"
+
+    def test_block_from_a_stranger_profile(self):
+        stranger = self.student('Stranger')
+        profile_url = reverse('student_profile', args=[stranger.pk])
+        self.assertContains(self.client.get(profile_url), f'href="{self.block_link(stranger)}"')
+
+        # The confirmation page sends Cancel back to their profile
+        confirm = self.client.get(reverse('block_user', args=[stranger.pk]), {'next': profile_url})
+        self.assertContains(confirm, f'href="{profile_url}" class="btn-outline">Cancel')
+
+        response = self.client.post(reverse('block_user', args=[stranger.pk]))
+        self.assertRedirects(response, reverse('inbox'))
+        self.assertTrue(Block.objects.filter(blocker=self.viewer, blocked=stranger).exists())
+        self.assertEqual(self.client.get(profile_url).status_code, 404)
+
+    def test_block_shows_on_connections_only_and_pending_profiles(self):
+        private = self.student('Private', visibility='connections')
+        pending = self.student('Pending')
+        Connection.objects.create(requester=self.viewer, receiver=pending, status='PENDING')
+        for user in (private, pending):
+            self.assertContains(self.client.get(reverse('student_profile', args=[user.pk])),
+                                f'href="{self.block_link(user)}"')
+
+    def test_no_block_button_on_your_own_profile(self):
+        response = self.client.get(reverse('student_profile', args=[self.viewer.pk]))
+        self.assertNotContains(response, 'block-button')
+
+    def test_cancel_ignores_links_to_other_sites(self):
+        other = self.student('Other')
+        confirm = self.client.get(reverse('block_user', args=[other.pk]), {'next': 'https://evil.example.com/'})
+        self.assertContains(confirm, f'href="{reverse("inbox")}" class="btn-outline">Cancel')
