@@ -486,7 +486,21 @@
 .discover-club-badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .discover-club-badges .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; font-size: 11px; line-height: 1.5; }
 .discover-club-badges .join-policy-open { background: #edf5ef; color: #346347; }
-.discover-club-badges .join-policy-approval { background: #f7f0e2; color: #805f22; }
+/* The same approval status badge on Find Clubs, My Clubs, and club details.
+   Higher specificity also protects this status color from global .badge styling. */
+.clubs-page .badge.join-policy-approval {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 20px;
+    background: #f7f0e2;
+    color: #805f22;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+.clubs-page .badge.join-policy-approval svg { flex: 0 0 auto; }
 .clubs-page .discover-club-description { margin: 0; font-size: 14px; line-height: 1.5; }
 .clubs-page .discover-club-members { display: flex; align-items: center; gap: 8px; margin: auto 0 0; color: var(--muted); font-size: 14px; }
 .discover-club-members svg { color: var(--maroon); flex-shrink: 0; }
