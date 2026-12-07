@@ -11,6 +11,7 @@
 .msg-main,
 .msg-side {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
 }
 
@@ -24,7 +25,8 @@
 .msg-sticky { position: sticky; top: 24px; }
 
 @media (max-width: 1000px) {
-    .msg-layout { grid-template-columns: 1fr; }
+    /* minmax(0, ...) lets the column shrink to the screen instead of growing to fit its widest content */
+    .msg-layout { grid-template-columns: minmax(0, 1fr); }
     .msg-sticky { position: static; }
 }
 

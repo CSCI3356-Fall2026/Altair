@@ -392,8 +392,10 @@
     }
 }
 @media(max-width:600px){
+    /* A fixed height with the 4:1 ratio would make the cover 480px wide and push the page sideways */
     .club-cover{
-        height:120px
+        height:120px;
+        aspect-ratio:auto
     }
     .club-identity{
         flex-wrap:wrap
