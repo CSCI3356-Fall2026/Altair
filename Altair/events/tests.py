@@ -439,6 +439,26 @@ class EventImageTests(TestCase):
         page = self.client.get(reverse("event_detail", args=[event.pk]))
         self.assertContains(page, event.image.url)
 
+    def test_editor_recrops_saved_original_and_removes_image(self):
+        self.post(image=png_upload(size=(600, 400)))
+        event = Event.objects.get(title="Picnic")
+        edit = reverse("event_edit", args=[event.pk])
+        self.assertContains(self.client.get(edit), 'data-image-field="image"')
+        original = event.image_original.name
+        data = {"title": event.title, "category": "other", "start_time": self.start,
+                "location": event.location, "description": "x",
+                "image_crop": '{"x":0.5,"y":0,"width":0.5,"height":0.4}'}
+        response = self.client.post(edit, data, HTTP_X_IMAGE_EDITOR="1")
+        self.assertEqual(response.json()["redirect"], event.get_absolute_url())
+        event.refresh_from_db()
+        self.assertEqual((event.image.width, event.image.height), (300, 160))
+        self.assertEqual(event.image_original.name, original)
+        self.assertEqual(event.image_crop["x"], 0.5)
+        del data["image_crop"]
+        self.client.post(edit, {**data, "image-clear": "on"}, HTTP_X_IMAGE_EDITOR="1")
+        event.refresh_from_db()
+        self.assertFalse(event.image or event.image_original or event.image_crop)
+
     def test_picture_is_optional(self):
         self.post()
 

@@ -1,5 +1,8 @@
 {% extends "events/base.html" %}
 
+{% load static %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'users/image_editor.css' %}?v=2">{% endblock %}
+
 {% block title %}{% if editing %}Edit Event{% else %}Post an Event{% endif %}{% endblock %}
 
 {% block content %}
@@ -8,12 +11,17 @@
 <div class="card form-card">
     <h1>{% if editing %}Edit Event{% else %}Post an Event{% endif %}</h1>
 
-    <form method="post" enctype="multipart/form-data" class="event-form"{% if not editing %} data-draft-key="event-new"{% endif %}{% if form.errors %} data-has-errors{% endif %}>
+    <form data-photo-editor method="post" enctype="multipart/form-data" class="event-form"{% if not editing %} data-draft-key="event-new"{% endif %}{% if form.errors %} data-has-errors{% endif %}>
         {% csrf_token %}
         {{ form.non_field_errors }}
 
         {% for field in form %}
-            {% if field.name == "tags" %}
+            {% if field.name == "image" %}
+                {% include "users/image_controls.html" with image_cards=form.image_cards %}
+                <noscript><style>.image-fields { display: none; }</style>{{ form.image.label_tag }} {{ form.image }} {{ form.image.errors }}</noscript>
+            {% elif field.is_hidden %}
+                {# Included in the photo controls. #}
+            {% elif field.name == "tags" %}
                 <fieldset class="event-interest-picker">
                     <legend>
                         {{ field.label }}{% if field.field.required %} *{% endif %}
@@ -75,9 +83,11 @@
         </div>
     </form>
 </div>
+{% include "users/image_modal.html" with image_cards=form.image_cards %}
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'users/image_editor.js' %}?v=2"></script>
 <script>
 (() => {
     const search = document.getElementById("event-interest-search");

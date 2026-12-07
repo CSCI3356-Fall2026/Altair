@@ -9,7 +9,7 @@ from django.core.files.base import ContentFile
 MAX_BYTES = 10 * 1024 * 1024
 
 
-def render_crop(source, crop, banner=False):
+def render_crop(source, crop, banner=False, *, output_size=None):
     try:
         source.open('rb')
         data = source.read(MAX_BYTES + 1)
@@ -23,7 +23,8 @@ def render_crop(source, crop, banner=False):
             image = ImageOps.exif_transpose(image)
             image.load()
         w, h = image.size
-        ratio = 4 if banner else 1
+        target = output_size or ((1600, 400) if banner else (512, 512))
+        ratio = target[0] / target[1]
         if not crop:
             cw, ch = min(w, h * ratio), min(h, w / ratio)
             crop = {'x': (w-cw)/2/w, 'y': (h-ch)/2/h, 'width': cw/w, 'height': ch/h}
@@ -36,7 +37,7 @@ def render_crop(source, crop, banner=False):
         image = image.crop((round(x*w), round(y*h), round((x+cw)*w), round((y+ch)*h)))
         if min(image.size) < 1:
             raise ValueError()
-        image.thumbnail((1600, 400) if banner else (512, 512), Image.Resampling.LANCZOS)
+        image.thumbnail(target, Image.Resampling.LANCZOS)
         output = BytesIO()
         image.convert('RGB').save(output, format='JPEG', quality=90)
         return ContentFile(output.getvalue(), name='crop.jpg'), ContentFile(data, name='original' + { 'JPEG': '.jpg', 'PNG': '.png', 'WEBP': '.webp'}[Image.open(BytesIO(data)).format]), dict(zip(('x','y','width','height'), values))
@@ -85,6 +86,9 @@ from django import forms
 
 
 class ImageEditorFormMixin:
+    banner_field = None
+    output_size = None
+
     def clean(self):
         cleaned = super().clean()
         self.image_updates = {}
@@ -100,12 +104,13 @@ class ImageEditorFormMixin:
             if not uploaded and not crop:
                 continue
             original = getattr(self.instance, name + "_original")
-            source = uploaded or original or getattr(self.instance, name)
+            source = value if uploaded else original or getattr(self.instance, name)
             if not source:
                 self.add_error(name, "Choose an image before adjusting its crop.")
                 continue
             try:
-                rendered, retained, crop = render_crop(source, crop, name == self.banner_field)
+                rendered, retained, crop = render_crop(source, crop, name == self.banner_field,
+                                                       output_size=self.output_size)
                 cleaned[name] = rendered
                 self.image_updates[name] = (retained if uploaded or not original else original, crop)
             except forms.ValidationError as error:
@@ -118,6 +123,16 @@ class ImageEditorFormMixin:
             setattr(self.instance, name + "_crop", crop)
         return super().save(commit=commit)
 
+
+
+class PhotoEditorFormMixin(ImageEditorFormMixin):
+    @property
+    def image_cards(self):
+        name, = self.image_fields
+        card, = image_cards(self.instance, ((name, self.photo_title, False),))
+        width, height = self.output_size
+        card.update(square=False, ratio=f"{width} / {height}", maxMB=self.max_photo_mb)
+        return [card]
 
 
 def image_cards(instance, fields):

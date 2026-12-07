@@ -1,6 +1,6 @@
 from django import forms
 
-from users.image_editing import strip_metadata
+from users.image_editing import PhotoEditorFormMixin, strip_metadata
 
 from .categories import CATEGORY_GROUPS
 from .models import MAX_TAGS, Listing, Report, SellerRating
@@ -8,7 +8,13 @@ from .models import MAX_TAGS, Listing, Report, SellerRating
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 
-class ListingForm(forms.ModelForm):
+class ListingForm(PhotoEditorFormMixin, forms.ModelForm):
+    image_fields = ("photo",)
+    photo_title = "Listing photo"
+    output_size = (1200, 900)
+    max_photo_mb = 5
+    photo_crop = forms.JSONField(required=False, widget=forms.HiddenInput)
+
     class Meta:
         model = Listing
         fields = ["photo", "title", "category", "price", "condition", "description", "tags"]

@@ -1,7 +1,7 @@
 {% extends "marketplace/base.html" %}
 {% load static %}
 
-{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'users/image_editor.css' %}?v=1">{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'users/image_editor.css' %}?v=2">{% endblock %}
 
 {% block title %}{% if editing %}Edit listing{% else %}Post an item{% endif %}{% endblock %}
 
@@ -15,32 +15,15 @@
 <div class="card form-card">
     <h2 class="section-heading">{% if editing %}Edit listing{% else %}Post an item{% endif %}</h2>
 
-    <form method="post" enctype="multipart/form-data" class="market-form"{% if not editing %} data-draft-key="listing-new"{% endif %}{% if form.errors %} data-has-errors{% endif %}>
+    <form data-photo-editor method="post" enctype="multipart/form-data" class="market-form"{% if not editing %} data-draft-key="listing-new"{% endif %}{% if form.errors %} data-has-errors{% endif %}>
         {% csrf_token %}
         {{ form.non_field_errors }}
 
-        {% with photo=form.photo %}
-            <div class="field">
-                <section class="image-card listing-image-card">
-                    <h3>Listing photo <span class="optional">Optional</span></h3>
-                    <div class="image-preview-shell image-preview-shell-square listing-image-preview-shell"{% if not editing or not listing.photo %} hidden{% endif %}>
-                        <img class="image-preview listing-upload-preview" alt="Listing photo preview"{% if editing and listing.photo %} src="{{ listing.photo.url }}"{% else %} hidden{% endif %}>
-                    </div>
-                    <div class="image-actions">
-                        <label class="image-button listing-upload-button" for="{{ photo.id_for_label }}">{% if editing and listing.photo %}Replace{% else %}Choose photo{% endif %}</label>
-                        {% if editing and listing.photo %}
-                            <label class="clear-photo"><input type="checkbox" name="{{ photo.html_name }}-clear"> Remove</label>
-                        {% endif %}
-                    </div>
-                    <p class="image-status listing-upload-status">Take one or choose from your library.</p>
-                </section>
-                <input type="file" name="{{ photo.html_name }}" id="{{ photo.id_for_label }}" accept="image/*" class="visually-hidden">
-                {% for error in photo.errors %}<p class="error">{{ error }}</p>{% endfor %}
-            </div>
-        {% endwith %}
+        {% include "users/image_controls.html" with image_cards=form.image_cards %}
+        <noscript><style>.image-fields { display: none; }</style>{{ form.photo.label_tag }} {{ form.photo }} {{ form.photo.errors }}</noscript>
 
         {% for field in form %}
-            {% if field.name != "photo" %}
+            {% if field.name != "photo" and not field.is_hidden %}
                 <div class="field" id="field-{{ field.name }}">
                     <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
                     {{ field }}
@@ -56,25 +39,9 @@
         </div>
     </form>
 </div>
+{% include "users/image_modal.html" with image_cards=form.image_cards %}
 {% endblock %}
 
 {% block extra_js %}
-<script>
-    document.querySelectorAll(".market-form input[type=file]").forEach((input) => {
-        const card = input.closest('.field').querySelector('.listing-image-card');
-        const previewShell = card.querySelector('.listing-image-preview-shell');
-        const preview = card.querySelector('.listing-upload-preview');
-        const button = card.querySelector('.listing-upload-button');
-        const status = card.querySelector('.listing-upload-status');
-        input.addEventListener("change", () => {
-            const file = input.files[0];
-            if (!file) return;
-            preview.src = URL.createObjectURL(file);
-            preview.hidden = false;
-            previewShell.hidden = false;
-            button.textContent = 'Replace';
-            status.textContent = file.name;
-        });
-    });
-</script>
+<script src="{% static 'users/image_editor.js' %}?v=2"></script>
 {% endblock %}

@@ -4,13 +4,19 @@ from django.utils import timezone
 
 from .models import Event
 from clubs.models import Club
-from users.image_editing import strip_metadata
+from users.image_editing import PhotoEditorFormMixin, strip_metadata
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 
-class EventForm(forms.ModelForm):
+class EventForm(PhotoEditorFormMixin, forms.ModelForm):
+    image_fields = ("image",)
+    photo_title = "Event photo"
+    output_size = (1500, 800)
+    max_photo_mb = 10
+    image_crop = forms.JSONField(required=False, widget=forms.HiddenInput)
+
     club = forms.ModelChoiceField(queryset=Club.objects.none(), required=False,
                                   empty_label="Personal event (no club)")
     visibility = forms.ChoiceField(choices=Event.Visibility.choices, required=False, initial="public",

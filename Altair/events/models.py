@@ -71,6 +71,8 @@ class Event(models.Model):
     capacity = models.PositiveIntegerField(null=True, blank=True)
 
     image = models.ImageField(upload_to="event_images/", blank=True)
+    image_original = models.ImageField(upload_to="event_images/originals/", blank=True)
+    image_crop = models.JSONField(default=dict, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 

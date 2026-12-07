@@ -1,5 +1,5 @@
 (() => {
-    const form = document.querySelector('.profile-form, .club-form');
+    const form = document.querySelector('.profile-form, .club-form, [data-photo-editor]');
     const dialog = document.querySelector('#image-editor');
     const stage = dialog.querySelector('.crop-stage');
     const image = stage.querySelector('img');
@@ -28,7 +28,8 @@
         if (!file) return;
         let error = '';
         if (!['image/jpeg','image/png','image/webp'].includes(file.type)) error = 'Choose a JPG, PNG, or WebP image.';
-        if (file.size > 10 * 1024 * 1024) error = 'Choose an image under 10 MB.';
+        const limit = active.maxMB || 10;
+        if (file.size > limit * 1024 * 1024) error = `Choose an image under ${limit} MB.`;
         if (error) { (dialog.open ? status : active.element.querySelector('.image-status')).textContent = error; return; }
         const source = URL.createObjectURL(file); urls.add(source);
         open({ source, url: source, crop: null, file, removed: false });
@@ -36,6 +37,8 @@
     function open(state) {
         draft = state; ready = false; apply.disabled = true; image.style.visibility = 'hidden';
         pointers.clear(); stage.classList.toggle('banner', active.banner); stage.classList.toggle('square', !!active.square);
+        stage.classList.toggle('landscape', !!active.ratio);
+        stage.style.aspectRatio = active.ratio || '';
         dialog.querySelector('h2').textContent = `Adjust ${active.title.toLowerCase()}`;
         apply.textContent = active.banner ? 'Use banner' : active.square ? 'Use logo' : 'Use photo';
         status.textContent = 'Loading image…';
@@ -131,7 +134,7 @@
             if (exists) fieldPreview.src = state.edited ? state.source : state.url;
         }
         const preview = document.querySelector(card.banner ? '#preview-banner' : '#preview-photo');
-        [preview].filter(Boolean).forEach(img => {
+        [preview, card.ratio && fieldPreview].filter(Boolean).forEach(img => {
             img.hidden = !exists;
             if (!exists) return;
             img.parentElement.style.position = 'relative'; img.parentElement.style.overflow = 'hidden';

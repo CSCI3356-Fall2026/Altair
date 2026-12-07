@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
 from django.http import Http404
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -119,7 +120,12 @@ def listing_create(request):
         listing.save()
         request.session["clear_draft"] = "listing-new"
         messages.success(request, "Your item is live on the Marketplace.")
-        return redirect("marketplace:detail", pk=listing.pk)
+        response = redirect("marketplace:detail", pk=listing.pk)
+        if request.headers.get("X-Image-Editor") == "1":
+            return JsonResponse({"redirect": response.url})
+        return response
+    if request.method == "POST" and request.headers.get("X-Image-Editor") == "1":
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
     return render(request, "marketplace/listing_form.html", {"form": form, "tab": "post"})
 
 
@@ -173,7 +179,12 @@ def listing_edit(request, pk):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Listing updated.")
-        return redirect("marketplace:detail", pk=pk)
+        response = redirect("marketplace:detail", pk=pk)
+        if request.headers.get("X-Image-Editor") == "1":
+            return JsonResponse({"redirect": response.url})
+        return response
+    if request.method == "POST" and request.headers.get("X-Image-Editor") == "1":
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
     return render(request, "marketplace/listing_form.html",
                   {"form": form, "editing": True, "listing": listing, "tab": "mine"})
 

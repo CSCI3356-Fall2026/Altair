@@ -32,9 +32,9 @@ def connect(a, b):
     Connection.objects.create(requester=a, receiver=b, status="ACCEPTED")
 
 
-def tiny_png():
+def tiny_png(size=(4, 4)):
     buffer = BytesIO()
-    Image.new("RGB", (4, 4), "red").save(buffer, "PNG")
+    Image.new("RGB", size, "red").save(buffer, "PNG")
     return SimpleUploadedFile("item.png", buffer.getvalue(), content_type="image/png")
 
 
@@ -74,6 +74,24 @@ class ListingPageTests(TestCase):
         self.assertEqual(listing.tag_list, ["Dorm", "lighting"])
         self.assertEqual(listing.category, "lighting")
         self.assertTrue(listing.photo.name.startswith("listing_photos/"))
+
+    def test_editor_applies_listing_crop_and_rejects_wrong_ratio(self):
+        self.client.force_login(self.seller)
+        url = reverse("marketplace:edit", args=[self.listing.pk])
+        self.assertContains(self.client.get(url), 'data-image-field="photo"')
+        data = {"title": "Desk lamp", "category": "lighting", "price": "10",
+                "condition": "good", "description": "x",
+                "photo_crop": '{"x":0.25,"y":0.25,"width":0.5,"height":0.375}'}
+        response = self.client.post(url, {**data, "photo": tiny_png((400, 400))},
+                                    HTTP_X_IMAGE_EDITOR="1")
+        self.assertEqual(response.json()["redirect"], reverse("marketplace:detail", args=[self.listing.pk]))
+        self.listing.refresh_from_db()
+        self.assertEqual((self.listing.photo.width, self.listing.photo.height), (200, 150))
+        self.assertEqual(self.listing.photo_original.width, 400)
+        data["photo_crop"] = '{"x":0,"y":0,"width":1,"height":1}'
+        response = self.client.post(url, data, HTTP_X_IMAGE_EDITOR="1")
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("photo", response.json()["errors"])
 
     def test_too_many_tags_is_rejected(self):
         self.client.force_login(self.seller)
