@@ -164,7 +164,7 @@
                     <summary>Filters{% if filter_count %} <span class="count-pill">{{ filter_count }}</span>{% endif %}</summary>
                     <div class="directory-filter-grid">
                         <label>Major
-                            <input type="text" name="major" value="{{ filters.major }}" placeholder="e.g. Computer Science" maxlength="100">
+                            {{ directory_form.major }}
                         </label>
                         <label>Class year
                             <select name="year">

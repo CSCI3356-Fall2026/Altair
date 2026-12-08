@@ -658,6 +658,21 @@ class DirectoryTestCase(TestCase):
         self.assertEqual(self.results(major="computer science"), ["private", "senior"])
         self.assertEqual(self.results(major="math"), ["senior"])
 
+    def test_major_filter_suggests_bc_majors(self):
+        response = self.client.get(reverse("inbox"), {"major": "Economics"})
+        self.assertContains(response, 'list="major-options"')
+        self.assertContains(response, '<option value="Computer Science" label=', html=False)
+        self.assertContains(response, '<option value="Undeclared" label=', html=False)
+        self.assertContains(response, 'value="Economics"')  # keeps what was searched
+
+    def test_official_major_matches_exactly_but_partial_text_still_works(self):
+        self.make("general", "Gina", "General", 2028, "General Business")
+        self.make("business", "Ben", "Biz", 2028, "Business")
+        # Picked from BC's list: only that major, in any letter case
+        self.assertEqual(self.results(major="business"), ["business"])
+        # Not a full major name: part of a name still matches
+        self.assertEqual(self.results(major="busin"), ["business", "general"])
+
     def test_filter_by_class_year(self):
         self.assertEqual(self.results(year=2028), ["junior"])
 

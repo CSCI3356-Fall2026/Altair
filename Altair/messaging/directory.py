@@ -10,7 +10,8 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q, Value
 from django.db.models.functions import Concat
 
-from users.forms import graduation_years, senior_class_year
+from users.forms import MajorInput, graduation_years, senior_class_year
+from users.majors import official_major
 from users.models import InterestTag, Profile
 
 from .permissions import blocked_user_ids
@@ -41,7 +42,9 @@ def discoverable_students(viewer):
 
 class DirectoryFilterForm(forms.Form):
     q = forms.CharField(required=False, max_length=100)
-    major = forms.CharField(required=False, max_length=100)
+    # Suggests BC's majors as you type, the same list the profile form uses
+    major = forms.CharField(required=False, max_length=100, widget=MajorInput(
+        attrs={"placeholder": "e.g. Computer Science", "maxlength": 100}, include_undeclared=True))
     year = forms.TypedChoiceField(required=False, coerce=int, empty_value=None)
     club = forms.ModelChoiceField(required=False, queryset=None)
     interest = forms.ModelMultipleChoiceField(required=False, queryset=InterestTag.objects.all())
@@ -81,7 +84,13 @@ def filter_students(students, filters, *, connected=False):
             | Q(username__icontains=q)
         )
     if major:
-        students = students.filter(Q(profile__major_1__icontains=major) | Q(profile__major_2__icontains=major))
+        official = official_major(major)
+        if official:
+            # A major picked from BC's list matches only that major ("Business" not "General Business")
+            students = students.filter(Q(profile__major_1__iexact=official) | Q(profile__major_2__iexact=official))
+        else:
+            # Anything else, like "Math", still matches part of a major's name
+            students = students.filter(Q(profile__major_1__icontains=major) | Q(profile__major_2__icontains=major))
     if filters["year"]:
         students = students.filter(profile__class_year=filters["year"])
 
