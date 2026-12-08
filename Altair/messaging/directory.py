@@ -4,15 +4,13 @@ Only students who finished their profile show up, and blocks hide students from 
 Interests and clubs only match on public profiles; a connections-only profile can still be found by
 name, class year and major, which everyone can see.
 """
-from datetime import date
-
 from django import forms
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.db.models import Q, Value
 from django.db.models.functions import Concat
 
-from users.forms import graduation_years
+from users.forms import graduation_years, senior_class_year
 from users.models import InterestTag, Profile
 
 from .permissions import blocked_user_ids
@@ -20,12 +18,6 @@ from .permissions import blocked_user_ids
 User = get_user_model()
 
 STANDINGS = ["Senior", "Junior", "Sophomore", "Freshman"]
-
-
-def senior_class_year(today=None):
-    """The class year of this academic year's seniors; a new academic year starts in August."""
-    today = today or date.today()
-    return today.year + 1 if today.month >= 8 else today.year
 
 
 def class_standing(class_year, today=None):
@@ -77,7 +69,7 @@ def is_filtering(filters):
     return any(filters.values())
 
 
-def filter_students(students, filters):
+def filter_students(students, filters, *, connected=False):
     q, major = filters["q"], filters["major"]
     if q:
         students = students.annotate(
@@ -93,15 +85,14 @@ def filter_students(students, filters):
     if filters["year"]:
         students = students.filter(profile__class_year=filters["year"])
 
-    # Interests and clubs are hidden on connections-only profiles, so they can't be matched there
-    public = Q(profile__visibility=Profile.Visibility.ALL)
+    visible_profile = Q() if connected else Q(profile__visibility=Profile.Visibility.ALL)
     if filters["interests"]:
         # Any of the picked interests; ranking still puts the closest matches first
-        students = students.filter(public, profile__interests__in=filters["interests"])
+        students = students.filter(visible_profile, profile__interests__in=filters["interests"])
     if filters["club"]:
         # Only memberships the student shows on their profile
         students = students.filter(
-            public,
+            visible_profile,
             club_memberships__club=filters["club"],
             club_memberships__show_on_profile=True,
         )

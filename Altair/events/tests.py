@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from messaging.models import Connection
 from notifications.models import Notification
+from users.forms import senior_class_year
 from users.models import User
 
 from .models import RSVP, Event
@@ -181,6 +182,7 @@ class HappeningNowTests(TestCase):
 
 class ClassYearVisibilityTests(TestCase):
     def setUp(self):
+        self.seniors = senior_class_year()
         self.host = make_student("host", class_year=2027)
         self.junior = make_student("junior", class_year=2028)
         self.sophomore = make_student("sophomore", class_year=2029)
@@ -217,12 +219,39 @@ class ClassYearVisibilityTests(TestCase):
         self.client.post(reverse("event_create"), {
             "title": "Senior week planning", "category": "other", "start_time": start,
             "location": "Gasson", "description": "x", "visibility": "class_years",
-            "allowed_class_years": ["2027", "2028"],
+            "allowed_class_years": [str(self.seniors), str(self.seniors + 1)],
         })
 
         event = Event.objects.get(title="Senior week planning")
-        self.assertEqual(event.allowed_class_years, "2027,2028")
-        self.assertEqual(event.audience_label, "Class of 2027, 2028")
+        self.assertEqual(event.allowed_class_years, f"{self.seniors},{self.seniors + 1}")
+        self.assertEqual(event.audience_label, f"Class of {self.seniors}, {self.seniors + 1}")
+
+    def test_editing_keeps_a_class_year_that_has_since_graduated(self):
+        graduated = self.seniors - 1
+        event = Event.objects.create(
+            host=self.host, title="Reunion", description="x", location="Gasson",
+            start_time=timezone.now() + timedelta(days=3), visibility="class_years",
+            allowed_class_years=str(graduated),
+        )
+        self.client.force_login(self.host)
+        page = self.client.get(reverse("event_edit", args=[event.pk]))
+        self.assertContains(page, f"Class of {graduated}")
+
+        start = timezone.localtime(event.start_time).strftime("%Y-%m-%dT%H:%M")
+        self.client.post(reverse("event_edit", args=[event.pk]), {
+            "title": "Reunion (updated)", "category": "other", "start_time": start,
+            "location": "Gasson", "description": "x", "visibility": "class_years",
+            "allowed_class_years": [str(graduated)],
+        })
+        event.refresh_from_db()
+        self.assertEqual(event.title, "Reunion (updated)")
+        self.assertEqual(event.allowed_class_years, str(graduated))
+
+    def test_new_events_offer_only_the_four_current_classes(self):
+        from .forms import EventForm
+        with mock.patch("events.forms.senior_class_year", return_value=2028):
+            choices = [value for value, _ in EventForm().fields["allowed_class_years"].choices]
+        self.assertEqual(choices, ["2028", "2029", "2030", "2031"])
 
     def test_class_years_option_needs_at_least_one_year(self):
         self.client.force_login(self.host)
@@ -438,6 +467,26 @@ class EventImageTests(TestCase):
         self.assertTrue(event.image.name.startswith("event_images/"))
         page = self.client.get(reverse("event_detail", args=[event.pk]))
         self.assertContains(page, event.image.url)
+
+    def test_editor_recrops_saved_original_and_removes_image(self):
+        self.post(image=png_upload(size=(600, 400)))
+        event = Event.objects.get(title="Picnic")
+        edit = reverse("event_edit", args=[event.pk])
+        self.assertContains(self.client.get(edit), 'data-image-field="image"')
+        original = event.image_original.name
+        data = {"title": event.title, "category": "other", "start_time": self.start,
+                "location": event.location, "description": "x",
+                "image_crop": '{"x":0.5,"y":0,"width":0.5,"height":0.4}'}
+        response = self.client.post(edit, data, HTTP_X_IMAGE_EDITOR="1")
+        self.assertEqual(response.json()["redirect"], event.get_absolute_url())
+        event.refresh_from_db()
+        self.assertEqual((event.image.width, event.image.height), (300, 160))
+        self.assertEqual(event.image_original.name, original)
+        self.assertEqual(event.image_crop["x"], 0.5)
+        del data["image_crop"]
+        self.client.post(edit, {**data, "image-clear": "on"}, HTTP_X_IMAGE_EDITOR="1")
+        event.refresh_from_db()
+        self.assertFalse(event.image or event.image_original or event.image_crop)
 
     def test_picture_is_optional(self):
         self.post()

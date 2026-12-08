@@ -1,4 +1,11 @@
 {% extends "events/base.html" %}
+{% load static %}
+
+{% block extra_js %}
+    <script src="{% static 'events/event_layout.js' %}" defer></script>
+{% endblock %}
+
+{% block content_class %}{{ block.super }} events-directory{% endblock %}
 
 {% block content %}
 <header class="page-header">

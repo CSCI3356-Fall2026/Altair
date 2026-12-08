@@ -32,6 +32,8 @@ class Listing(models.Model):
     # Comma-separated, e.g. "Electronics,Calculators,STEM"
     tags = models.CharField(max_length=150, blank=True)
     photo = models.ImageField(upload_to="listing_photos/", blank=True)
+    photo_original = models.ImageField(upload_to="listing_photos/originals/", blank=True)
+    photo_crop = models.JSONField(default=dict, blank=True)
     status = models.CharField(max_length=10, choices=Status, default=Status.ACTIVE)
     # Set automatically once enough students report it; cleared by a moderator in the admin
     hidden_for_review = models.BooleanField(default=False)

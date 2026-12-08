@@ -637,6 +637,23 @@ class DirectoryTestCase(TestCase):
         self.assertEqual(self.results(q="una"), [])
         self.assertNotIn("unfinished", self.results())
 
+    def test_my_connections_filters_and_removal(self):
+        Connection.objects.create(requester=self.me, receiver=self.senior, status="ACCEPTED")
+        Connection.objects.create(requester=self.private, receiver=self.me, status="ACCEPTED")
+        Connection.objects.create(requester=self.junior, receiver=self.me, status="PENDING")
+        self.assertEqual(self.results(tab="connections"), ["private", "senior"])
+        params = {"tab": "connections", "q": "Pat", "year": 2027, "major": "computer",
+                  "interest": self.coding.pk, "club": self.robotics.pk}
+        self.assertEqual(self.results(**params), ["private"])
+        self.assertEqual(self.results(q="Pat"), [])
+        remove_url = reverse("remove_connection", args=[self.private.pk], query=params)
+        response = self.client.get(reverse("inbox"), params)
+        self.assertContains(response, f'<a href="{remove_url}" class="btn-primary btn-sm">Remove</a>', html=True)
+        self.assertEqual(self.client.get(remove_url).status_code, 200)
+        response = self.client.post(remove_url)
+        self.assertRedirects(response, reverse("inbox", query=params, fragment="find-students"))
+        self.assertEqual(self.results(tab="connections"), ["senior"])
+
     def test_filter_by_major_matches_either_major(self):
         self.assertEqual(self.results(major="computer science"), ["private", "senior"])
         self.assertEqual(self.results(major="math"), ["senior"])
@@ -678,6 +695,14 @@ class DirectoryTestCase(TestCase):
         self.assertEqual(class_standing(2031, today), "")
         self.assertEqual(class_standing(2027, date(2027, 4, 1)), "Senior")
         self.assertEqual(class_standing(2027, date(2027, 9, 1)), "")
+
+    def test_school_year_rolls_over_in_august(self):
+        from datetime import date
+        from users.forms import senior_class_year
+
+        self.assertEqual(senior_class_year(date(2027, 1, 1)), 2027)   # New Year changes nothing
+        self.assertEqual(senior_class_year(date(2027, 7, 31)), 2027)  # summer still belongs to last year
+        self.assertEqual(senior_class_year(date(2027, 8, 1)), 2028)   # new school year
 
 
 class ClubChatsTestCase(TestCase):

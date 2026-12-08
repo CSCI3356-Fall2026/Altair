@@ -12,7 +12,8 @@
     </div>
 </header>
 
-<div class="msg-layout{% if not incoming_requests and not sent_requests %} msg-layout--single{% endif %}">
+<div class="msg-layout">
+    <!-- Left: your chats, friends first, then clubs -->
     <div class="msg-main">
         <!-- Active Conversations: the most frequent task, so it comes first -->
         <section class="msg-card" id="conversations" data-live-section aria-labelledby="conversations-heading">
@@ -48,7 +49,7 @@
                     <div class="conversation-empty-center">
                         <p class="empty-title">No conversations yet</p>
                     </div>
-                    <p class="conversation-empty-help">Send a request from <a href="#find-students">Find &amp; Connect</a>. Once a student accepts, your chat shows up here.</p>
+                    <p class="conversation-empty-help">Send a request from <a href="{% url 'inbox' %}#find-students">Find &amp; Connect</a>. Once a student accepts, your chat shows up here.</p>
                 </div>
             {% endfor %}
         </section>
@@ -92,14 +93,70 @@
             {% endfor %}
         </section>
 
-        <!-- Student Directory & Connection Initiation Section -->
-        <section class="msg-card" id="find-students" aria-labelledby="find-heading">
+    </div>
+
+    <!-- Right: everything about connections, requests first, then the student directory -->
+    <div class="msg-side">
+        {% if incoming_requests or sent_requests %}
+        <section class="msg-card" id="requests" aria-labelledby="requests-heading">
             <div class="msg-section-head">
-                <h2 id="find-heading">Find &amp; Connect with BC Students</h2>
+                <h2 id="requests-heading">Connection Requests</h2>
+                {% if incoming_requests %}<span class="count-pill">{{ incoming_requests|length }} new</span>{% endif %}
             </div>
+
+            {% for req in incoming_requests %}
+                <article class="request">
+                    <div class="person">
+                        <span class="avatar" aria-hidden="true">{% include "messaging/avatar_content.html" with person=req.requester %}</span>
+                        <div>
+                            <a class="person-name" href="{% url 'student_profile' req.requester.id %}">{{ req.requester.get_full_name|default:req.requester.username }}</a>
+                            <div class="person-meta">
+                                Class of {{ req.requester.profile.class_year|default:"N/A" }} &middot; {{ req.requester.profile.major_1|default:"BC Student" }}
+                            </div>
+                        </div>
+                        <span class="request-age">{{ req.created_at|short_time }}</span>
+                    </div>
+                    {% if req.request_note %}
+                        <blockquote class="request-note">{{ req.request_note }}</blockquote>
+                    {% endif %}
+                    <form method="post" action="{% url 'respond_connection_request' req.id %}" class="request-actions">
+                        {% csrf_token %}
+                        <button type="submit" name="action" value="accept" class="btn-primary">Accept</button>
+                        <button type="submit" name="action" value="decline" class="btn-outline">Decline</button>
+                        <a href="{% url 'block_user' req.requester.id %}" class="link-button link-danger request-block">Block</a>
+                    </form>
+                </article>
+            {% endfor %}
+
+            {% if sent_requests %}
+                <h3 class="msg-subhead">Sent &middot; waiting for a reply</h3>
+                {% for req in sent_requests %}
+                    <div class="person-row">
+                        <span class="avatar avatar-sm" aria-hidden="true">{% include "messaging/avatar_content.html" with person=req.receiver %}</span>
+                        <div class="person-info">
+                            <span class="person-name">{{ req.receiver.get_full_name|default:req.receiver.username }}</span>
+                            <span class="person-meta">Sent {{ req.created_at|timesince }} ago</span>
+                        </div>
+                        <form method="post" action="{% url 'cancel_connection_request' req.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="link-button">Withdraw</button>
+                        </form>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <!-- Student Directory & Connection Initiation Section -->
+        <section class="msg-card" id="find-students" aria-label="Student directory">
+            <nav class="directory-tabs" aria-label="Student directory views">
+                <a href="{% url 'inbox' %}#find-students"{% if not my_connections %} aria-current="page"{% endif %}>Find &amp; Connect</a>
+                <a href="?tab=connections#find-students"{% if my_connections %} aria-current="page"{% endif %}>My Connections</a>
+            </nav>
             <form method="get" action="#find-students" class="directory-form" role="search">
+                {% if my_connections %}<input type="hidden" name="tab" value="connections">{% endif %}
                 <div class="search-form">
-                    <input type="search" name="q" value="{{ filters.q }}" placeholder="Search students by name" aria-label="Search students by name" maxlength="100">
+                    <input type="search" name="q" value="{{ filters.q }}" placeholder="Search {% if my_connections %}connections{% else %}students{% endif %} by name" aria-label="Search {% if my_connections %}connections{% else %}students{% endif %} by name" maxlength="100">
                     <button type="submit" class="btn-primary">Search</button>
                 </div>
 
@@ -150,21 +207,21 @@
                     <div class="directory-filter-actions">
                         <button type="submit" class="btn-primary btn-sm">Apply filters</button>
                         {% if filters.interests %}<span class="filter-hint">Interests match any you pick</span>{% endif %}
-                        {% if searching %}<a href="{% url 'inbox' %}#find-students" class="clear-link">Clear all</a>{% endif %}
+                        {% if searching %}<a href="{% url 'inbox' %}{% if my_connections %}?tab=connections{% endif %}#find-students" class="clear-link">Clear all</a>{% endif %}
                     </div>
                 </details>
             </form>
 
             {% if searching %}
                 <p class="search-summary">
-                    {% if result_count > result_limit %}
+                    {% if not my_connections and result_count > result_limit %}
                         Showing the top {{ result_limit }} of {{ result_count }} students &middot; narrow your search to see more
                     {% else %}
-                        {{ result_count }} student{{ result_count|pluralize }} found
+                        {{ result_count }} {% if my_connections %}connection{% else %}student{% endif %}{{ result_count|pluralize }} found
                     {% endif %}
-                    &middot; <a href="{% url 'inbox' %}#find-students" class="clear-link">Clear</a>
+                    &middot; <a href="{% url 'inbox' %}{% if my_connections %}?tab=connections{% endif %}#find-students" class="clear-link">Clear</a>
                 </p>
-            {% elif other_users %}
+            {% elif showing_suggestions and other_users %}
                 <h3 class="msg-subhead">Suggested for you</h3>
             {% endif %}
 
@@ -173,11 +230,13 @@
                     <span class="avatar avatar-sm" aria-hidden="true">{% include "messaging/avatar_content.html" with person=u %}</span>
                     <div class="person-info">
                         <a class="person-name" href="{% url 'student_profile' u.id %}">{{ u.get_full_name|default:u.username }}</a>
-                        <span class="person-meta">Class of {{ u.profile.class_year }}{% if u.class_standing %} ({{ u.class_standing }}){% endif %} &middot; {{ u.profile.major_1 }}{% if u.profile.major_2 %} &amp; {{ u.profile.major_2 }}{% endif %}</span>
+                        <span class="person-meta">{% if u.profile.class_year %}Class of {{ u.profile.class_year }}{% if u.class_standing %} ({{ u.class_standing }}){% endif %}{% if u.profile.major_1 %} &middot; {% endif %}{% endif %}{{ u.profile.major_1 }}{% if u.profile.major_2 %} &amp; {{ u.profile.major_2 }}{% endif %}</span>
                         {% if u.suggestion_reason %}<span class="person-reason">{{ u.suggestion_reason }}</span>{% endif %}
                     </div>
                     <div class="person-action">
-                        {% if u.connection_status == "SENT" %}
+                        {% if my_connections %}
+                            <a href="{% url 'remove_connection' u.id %}{% querystring %}" class="btn-primary btn-sm">Remove</a>
+                        {% elif u.connection_status == "SENT" %}
                             <span class="status-text">Requested</span>
                         {% elif u.connection_status == "RECEIVED" %}
                             <a href="#requests" class="btn-primary btn-sm">Respond</a>
@@ -187,7 +246,9 @@
                     </div>
                 </div>
             {% empty %}
-                {% if searching %}
+                {% if my_connections %}
+                    <p class="empty-inline">{% if searching %}No connections match your search.{% else %}You have no connections yet.{% endif %}</p>
+                {% elif searching %}
                     <p class="empty-inline">No students match your search. Try fewer filters or a shorter major, like &ldquo;Math&rdquo;.</p>
                 {% else %}
                     <p class="empty-inline">No suggestions right now. Search by name or use the filters to find students.</p>
@@ -198,58 +259,6 @@
             {% endif %}
         </section>
     </div>
-
-    {% if incoming_requests or sent_requests %}
-    <div class="msg-side">
-        <section class="msg-card msg-sticky" id="requests" aria-labelledby="requests-heading">
-            <div class="msg-section-head">
-                <h2 id="requests-heading">Connection Requests</h2>
-                {% if incoming_requests %}<span class="count-pill">{{ incoming_requests|length }} new</span>{% endif %}
-            </div>
-
-            {% for req in incoming_requests %}
-                <article class="request">
-                    <div class="person">
-                        <span class="avatar" aria-hidden="true">{% include "messaging/avatar_content.html" with person=req.requester %}</span>
-                        <div>
-                            <a class="person-name" href="{% url 'student_profile' req.requester.id %}">{{ req.requester.get_full_name|default:req.requester.username }}</a>
-                            <div class="person-meta">
-                                Class of {{ req.requester.profile.class_year|default:"N/A" }} &middot; {{ req.requester.profile.major_1|default:"BC Student" }}
-                            </div>
-                        </div>
-                        <span class="request-age">{{ req.created_at|short_time }}</span>
-                    </div>
-                    {% if req.request_note %}
-                        <blockquote class="request-note">{{ req.request_note }}</blockquote>
-                    {% endif %}
-                    <form method="post" action="{% url 'respond_connection_request' req.id %}" class="request-actions">
-                        {% csrf_token %}
-                        <button type="submit" name="action" value="accept" class="btn-primary">Accept</button>
-                        <button type="submit" name="action" value="decline" class="btn-outline">Decline</button>
-                        <a href="{% url 'block_user' req.requester.id %}" class="link-button link-danger request-block">Block</a>
-                    </form>
-                </article>
-            {% endfor %}
-
-            {% if sent_requests %}
-                <h3 class="msg-subhead">Sent &middot; waiting for a reply</h3>
-                {% for req in sent_requests %}
-                    <div class="person-row">
-                        <span class="avatar avatar-sm" aria-hidden="true">{% include "messaging/avatar_content.html" with person=req.receiver %}</span>
-                        <div class="person-info">
-                            <span class="person-name">{{ req.receiver.get_full_name|default:req.receiver.username }}</span>
-                            <span class="person-meta">Sent {{ req.created_at|timesince }} ago</span>
-                        </div>
-                        <form method="post" action="{% url 'cancel_connection_request' req.id %}">
-                            {% csrf_token %}
-                            <button type="submit" class="link-button">Withdraw</button>
-                        </form>
-                    </div>
-                {% endfor %}
-            {% endif %}
-        </section>
-    </div>
-    {% endif %}
 </div>
 {% endblock %}
 

@@ -35,7 +35,7 @@
 
         function fields() {
             return [...form.elements].filter((el) =>
-                el.name && el.name !== "csrfmiddlewaretoken" && !["file", "submit", "button"].includes(el.type)
+                el.name && !el.closest("[data-image-field]") && el.name !== "csrfmiddlewaretoken" && !["file", "submit", "button"].includes(el.type)
             );
         }
 

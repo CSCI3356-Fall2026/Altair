@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -179,7 +180,12 @@ def event_create(request):
             event.save()
             form.save_m2m()
         request.session["clear_draft"] = "event-new"
-        return redirect("event_detail", pk=event.pk)
+        response = redirect("event_detail", pk=event.pk)
+        if request.headers.get("X-Image-Editor") == "1":
+            return JsonResponse({"redirect": response.url})
+        return response
+    if request.method == "POST" and request.headers.get("X-Image-Editor") == "1":
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
     return render(request, "events/event_form.html", {"form": form})
 
 
@@ -204,7 +210,12 @@ def event_edit(request, pk):
             # A higher or removed capacity opens spots for people on the waitlist
             event.fill_open_spots()
             messages.success(request, "Event updated.")
-            return redirect("event_detail", pk=pk)
+            response = redirect("event_detail", pk=pk)
+            if request.headers.get("X-Image-Editor") == "1":
+                return JsonResponse({"redirect": response.url})
+            return response
+    if request.method == "POST" and request.headers.get("X-Image-Editor") == "1":
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=422)
     return render(request, "events/event_form.html", {"form": form, "editing": True, "event": event})
 
 

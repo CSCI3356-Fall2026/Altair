@@ -17,7 +17,9 @@
 .crop-stage.banner { width: 100%; aspect-ratio: 4 / 1; }
 .crop-stage img { position: absolute; max-width: none; pointer-events: none; user-select: none; }
 .crop-mask { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 100px #20151b99; border: 2px solid #fff; pointer-events: none; }
-.banner .crop-mask { border-radius: 0; box-shadow: none; }
+.crop-stage.landscape { width: 100%; }
+.image-preview-shell-landscape { width: min(100%, 360px); }
+.banner .crop-mask, .landscape .crop-mask { border-radius: 0; box-shadow: none; }
 .crop-stage:active { cursor: grabbing; }
 .zoom-controls { display: flex; align-items: center; gap: 12px; margin: 18px 0; }
 .zoom-controls input { min-width: 0; flex: 1; accent-color: #861637; }

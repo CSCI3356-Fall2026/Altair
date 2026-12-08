@@ -4,12 +4,20 @@ from django.utils import timezone
 
 from .models import Event
 from clubs.models import Club
+from users.forms import senior_class_year
+from users.image_editing import PhotoEditorFormMixin, strip_metadata
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 
-class EventForm(forms.ModelForm):
+class EventForm(PhotoEditorFormMixin, forms.ModelForm):
+    image_fields = ("image",)
+    photo_title = "Event photo"
+    output_size = (1500, 800)
+    max_photo_mb = 10
+    image_crop = forms.JSONField(required=False, widget=forms.HiddenInput)
+
     club = forms.ModelChoiceField(queryset=Club.objects.none(), required=False,
                                   empty_label="Personal event (no club)")
     visibility = forms.ChoiceField(choices=Event.Visibility.choices, required=False, initial="public",
@@ -20,14 +28,15 @@ class EventForm(forms.ModelForm):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        # From June on, the current senior class graduates next calendar year
-        today = timezone.localdate()
-        senior_year = today.year + 1 if today.month >= 6 else today.year
-        self.fields["allowed_class_years"].choices = [
-            (str(year), f"Class of {year}") for year in range(senior_year, senior_year + 4)
-        ]
+        # The four current classes, rolling over in August with the school year
+        senior_year = senior_class_year()
+        years = set(range(senior_year, senior_year + 4))
         if self.instance.pk:
+            # Keep years this event already targets, even ones that have since graduated,
+            # so saving an edit never silently changes who can see the event
+            years.update(self.instance.class_year_list)
             self.initial["allowed_class_years"] = [str(y) for y in self.instance.class_year_list]
+        self.fields["allowed_class_years"].choices = [(str(year), f"Class of {year}") for year in sorted(years)]
         if user:
             self.fields["club"].queryset = Club.objects.filter(
                 memberships__user=user, memberships__role__in=["admin", "mod"])
@@ -77,8 +86,7 @@ class EventForm(forms.ModelForm):
         image.seek(0)
         if Image.open(image).format not in ALLOWED_IMAGE_FORMATS:
             raise forms.ValidationError("Choose a JPG, PNG, or WebP picture.")
-        image.seek(0)
-        return image
+        return strip_metadata(image)
 
     def clean_capacity(self):
         capacity = self.cleaned_data["capacity"]

@@ -1,12 +1,20 @@
 from django import forms
 
+from users.image_editing import PhotoEditorFormMixin, strip_metadata
+
 from .categories import CATEGORY_GROUPS
 from .models import MAX_TAGS, Listing, Report, SellerRating
 
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 
-class ListingForm(forms.ModelForm):
+class ListingForm(PhotoEditorFormMixin, forms.ModelForm):
+    image_fields = ("photo",)
+    photo_title = "Listing photo"
+    output_size = (1200, 900)
+    max_photo_mb = 5
+    photo_crop = forms.JSONField(required=False, widget=forms.HiddenInput)
+
     class Meta:
         model = Listing
         fields = ["photo", "title", "category", "price", "condition", "description", "tags"]
@@ -39,6 +47,9 @@ class ListingForm(forms.ModelForm):
         photo = self.cleaned_data.get("photo")
         if photo and getattr(photo, "size", 0) > MAX_PHOTO_BYTES:
             raise forms.ValidationError("Photos can be at most 5 MB.")
+        # Only new uploads; a photo already saved on the listing was cleaned when it was added
+        if photo and hasattr(photo, "content_type"):
+            photo = strip_metadata(photo)
         return photo
 
     def clean_tags(self):

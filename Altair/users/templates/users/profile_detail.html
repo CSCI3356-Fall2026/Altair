@@ -111,7 +111,7 @@
                     <p class="connection-total"><strong>{{ connection_count }} connection{{ connection_count|pluralize }}</strong></p>
                     {% if not is_owner %}
                         <div class="mutual-connections">
-                            <h4>{{ mutual_connections|length }} mutual connection{{ mutual_connections|length|pluralize }}</h4>
+                            <h4>{{ mutual_connections|length }} mutual{{ mutual_connections|length|pluralize }}</h4>
                             {% if mutual_connections %}
                                 <ul class="mutual-list">
                                     {% for person in mutual_connections|slice:":3" %}

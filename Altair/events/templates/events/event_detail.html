@@ -2,143 +2,149 @@
 
 {% block title %}{{ event.title }}{% endblock %}
 
+{% block content_class %}{{ block.super }} event-detail-page{% endblock %}
+
 {% block content %}
 <a href="{% url 'event_list' %}" class="back-link"> All events</a>
 {% if clear_draft %}<span data-clear-draft="{{ clear_draft }}" hidden></span>{% endif %}
 
-<div class="card detail-card">
-    {% if event.image %}<img class="event-image event-image-large" src="{{ event.image.url }}" alt="">{% endif %}
-    <div class="tag-row">
-        <span class="tag">{{ event.get_category_display }}</span>
-        {% for tag in event.tags.all %}
-            <span class="tag tag-light">{{ tag.name }}</span>
-        {% endfor %}
-        {% if event.audience_label %}<span class="tag tag-audience">{{ event.audience_label }}</span>{% endif %}
-    </div>
+<div class="event-detail-layout">
+    <div class="card detail-card">
+        {% if event.image %}<img class="event-image" src="{{ event.image.url }}" alt="">{% endif %}
+        <div class="tag-row">
+            <span class="tag">{{ event.get_category_display }}</span>
+            {% for tag in event.tags.all %}
+                <span class="tag tag-light">{{ tag.name }}</span>
+            {% endfor %}
+            {% if event.audience_label %}<span class="tag tag-audience">{{ event.audience_label }}</span>{% endif %}
+        </div>
 
-    <h1>{{ event.title }}</h1>
-    <p class="meta">{{ event.start_time|date:"l, F j · g:i A" }}</p>
-    <p class="meta">{{ event.location }}</p>
-    {% if event.club %}<p class="meta">Hosted by <a href="{{ event.club.get_absolute_url }}">{{ event.club.name }}</a></p>{% else %}<p class="meta">Hosted by {{ event.host.get_full_name|default:event.host.email|default:"Former student" }}</p>{% endif %}
+        <h1>{{ event.title }}</h1>
+        <p class="meta">{{ event.start_time|date:"l, F j · g:i A" }}</p>
+        <p class="meta">{{ event.location }}</p>
+        {% if event.club %}<p class="meta">Hosted by <a href="{{ event.club.get_absolute_url }}">{{ event.club.name }}</a></p>{% else %}<p class="meta">Hosted by {{ event.host.get_full_name|default:event.host.email|default:"Former student" }}</p>{% endif %}
 
-    <p class="desc">{{ event.description|linebreaksbr }}</p>
+        <p class="desc">{{ event.description|linebreaksbr }}</p>
 
-    <div class="rsvp-box">
-        <div>
-            {% if event.capacity %}
-                <strong>{{ event.going_count }}/{{ event.capacity }} going</strong>
-                {% if event.is_full %}
-                    <span class="full-label">Full</span>
-                    {% if event.waitlist.count %}<span class="muted"> · {{ event.waitlist.count }} on waitlist</span>{% endif %}
+        <div class="rsvp-box">
+            <div>
+                {% if event.capacity %}
+                    <strong>{{ event.going_count }}/{{ event.capacity }} going</strong>
+                    {% if event.is_full %}
+                        <span class="full-label">Full</span>
+                        {% if event.waitlist.count %}<span class="muted"> · {{ event.waitlist.count }} on waitlist</span>{% endif %}
+                    {% else %}
+                        <span class="muted"> · {{ event.spots_left }} spot{{ event.spots_left|pluralize }} left</span>
+                    {% endif %}
                 {% else %}
-                    <span class="muted"> · {{ event.spots_left }} spot{{ event.spots_left|pluralize }} left</span>
+                    <strong>{{ event.going_count }} going</strong>
                 {% endif %}
-            {% else %}
-                <strong>{{ event.going_count }} going</strong>
-            {% endif %}
-            {% if friends_going %}
-                <div class="friends-going">
-                    <span class="avatar-stack">
-                        {% for person in friends_going|slice:":5" %}{% include "events/avatar.html" %}{% endfor %}
+                {% if friends_going %}
+                    <div class="friends-going">
+                        <span class="avatar-stack">
+                            {% for person in friends_going|slice:":5" %}{% include "events/avatar.html" %}{% endfor %}
+                        </span>
+                        <span>{{ friends_going|length }} of your connections {{ friends_going|length|pluralize:"is,are" }} going</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if event.has_started %}
+                <p class="my-status">{% if my_rsvp.status == "going" %}You're going. {% endif %}This event has already started, so RSVPs are closed.</p>
+            {% elif my_rsvp %}
+                <form method="post" action="{% url 'event_cancel_rsvp' event.pk %}">
+                    {% csrf_token %}
+                    <span class="my-status">
+                        {% if my_rsvp.status == "going" %}You're going{% else %}You're on the waitlist{% endif %}
                     </span>
-                    <span>{{ friends_going|length }} of your connections {{ friends_going|length|pluralize:"is,are" }} going</span>
-                </div>
+                    <button type="submit" class="btn-outline">
+                        {% if my_rsvp.status == "going" %}Cancel RSVP{% else %}Leave waitlist{% endif %}
+                    </button>
+                </form>
+            {% else %}
+                <form method="post" action="{% url 'event_rsvp' event.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-primary">
+                        {% if event.is_full %}Join Waitlist{% else %}RSVP{% endif %}
+                    </button>
+                </form>
             {% endif %}
         </div>
 
-        {% if event.has_started %}
-            <p class="my-status">{% if my_rsvp.status == "going" %}You're going. {% endif %}This event has already started, so RSVPs are closed.</p>
-        {% elif my_rsvp %}
-            <form method="post" action="{% url 'event_cancel_rsvp' event.pk %}">
+        {% if can_manage %}
+            <a class="btn-outline" href="{% url 'event_edit' event.pk %}">Edit event</a>
+            <form method="post" action="{% url 'event_delete' event.pk %}" class="host-actions"
+                  onsubmit="return confirm('Cancel this event? This removes it for everyone who RSVP\'d.');">
                 {% csrf_token %}
-                <span class="my-status">
-                    {% if my_rsvp.status == "going" %}You're going{% else %}You're on the waitlist{% endif %}
-                </span>
-                <button type="submit" class="btn-outline">
-                    {% if my_rsvp.status == "going" %}Cancel RSVP{% else %}Leave waitlist{% endif %}
-                </button>
-            </form>
-        {% else %}
-            <form method="post" action="{% url 'event_rsvp' event.pk %}">
-                {% csrf_token %}
-                <button type="submit" class="btn-primary">
-                    {% if event.is_full %}Join Waitlist{% else %}RSVP{% endif %}
-                </button>
+                <button type="submit" class="btn-danger">Cancel event</button>
             </form>
         {% endif %}
     </div>
 
-    {% if can_manage %}
-        <a class="btn-outline" href="{% url 'event_edit' event.pk %}">Edit event</a>
-        <form method="post" action="{% url 'event_delete' event.pk %}" class="host-actions"
-              onsubmit="return confirm('Cancel this event? This removes it for everyone who RSVP\'d.');">
-            {% csrf_token %}
-            <button type="submit" class="btn-danger">Cancel event</button>
-        </form>
-    {% endif %}
-</div>
-
-<div class="card slots-card">
-    <h2>What to bring</h2>
-    {% if event.slots.exists %}
-        <p class="muted">{% if my_rsvp.status == "going" %}Claim something you can bring.{% else %}RSVP to claim something to bring.{% endif %}</p>
-        <ul class="slot-list">
-            {% for slot in event.slots.all %}
-                <li class="slot{% if slot.claimed_by %} slot-claimed{% endif %}">
-                    <span class="slot-item">{{ slot.item }}</span>
-                    {% if slot.claimed_by %}
-                        <span class="slot-status">
-                            {% if slot.claimed_by == request.user %}You're bringing this{% else %}{{ slot.claimed_by.get_full_name|default:slot.claimed_by.email }} is bringing this{% endif %}
-                        </span>
-                    {% else %}
-                        <span class="slot-status slot-open">Still needed</span>
-                    {% endif %}
-
-                    <span class="slot-actions">
-                        {% if slot.claimed_by == request.user %}
-                            <form method="post" action="{% url 'slot_unclaim' event.pk slot.pk %}">
-                                {% csrf_token %}
-                                <button type="submit" class="btn-outline btn-sm">Unclaim</button>
-                            </form>
-                        {% elif not slot.claimed_by and my_rsvp.status == "going" %}
-                            <form method="post" action="{% url 'slot_claim' event.pk slot.pk %}">
-                                {% csrf_token %}
-                                <button type="submit" class="btn-primary btn-sm">I'll bring it</button>
-                            </form>
-                        {% endif %}
-                        {% if can_manage %}
-                            <form method="post" action="{% url 'slot_remove' event.pk slot.pk %}">
-                                {% csrf_token %}
-                                <button type="submit" class="slot-remove" aria-label="Remove {{ slot.item }}">Remove</button>
-                            </form>
-                        {% endif %}
-                    </span>
-                </li>
+    <aside class="event-detail-sidebar">
+        <div class="card attendee-card">
+            <h2>Who's going</h2>
+            {% for rsvp in going %}
+                <p class="attendee">
+                    {% include "events/avatar.html" with person=rsvp.user %}
+                    <span>{{ rsvp.user.get_full_name|default:rsvp.user.email }}</span>
+                    {% if rsvp.user_id in friend_ids %}<span class="connection-label">Connection</span>{% endif %}
+                </p>
+            {% empty %}
+                <p class="muted">No one yet.</p>
             {% endfor %}
-        </ul>
-    {% else %}
-        <p class="muted">{% if can_manage %}Add anything you need people to bring, like a cooler or a speaker.{% else %}The host hasn't asked for anything yet.{% endif %}</p>
-    {% endif %}
+        </div>
 
-    {% if can_manage %}
-        <form method="post" action="{% url 'slot_add' event.pk %}" class="slot-add">
-            {% csrf_token %}
-            <input type="text" name="item" maxlength="80" placeholder="e.g. Cooler" aria-label="Item needed" required>
-            <button type="submit" class="btn-outline btn-sm">Add item</button>
-        </form>
-    {% endif %}
-</div>
+        <div class="card slots-card">
+            <h2>What to bring</h2>
+            {% if event.slots.exists %}
+                <p class="muted">{% if my_rsvp.status == "going" %}Claim something you can bring.{% else %}RSVP to claim something to bring.{% endif %}</p>
+                <ul class="slot-list">
+                    {% for slot in event.slots.all %}
+                        <li class="slot{% if slot.claimed_by %} slot-claimed{% endif %}">
+                            <span class="slot-item">{{ slot.item }}</span>
+                            {% if slot.claimed_by %}
+                                <span class="slot-status">
+                                    {% if slot.claimed_by == request.user %}You're bringing this{% else %}{{ slot.claimed_by.get_full_name|default:slot.claimed_by.email }} is bringing this{% endif %}
+                                </span>
+                            {% else %}
+                                <span class="slot-status slot-open">Still needed</span>
+                            {% endif %}
 
-<div class="card attendee-card">
-    <h2>Who's going</h2>
-    {% for rsvp in going %}
-        <p class="attendee">
-            {% include "events/avatar.html" with person=rsvp.user %}
-            <span>{{ rsvp.user.get_full_name|default:rsvp.user.email }}</span>
-            {% if rsvp.user_id in friend_ids %}<span class="connection-label">Connection</span>{% endif %}
-        </p>
-    {% empty %}
-        <p class="muted">No one yet.</p>
-    {% endfor %}
+                            <span class="slot-actions">
+                                {% if slot.claimed_by == request.user %}
+                                    <form method="post" action="{% url 'slot_unclaim' event.pk slot.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn-outline btn-sm">Unclaim</button>
+                                    </form>
+                                {% elif not slot.claimed_by and my_rsvp.status == "going" %}
+                                    <form method="post" action="{% url 'slot_claim' event.pk slot.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn-primary btn-sm">I'll bring it</button>
+                                    </form>
+                                {% endif %}
+                                {% if can_manage %}
+                                    <form method="post" action="{% url 'slot_remove' event.pk slot.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="slot-remove" aria-label="Remove {{ slot.item }}">Remove</button>
+                                    </form>
+                                {% endif %}
+                            </span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="muted">{% if can_manage %}Add anything you need people to bring, like a cooler or a speaker.{% else %}The host hasn't asked for anything yet.{% endif %}</p>
+            {% endif %}
+
+            {% if can_manage %}
+                <form method="post" action="{% url 'slot_add' event.pk %}" class="slot-add">
+                    {% csrf_token %}
+                    <input type="text" name="item" maxlength="80" placeholder="e.g. Cooler" aria-label="Item needed" required>
+                    <button type="submit" class="btn-outline btn-sm">Add item</button>
+                </form>
+            {% endif %}
+        </div>
+    </aside>
 </div>
 {% endblock %}

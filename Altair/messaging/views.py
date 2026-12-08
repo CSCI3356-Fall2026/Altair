@@ -21,7 +21,7 @@ from .club_chats import club_chats_for
 from .directory import DirectoryFilterForm, class_standing, discoverable_students, filter_students, is_filtering
 from .forms import ConnectionRequestForm, MessageForm
 from .models import Block, Connection, Conversation, Message, MessageReaction
-from .permissions import can_message, live_inquiries_by_conversation, messageable_user_ids
+from .permissions import blocked_user_ids, can_message, live_inquiries_by_conversation, messageable_user_ids
 from .safety import warning_for
 from .suggestions import rank_students
 from .templatetags.messaging_extras import day_label
@@ -49,8 +49,7 @@ def inbox(request):
         .select_related("receiver__profile")
     )
 
-    # Find & Connect: students you can discover, narrowed by any search or filters
-    other_users = list(filter_students(discoverable_students(request.user), filters))
+    my_connections = request.GET.get("tab") == "connections"
 
     # Direction matters for pending requests, so the directory can say "Requested" vs "Respond"
     connection_status_map = {}
@@ -84,18 +83,27 @@ def inbox(request):
 
     # Find & Connect is for meeting new students, so existing connections never show up there.
     # Pending requests still show in results so you can see where you stand.
-    other_users = [u for u in other_users if connection_status_map.get(u.id) != "ACCEPTED"]
+    accepted_ids = [pk for pk, status in connection_status_map.items() if status == "ACCEPTED"]
+    if my_connections:
+        students = User.objects.filter(pk__in=accepted_ids, is_active=True).exclude(
+            pk__in=blocked_user_ids(request.user)
+        ).select_related("profile").order_by("first_name", "last_name", "username")
+        other_users = list(filter_students(students, filters, connected=True))
+    else:
+        students = discoverable_students(request.user).exclude(pk__in=accepted_ids)
+        other_users = list(filter_students(students, filters))
     for u in other_users:
         u.connection_status = connection_status_map.get(u.id)
-        u.class_standing = class_standing(u.profile.class_year)
-    other_users = rank_students(request.user, other_users)
-    if searching:
-        result_count = len(other_users)
-        other_users = other_users[:RESULT_LIMIT]
-    else:
-        # Without a search, suggest students you have no connection or request with yet
-        other_users = [u for u in other_users if u.connection_status is None][:SUGGESTION_LIMIT]
-        result_count = len(other_users)
+        u.class_standing = class_standing(getattr(getattr(u, "profile", None), "class_year", None))
+
+    result_count = len(other_users)
+    if not my_connections:
+        other_users = rank_students(request.user, other_users)
+        if searching:
+            other_users = other_users[:RESULT_LIMIT]
+        else:
+            other_users = [u for u in other_users if u.connection_status is None][:SUGGESTION_LIMIT]
+            result_count = len(other_users)
 
     # Group chats from the clubs you're in; each row links to that club's chat tab
     club_chats = club_chats_for(request.user)
@@ -114,7 +122,8 @@ def inbox(request):
         "filters": filters,
         "filter_count": sum(bool(filters[k]) for k in ("major", "year", "club", "interests")),
         "searching": searching,
-        "showing_suggestions": not searching,
+        "my_connections": my_connections,
+        "showing_suggestions": not searching and not my_connections,
     }
     return render(request, "messaging/inbox.html", context)
 
@@ -217,17 +226,21 @@ def remove_connection(request, user_id):
     )
     other_name = other_user.get_full_name() or other_user.username
 
+    return_url = reverse("inbox")
+    if request.GET.get("tab") == "connections":
+        return_url = reverse("inbox", query=request.GET, fragment="find-students")
+
     if request.method == "POST":
         # Deleting the row frees the unique constraint so either student can reconnect later.
         # The conversation is kept, so history returns if they reconnect, but it stays locked until then.
         connection.delete()
         messages.success(request, f"Removed {other_name} from your connections.")
-        return redirect("inbox")
+        return redirect(return_url)
 
     return render(
         request,
         "messaging/remove_connection.html",
-        {"other_user": other_user, "connection": connection},
+        {"other_user": other_user, "connection": connection, "return_url": return_url},
     )
 
 

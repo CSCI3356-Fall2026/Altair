@@ -1,6 +1,5 @@
-from datetime import date
-
 from django import forms
+from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 from clubs.models import ClubMembership
 
@@ -8,10 +7,19 @@ from .models import Profile
 from .image_editing import ImageEditorFormMixin
 from .majors import MAJORS, UNDECLARED, official_major
 
+# The school year runs August to May, so a new senior class starts in August
+SCHOOL_YEAR_START_MONTH = 8
+
+
+def senior_class_year(today=None):
+    """The class year of this school year's seniors. Uses the campus date, not the server's (UTC) one."""
+    today = today or timezone.localdate()
+    return today.year + 1 if today.month >= SCHOOL_YEAR_START_MONTH else today.year
+
 
 def graduation_years():
     """Class years students can pick: last year through six years out."""
-    current_year = date.today().year
+    current_year = timezone.localdate().year
     return list(range(current_year - 1, current_year + 7))
 
 
