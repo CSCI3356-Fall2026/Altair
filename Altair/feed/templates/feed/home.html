@@ -4,7 +4,7 @@
 {% block title %}Home{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'feed/home.css' %}?v=9">
+    <link rel="stylesheet" href="{% static 'feed/home.css' %}?v=10">
 {% endblock %}
 
 {% block sidebar %}
@@ -94,7 +94,13 @@
     <div class="home-event-list">
         {% for event in recommended_events %}
             <article class="home-event-card">
-                <div class="event-art" aria-hidden="true"><span>{{ event.get_category_display }}</span></div>
+                <div class="event-art{% if event.image %} event-art--photo{% endif %}" aria-hidden="true">
+                    {% if event.image %}
+                        <img src="{{ event.image.url }}" alt="" loading="lazy">
+                    {% else %}
+                        <span>{{ event.get_category_display }}</span>
+                    {% endif %}
+                </div>
                 <div class="event-body">
                     <div class="tag-row"><span class="home-tag">{{ event.get_category_display }}</span>
                         {% for tag in event.tags.all %}<span class="home-tag">{{ tag.name }}</span>{% endfor %}

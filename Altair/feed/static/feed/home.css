@@ -21,7 +21,12 @@
 .calendar-note { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
 .home-block { margin-top: 30px; }.home-event-list { display: grid; gap: 12px; }
 .home-event-card { display: grid; grid-template-columns: 205px minmax(0, 1fr); border: 1px solid var(--border); border-radius: var(--radius-card); background: #fff; overflow: hidden; }
+/* Default category placeholder is shown only when no image was uploaded. */
 .event-art { background: linear-gradient(135deg, #69182c, #b78b70); min-height: 170px; display: flex; align-items: end; padding: 18px; color: #fff; font: 700 20px var(--font-sans); }
+/* Use the uploaded event image to fill the existing recommendation thumbnail. */
+.event-art--photo { position: relative; padding: 0; overflow: hidden; }
+.event-art--photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+
 .event-body { padding: 18px 20px; min-width: 0; }.tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .home-tag { display: inline-block; padding: 4px 9px; border-radius: 30px; background: var(--tag-bg); color: var(--maroon); font-size: 10px; font-weight: 700; text-transform: uppercase; }
 .home-event-card h3 { margin: 8px 0 5px; font: 700 20px/1.25 var(--font-sans); }
@@ -38,7 +43,7 @@
 .home-empty { padding: 25px; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-card); color: var(--muted); }
 .home-empty a { color: var(--maroon); }
 @media (max-width: 800px) { .home-event-card { grid-template-columns: 150px 1fr; }.home-club-grid { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 560px) { .home-event-card { display: block; }.event-art { min-height: 80px; }.home-club-grid { grid-template-columns: 1fr; }.home-calendar-section { padding: 15px 10px; }.calendar-day { width: 30px; height: 30px; }.calendar-cell { min-height: 35px; }.home-section-heading h2 { font-size: 21px; } }
+@media (max-width: 560px) { .home-event-card { display: block; }.event-art { min-height: 80px; }.event-art--photo { min-height: 180px; }.home-club-grid { grid-template-columns: 1fr; }.home-calendar-section { padding: 15px 10px; }.calendar-day { width: 30px; height: 30px; }.calendar-cell { min-height: 35px; }.home-section-heading h2 { font-size: 21px; } }
 
 
 /* Home club logo and banner images */
